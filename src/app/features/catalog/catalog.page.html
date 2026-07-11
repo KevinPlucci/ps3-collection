@@ -1,0 +1,70 @@
+<ion-header>
+  <ion-toolbar>
+    <div class="head">
+      <div class="brand">
+        <h1>🎮 Mi Colección <span>PS3</span></h1>
+        <span class="sub">Catálogo físico mundial · 5 regiones</span>
+      </div>
+      <div class="stats">
+        <span>Juegos: <b>{{ ownedGames() }}</b>/{{ catalog.games().length }}
+          ({{ (progress() * 100).toFixed(1) }}%)</span>
+        <span>Ediciones: <b>{{ collection.ownedCount() }}</b>/{{ catalog.totalEditions() }}</span>
+        <div class="bar"><i [style.width.%]="progress() * 100"></i></div>
+        <span>Mostrando {{ filtered().length }}</span>
+      </div>
+      <div class="controls">
+        <ion-searchbar placeholder="Buscar por título o serial…" [debounce]="150"
+                       (ionInput)="onSearch($event)" />
+        <ion-select placeholder="Región" interface="popover" [value]="region()"
+                    (ionChange)="region.set($event.detail.value); visibleCount.set(120)">
+          <ion-select-option value="">Todas las regiones</ion-select-option>
+          @for (r of regions; track r) {
+            <ion-select-option [value]="r">{{ REGION_LABEL[r] }} ({{ r }})</ion-select-option>
+          }
+        </ion-select>
+        <ion-select placeholder="Año" interface="popover" [value]="year()"
+                    (ionChange)="year.set($event.detail.value); visibleCount.set(120)">
+          <ion-select-option value="">Todos los años</ion-select-option>
+          @for (y of catalog.allYears(); track y) {
+            <ion-select-option [value]="y">{{ y }}</ion-select-option>
+          }
+        </ion-select>
+        <ion-select placeholder="Estado" interface="popover" [value]="status()"
+                    (ionChange)="status.set($event.detail.value); visibleCount.set(120)">
+          <ion-select-option value="">Todos</ion-select-option>
+          <ion-select-option value="owned">✔ Los que tengo</ion-select-option>
+          <ion-select-option value="missing">✘ Me faltan</ion-select-option>
+        </ion-select>
+        <ion-select interface="popover" [value]="sortBy()"
+                    (ionChange)="sortBy.set($event.detail.value); visibleCount.set(120)">
+          <ion-select-option value="title">Título A–Z</ion-select-option>
+          <ion-select-option value="yearAsc">Año ↑</ion-select-option>
+          <ion-select-option value="yearDesc">Año ↓</ion-select-option>
+          <ion-select-option value="eds">Más ediciones</ion-select-option>
+        </ion-select>
+        <button class="act" (click)="collection.exportBackup()" title="Guardar tu colección en un archivo">💾 Respaldar</button>
+        <button class="act" (click)="fileInput.click()" title="Restaurar desde un respaldo">📂 Restaurar</button>
+        <button class="act" (click)="exportCsv()" title="Exportar lista completa a CSV">📊 CSV</button>
+        <input #fileInput type="file" accept=".json" hidden (change)="importFile($event)" />
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (!catalog.loaded()) {
+    <div class="empty">Cargando catálogo…</div>
+  } @else if (!filtered().length) {
+    <div class="empty">No se encontraron juegos con esos filtros.</div>
+  } @else {
+    <div class="grid">
+      @for (g of visible(); track g.t) {
+        <app-game-card [game]="g" (open)="openModal($event)" />
+      }
+    </div>
+    <ion-infinite-scroll [disabled]="visible().length >= filtered().length"
+                         (ionInfinite)="loadMore($event)">
+      <ion-infinite-scroll-content loadingSpinner="dots" />
+    </ion-infinite-scroll>
+  }
+</ion-content>

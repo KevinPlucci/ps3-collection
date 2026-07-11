@@ -1,0 +1,114 @@
+.card {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: var(--ion-color-primary);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+
+  &.owned {
+    background: var(--app-card-owned);
+    border-color: var(--ion-color-success);
+  }
+}
+
+.cover {
+  position: relative;
+  aspect-ratio: 3 / 3.45;
+}
+
+.tick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--ion-color-success);
+  color: #06120b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0 7px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.multi {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(15, 17, 21, 0.85);
+  border: 1px solid var(--app-border);
+  color: var(--ion-text-color);
+  font-size: 0.68rem;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+
+.info {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.25;
+  min-height: 2.1em;
+}
+
+.meta {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 0.7rem;
+  color: var(--ion-color-medium);
+}
+
+.chip {
+  background: var(--app-chip);
+  border-radius: 5px;
+  padding: 2px 7px;
+
+  &.r-US { color: #ff9d9d; }
+  &.r-EU { color: #7fb3ff; }
+  &.r-JP { color: #ffd48a; }
+  &.r-AS { color: #c9a2ff; }
+  &.r-KR { color: #8af0d6; }
+}
+
+.own-row {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ion-color-medium);
+
+  &.on {
+    color: var(--ion-color-success);
+    font-weight: 600;
+  }
+
+  input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--ion-color-success);
+    cursor: pointer;
+  }
+}

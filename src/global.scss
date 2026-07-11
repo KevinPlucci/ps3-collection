@@ -32,6 +32,19 @@
  * https://ionicframework.com/docs/theming/dark-mode
  */
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Tema oscuro siempre: es la estética de la app (coleccionista / vitrina). */
+@import "@ionic/angular/css/palettes/dark.always.css";
+
+/* ---- Variables propias de la app (portadas de la página HTML original) ---- */
+:root {
+  --app-card: #1e232e;
+  --app-card-owned: #17291f;
+  --app-border: #2a3040;
+  --app-chip: #262c3a;
+
+  --ion-background-color: #0f1115;
+  --ion-toolbar-background: #181c24;
+  --ion-tab-bar-background: #181c24;
+  --ion-color-primary: #4f8ef7;
+  --ion-color-success: #34c77b;
+}

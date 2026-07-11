@@ -7,30 +7,38 @@ export const routes: Routes = [
     component: TabsPage,
     children: [
       {
-        path: 'tab1',
+        path: 'catalogo',
         loadComponent: () =>
-          import('../tab1/tab1.page').then((m) => m.Tab1Page),
+          import('../features/catalog/catalog.page').then((m) => m.CatalogPage),
       },
       {
-        path: 'tab2',
+        path: 'dashboard',
         loadComponent: () =>
-          import('../tab2/tab2.page').then((m) => m.Tab2Page),
+          import('../features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
+        data: { title: 'Dashboard', phase: 'Fase 3: estadísticas de tu colección — progreso por región, juegos por año y más.' },
       },
       {
-        path: 'tab3',
+        path: 'wishlist',
         loadComponent: () =>
-          import('../tab3/tab3.page').then((m) => m.Tab3Page),
+          import('../features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
+        data: { title: 'Wishlist', phase: 'Fase 4: tu lista de buscados con prioridades y precio máximo.' },
+      },
+      {
+        path: 'ajustes',
+        loadComponent: () =>
+          import('../features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
+        data: { title: 'Ajustes', phase: 'Fase 2: cuenta, sincronización e importación de respaldos.' },
       },
       {
         path: '',
-        redirectTo: '/tabs/tab1',
+        redirectTo: '/tabs/catalogo',
         pathMatch: 'full',
       },
     ],
   },
   {
     path: '',
-    redirectTo: '/tabs/tab1',
+    redirectTo: '/tabs/catalogo',
     pathMatch: 'full',
   },
 ];
