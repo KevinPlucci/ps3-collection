@@ -14,8 +14,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('../features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
-        data: { title: 'Dashboard', phase: 'Fase 3: estadísticas de tu colección — progreso por región, juegos por año y más.' },
+          import('../features/dashboard/dashboard.page').then((m) => m.DashboardPage),
       },
       {
         path: 'wishlist',

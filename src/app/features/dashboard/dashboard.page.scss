@@ -1,0 +1,290 @@
+// Paleta del dashboard, validada con dataviz/validate_palette.js
+// contra la superficie #1e232e (modo oscuro): #16a05f PASA los 4 checks.
+// El track de los meters es un paso oscuro de la misma rampa (no-dato).
+$viz-own: #16a05f;
+$viz-track: #223c2e;
+
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+
+  h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 4px;
+  }
+}
+
+.muted {
+  color: var(--ion-color-medium);
+  font-size: 0.78rem;
+  margin: 0 0 12px;
+}
+
+// ---------- KPI tiles ----------
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.tile {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+
+  .label {
+    font-size: 0.78rem;
+    color: var(--ion-color-medium);
+  }
+
+  .value {
+    font-size: 1.9rem;
+    font-weight: 600;
+    margin: 2px 0;
+
+    .of {
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--ion-color-medium);
+    }
+  }
+
+  .delta {
+    font-size: 0.72rem;
+    color: var(--ion-color-medium);
+  }
+
+  .meter {
+    height: 6px;
+    background: $viz-track;
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 6px 0;
+
+    i {
+      display: block;
+      height: 100%;
+      background: $viz-own;
+      border-radius: 3px;
+    }
+  }
+}
+
+// ---------- gráfico de columnas ----------
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.table-toggle {
+  background: var(--app-chip);
+  color: var(--ion-text-color);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--ion-color-primary);
+  }
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  font-size: 0.76rem;
+  color: var(--ion-color-medium);
+  margin-bottom: 10px;
+
+  .sw {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 5px;
+    vertical-align: -1px;
+
+    &.own { background: $viz-own; }
+    &.rest { background: $viz-track; }
+  }
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: 22px; // aire para la etiqueta del pico
+  overflow-x: auto;
+}
+
+.slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 22px;
+  max-width: 42px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  &:hover .tip { opacity: 1; }
+  &:hover .seg.own { filter: brightness(1.2); }
+}
+
+.stack {
+  width: 100%;
+  max-width: 24px; // marca ≤ 24px
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px; // gap de superficie entre segmentos
+
+  .seg {
+    width: 100%;
+
+    &.own { background: $viz-own; }
+    &.rest { background: $viz-track; }
+
+    // extremo de dato redondeado (arriba del stack), base cuadrada
+    &:first-child { border-radius: 4px 4px 0 0; }
+  }
+}
+
+.peak-label {
+  position: absolute;
+  top: -20px;
+  font-size: 0.68rem;
+  color: var(--ion-color-medium);
+}
+
+.x-label {
+  font-size: 0.62rem;
+  color: var(--ion-color-medium);
+  margin-top: 5px;
+}
+
+.tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0b0d12;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--ion-text-color);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 5;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+
+  th, td {
+    text-align: right;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--app-border);
+    font-variant-numeric: tabular-nums;
+  }
+
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ion-color-medium); font-weight: 600; }
+}
+
+// ---------- meters por región ----------
+.meters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.meter-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 150px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 90px 1fr 110px;
+  }
+}
+
+.m-label { color: var(--ion-text-color); }
+
+.m-code {
+  color: var(--ion-color-medium);
+  font-size: 0.68rem;
+  margin-left: 4px;
+}
+
+.m-bar {
+  height: 10px;
+  background: $viz-track;
+  border-radius: 5px;
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    background: $viz-own;
+    border-radius: 5px;
+  }
+}
+
+.m-value {
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+// ---------- últimos agregados ----------
+.recent {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.recent-item {
+  .cover {
+    aspect-ratio: 3 / 3.45;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+  }
+
+  .r-title {
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-top: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .r-serial {
+    font-size: 0.62rem;
+    color: var(--ion-color-medium);
+  }
+}

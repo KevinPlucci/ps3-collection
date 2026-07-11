@@ -44,6 +44,16 @@ export class CollectionService {
     return this._owned().has(serial);
   }
 
+  /** Últimos serials marcados (el Set preserva orden de inserción). */
+  lastAdded(n: number): string[] {
+    return [...this._owned()].slice(-n).reverse();
+  }
+
+  /** Solo para testing visual (?testDemo=1): marcas en memoria, SIN persistir. */
+  seedDemo(serials: string[]): void {
+    this._owned.set(new Set(serials));
+  }
+
   ownedInGroup(g: Game): number {
     const set = this._owned();
     return g.eds.reduce((n, e) => n + (set.has(e.id) ? 1 : 0), 0);

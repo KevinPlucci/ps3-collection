@@ -1,0 +1,127 @@
+<ion-header>
+  <ion-toolbar><ion-title>Dashboard</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="wrap">
+
+    <!-- ================= KPIs ================= -->
+    <div class="kpis">
+      <div class="tile">
+        <div class="label">Juegos completados</div>
+        <div class="value">{{ ownedGames() }}<span class="of">/{{ catalog.games().length }}</span></div>
+        <div class="meter">
+          <i [style.width.%]="gamesPct()"></i>
+        </div>
+        <div class="delta">{{ gamesPct().toFixed(1) }}% del catálogo mundial</div>
+      </div>
+      <div class="tile">
+        <div class="label">Ediciones que tengo</div>
+        <div class="value">{{ collection.ownedCount() }}<span class="of">/{{ catalog.totalEditions() }}</span></div>
+        <div class="delta">contando reediciones y regiones</div>
+      </div>
+      <div class="tile">
+        <div class="label">Región más avanzada</div>
+        @if (topRegion(); as top) {
+          <div class="value">{{ top.label }}</div>
+          <div class="delta">{{ top.owned }} de {{ top.total }} ediciones ({{ top.pct.toFixed(1) }}%)</div>
+        }
+      </div>
+    </div>
+
+    <!-- ================= Ediciones por año ================= -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Ediciones por año de lanzamiento</h2>
+          <p class="muted">
+            Catálogo mundial 2006–2025 · las ediciones sin fecha no se grafican ·
+            ⚠ GameTDB registró lotes de ediciones con la fecha de alta en su base:
+            2014 y 2021 aparecen inflados
+          </p>
+        </div>
+        <button class="table-toggle" (click)="showTable.set(!showTable())">
+          {{ showTable() ? 'Ver gráfico' : 'Ver tabla' }}
+        </button>
+      </div>
+
+      <div class="legend">
+        <span><i class="sw own"></i> Tengo</span>
+        <span><i class="sw rest"></i> Me falta</span>
+      </div>
+
+      @if (!showTable()) {
+        <div class="chart" role="img"
+             aria-label="Columnas de ediciones por año, con la parte que tengo destacada">
+          @for (b of yearBars(); track b.year) {
+            <div class="slot">
+              @if (b.year === peakYear().year) {
+                <div class="peak-label">{{ b.total }}</div>
+              }
+              <div class="stack">
+                <div class="seg rest" [style.height.px]="b.restPx"></div>
+                <div class="seg own" [style.height.px]="b.ownedPx"></div>
+              </div>
+              <div class="x-label">’{{ b.year % 100 < 10 ? '0' + (b.year % 100) : b.year % 100 }}</div>
+              <div class="tip">
+                <b>{{ b.year }}</b><br />
+                {{ b.total }} ediciones<br />
+                Tengo {{ b.owned }}
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <table class="data-table">
+          <thead><tr><th>Año</th><th>Ediciones</th><th>Tengo</th><th>%</th></tr></thead>
+          <tbody>
+            @for (b of yearBars(); track b.year) {
+              <tr>
+                <td>{{ b.year }}</td>
+                <td>{{ b.total }}</td>
+                <td>{{ b.owned }}</td>
+                <td>{{ b.total ? (b.owned / b.total * 100).toFixed(1) : 0 }}%</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <!-- ================= Progreso por región ================= -->
+    <section class="card">
+      <h2>Progreso por región</h2>
+      <p class="muted">Ediciones que tenés sobre el total de cada región</p>
+      <div class="meters">
+        @for (m of regionMeters(); track m.region) {
+          <div class="meter-row">
+            <span class="m-label">{{ m.label }} <span class="m-code">{{ m.region }}</span></span>
+            <div class="m-bar">
+              <i [style.width.%]="m.pct"></i>
+            </div>
+            <span class="m-value">{{ m.owned }}/{{ m.total }} · {{ m.pct.toFixed(1) }}%</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- ================= Últimos agregados ================= -->
+    <section class="card">
+      <h2>Últimos agregados</h2>
+      @if (recent().length) {
+        <div class="recent">
+          @for (r of recent(); track r.serial) {
+            <div class="recent-item" [title]="r.title">
+              <div class="cover"><app-cover-img [serial]="r.serial" /></div>
+              <div class="r-title">{{ r.title }}</div>
+              <div class="r-serial">{{ r.serial }}</div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="muted">Todavía no marcaste ningún juego — empezá por la pestaña Catálogo.</p>
+      }
+    </section>
+
+  </div>
+</ion-content>
