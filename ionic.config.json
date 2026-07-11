@@ -1,0 +1,7 @@
+{
+  "name": "ps3-collection",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
