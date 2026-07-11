@@ -6,14 +6,19 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
 > Plan completo: `C:\Users\keku1\Documents\Catalogo PS3\PLAN-MIGRACION.md`
 > La página HTML y el Excel anteriores siguen funcionando en esa misma carpeta como respaldo.
 
-## Estado — Fase 0 (fundaciones)
+## Estado
 
-- [x] Proyecto Ionic 8 + Angular 20 (standalone, tabs) con Capacitor
-- [x] Esquema de base: `supabase/migrations/20260711120000_schema.sql` (tablas + RLS)
-- [x] Catálogo maestro: `supabase/seed.sql` generado por `scripts/build_seed.py`
-- [x] `@supabase/supabase-js` instalado, `SupabaseService` y environments con placeholders
-- [x] `ng build` OK
-- [ ] **Pendiente (requiere cuentas del usuario):** proyecto Supabase, repo GitHub, Cloudflare Pages
+- [x] **Fase 0** — proyecto Ionic 8 + Angular 20 + Capacitor, esquema SQL con RLS,
+      seed del catálogo (2.341 juegos / 5.632 ediciones), supabase-js
+- [x] **Fase 1** — catálogo con paridad a la página HTML: búsqueda, filtros
+      región/año/estado, orden, modal de ediciones, carátulas con fallback,
+      colección en localStorage, respaldar/restaurar/CSV, tema oscuro
+- [x] **Fase 2 (código)** — AuthService (email/contraseña + Google), vista Ajustes,
+      sincronización con la nube (merge por unión local∪nube al iniciar sesión,
+      cada marca se propaga después), importador de respaldo JSON y CSV
+- [ ] **Fase 2 (activación) — requiere cuentas del usuario:** proyecto Supabase,
+      repo GitHub, Cloudflare Pages. La app funciona sin esto (modo local) y
+      Ajustes indica que la sincronización no está configurada.
 
 ## Pasos que dependen del usuario
 
@@ -27,6 +32,9 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
    `git remote add origin https://github.com/TU_USUARIO/ps3-collection.git && git push -u origin main`
 3. **Cloudflare Pages** — <https://pages.cloudflare.com> → conectar el repo.
    Build command: `npm run build` · Output: `www`
+4. **(Opcional) Login con Google** — en Supabase: *Authentication → Providers → Google*
+   y seguir el asistente (crea credenciales OAuth en Google Cloud). El login con
+   email/contraseña funciona sin este paso.
 
 ## Desarrollo
 

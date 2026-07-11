@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 
 @Component({
@@ -7,5 +8,10 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
   imports: [IonApp, IonRouterOutlet],
 })
 export class AppComponent {
-  constructor() {}
+  constructor() {
+    // gancho de testing headless: ?testTab=ajustes navega directo a esa tab
+    const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
+    const tab = new URLSearchParams(search).get('testTab');
+    if (tab) void inject(Router).navigateByUrl(`/tabs/${tab}`);
+  }
 }

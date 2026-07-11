@@ -1,0 +1,56 @@
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+
+  h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+}
+
+.muted {
+  color: var(--ion-color-medium);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.small {
+  font-size: 0.78rem;
+}
+
+.error {
+  color: var(--ion-color-danger);
+  font-size: 0.85rem;
+}
+
+.ok {
+  color: var(--ion-color-success);
+  font-size: 0.88rem;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+ion-input {
+  margin-bottom: 10px;
+  --background: var(--app-chip);
+  --padding-start: 12px;
+  --padding-end: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+}

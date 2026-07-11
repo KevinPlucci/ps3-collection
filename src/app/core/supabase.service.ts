@@ -1,17 +1,20 @@
 import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { SupabaseClient, createClient } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
-  readonly client: SupabaseClient;
+  /** null mientras environment.ts tenga los placeholders PENDIENTE_*. */
+  readonly client: SupabaseClient | null;
 
   constructor() {
-    this.client = createClient(environment.supabaseUrl, environment.supabaseAnonKey);
+    const { supabaseUrl, supabaseAnonKey } = environment;
+    this.client = supabaseUrl.startsWith('https://')
+      ? createClient(supabaseUrl, supabaseAnonKey)
+      : null;
   }
 
-  /** true mientras environment.ts no tenga las credenciales reales */
   get isConfigured(): boolean {
-    return !environment.supabaseUrl.startsWith('PENDIENTE');
+    return this.client !== null;
   }
 }

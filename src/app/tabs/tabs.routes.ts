@@ -26,8 +26,7 @@ export const routes: Routes = [
       {
         path: 'ajustes',
         loadComponent: () =>
-          import('../features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
-        data: { title: 'Ajustes', phase: 'Fase 2: cuenta, sincronización e importación de respaldos.' },
+          import('../features/settings/settings.page').then((m) => m.SettingsPage),
       },
       {
         path: '',

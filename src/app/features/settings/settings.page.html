@@ -1,0 +1,91 @@
+<ion-header>
+  <ion-toolbar><ion-title>Ajustes</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="wrap">
+
+    <!-- ================= Cuenta y sincronización ================= -->
+    <section class="card">
+      <h2>Cuenta y sincronización</h2>
+
+      @if (!supabase.isConfigured) {
+        <p class="muted">
+          ⚠️ La sincronización en la nube todavía no está configurada.
+          Hay que crear el proyecto en Supabase y pegar las credenciales en la app
+          (los pasos están en el README del proyecto). Mientras tanto, tu colección
+          se guarda en este dispositivo y podés usar los respaldos de abajo.
+        </p>
+      } @else if (!auth.ready()) {
+        <p class="muted"><ion-spinner name="dots" /> Comprobando sesión…</p>
+      } @else if (!auth.user()) {
+        <p class="muted">
+          Iniciá sesión para guardar tu colección en la nube y verla desde cualquier
+          dispositivo. Al entrar, tus marcas locales se suben automáticamente
+          (nunca se pierde nada: se combinan con lo que ya tengas en la cuenta).
+        </p>
+        <form (ngSubmit)="signIn()">
+          <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
+                     [(ngModel)]="email" name="email" placeholder="tu@email.com" />
+          <ion-input label="Contraseña" labelPlacement="stacked" type="password"
+                     autocomplete="current-password" [(ngModel)]="password" name="password"
+                     placeholder="mínimo 6 caracteres" />
+          @if (authError()) { <p class="error">{{ authError() }}</p> }
+          @if (notice()) { <p class="ok">{{ notice() }}</p> }
+          <div class="row">
+            <ion-button type="submit" [disabled]="busy() || !email || !password">
+              @if (busy()) { <ion-spinner name="dots" /> } @else { Iniciar sesión }
+            </ion-button>
+            <ion-button fill="outline" type="button" [disabled]="busy() || !email || !password"
+                        (click)="signUp()">Crear cuenta</ion-button>
+            <ion-button fill="clear" type="button" [disabled]="busy()"
+                        (click)="signInWithGoogle()">Entrar con Google</ion-button>
+          </div>
+        </form>
+      } @else {
+        <p>Sesión iniciada como <b>{{ auth.user()?.email }}</b></p>
+        @if (collection.syncing()) {
+          <p class="muted"><ion-spinner name="dots" /> Sincronizando con la nube…</p>
+        } @else if (collection.syncError()) {
+          <p class="error">{{ collection.syncError() }}</p>
+        } @else if (collection.synced()) {
+          <p class="ok">✓ Colección sincronizada ({{ collection.ownedCount() }} ediciones)</p>
+        }
+        <ion-button fill="outline" color="medium" (click)="signOut()">Cerrar sesión</ion-button>
+      }
+    </section>
+
+    <!-- ================= Mi colección ================= -->
+    <section class="card">
+      <h2>Mi colección</h2>
+      <p class="muted">
+        Tenés <b class="ok">{{ collection.ownedCount() }}</b> ediciones marcadas.
+        Importar <b>suma</b> a lo que ya tenés marcado (no borra nada).
+      </p>
+      <div class="row">
+        <ion-button fill="outline" (click)="collection.exportBackup()">💾 Exportar respaldo</ion-button>
+        <ion-button fill="outline" (click)="jsonInput.click()">📂 Importar respaldo (JSON)</ion-button>
+        <ion-button fill="outline" (click)="csvInput.click()">📄 Importar CSV</ion-button>
+        <ion-button fill="outline" (click)="exportCsv()">📊 Exportar CSV</ion-button>
+      </div>
+      <p class="muted small">
+        El respaldo JSON es compatible con el de la página HTML original — si venís de ahí,
+        exportá desde la página con «Respaldar» e importalo acá.
+      </p>
+      <input #jsonInput type="file" accept=".json" hidden (change)="importFile($event, 'json')" />
+      <input #csvInput type="file" accept=".csv" hidden (change)="importFile($event, 'csv')" />
+    </section>
+
+    <!-- ================= Acerca de ================= -->
+    <section class="card">
+      <h2>Acerca de</h2>
+      <p class="muted small">
+        Catálogo físico mundial de PS3: {{ catalog.games().length }} juegos ·
+        {{ catalog.totalEditions() }} ediciones · 5 regiones.<br />
+        Datos: GameTDB + Redump (GameDB-PS3). Carátulas: GameTDB.<br />
+        Fase actual: 2 (cuentas y sincronización).
+      </p>
+    </section>
+
+  </div>
+</ion-content>

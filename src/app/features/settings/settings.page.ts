@@ -1,0 +1,98 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
+  IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar, ToastController,
+} from '@ionic/angular/standalone';
+import { AuthService } from '../../core/auth.service';
+import { CatalogService } from '../../core/catalog.service';
+import { CollectionService } from '../../core/collection.service';
+import { SupabaseService } from '../../core/supabase.service';
+
+@Component({
+  selector: 'app-settings',
+  standalone: true,
+  imports: [FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, IonButton, IonSpinner],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './settings.page.html',
+  styleUrls: ['./settings.page.scss'],
+})
+export class SettingsPage {
+  protected readonly supabase = inject(SupabaseService);
+  protected readonly auth = inject(AuthService);
+  protected readonly collection = inject(CollectionService);
+  protected readonly catalog = inject(CatalogService);
+  private readonly toastCtrl = inject(ToastController);
+
+  protected email = '';
+  protected password = '';
+  protected readonly busy = signal(false);
+  protected readonly authError = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
+
+  constructor() {
+    void this.catalog.load(); // para exportar CSV desde esta vista
+  }
+
+  protected async signIn(): Promise<void> {
+    await this.runAuth(() => this.auth.signIn(this.email.trim(), this.password));
+  }
+
+  protected async signUp(): Promise<void> {
+    await this.runAuth(() => this.auth.signUp(this.email.trim(), this.password));
+  }
+
+  protected async signInWithGoogle(): Promise<void> {
+    await this.runAuth(() => this.auth.signInWithGoogle());
+  }
+
+  protected async signOut(): Promise<void> {
+    await this.auth.signOut();
+    await this.toast('Sesión cerrada. Tus marcas siguen guardadas en este dispositivo.');
+  }
+
+  private async runAuth(fn: () => Promise<string | null>): Promise<void> {
+    this.busy.set(true);
+    this.authError.set(null);
+    this.notice.set(null);
+    const result = await fn();
+    this.busy.set(false);
+    if (result === 'CONFIRM_EMAIL') {
+      this.notice.set('Cuenta creada. Revisá tu correo y confirmá el email para poder iniciar sesión.');
+    } else if (result) {
+      this.authError.set(result);
+    } else {
+      this.password = '';
+    }
+  }
+
+  protected importFile(ev: Event, kind: 'json' | 'csv'): void {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    file.text().then(async (text) => {
+      try {
+        const n = kind === 'json'
+          ? this.collection.importBackup(text)
+          : this.collection.importCsv(text);
+        await this.toast(`Importado: tu colección quedó con ${n} ediciones marcadas.`);
+      } catch {
+        await this.toast(
+          kind === 'json' ? 'El archivo no es un respaldo válido.' : 'No se encontraron marcas en ese CSV.',
+          true,
+        );
+      }
+      input.value = '';
+    });
+  }
+
+  protected exportCsv(): void {
+    this.collection.exportCsv(this.catalog.games());
+  }
+
+  private async toast(message: string, error = false): Promise<void> {
+    const t = await this.toastCtrl.create({
+      message, duration: 3500, position: 'bottom', color: error ? 'danger' : 'success',
+    });
+    await t.present();
+  }
+}
