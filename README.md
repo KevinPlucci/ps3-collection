@@ -1,0 +1,56 @@
+# Mi Colección PS3
+
+App para gestionar una colección de juegos físicos de PS3 (catálogo mundial de 5 regiones,
+2.341 juegos / 5.632 ediciones). Angular + Ionic/Capacitor + Supabase.
+
+> Plan completo: `C:\Users\keku1\Documents\Catalogo PS3\PLAN-MIGRACION.md`
+> La página HTML y el Excel anteriores siguen funcionando en esa misma carpeta como respaldo.
+
+## Estado — Fase 0 (fundaciones)
+
+- [x] Proyecto Ionic 8 + Angular 20 (standalone, tabs) con Capacitor
+- [x] Esquema de base: `supabase/migrations/20260711120000_schema.sql` (tablas + RLS)
+- [x] Catálogo maestro: `supabase/seed.sql` generado por `scripts/build_seed.py`
+- [x] `@supabase/supabase-js` instalado, `SupabaseService` y environments con placeholders
+- [x] `ng build` OK
+- [ ] **Pendiente (requiere cuentas del usuario):** proyecto Supabase, repo GitHub, Cloudflare Pages
+
+## Pasos que dependen del usuario
+
+1. **Supabase** — crear cuenta gratis en <https://supabase.com> → "New project".
+   Después, en *Settings → API*, copiar **Project URL** y **anon public key** y pegarlas en
+   `src/environments/environment.ts` y `environment.prod.ts`.
+   Cargar el esquema y el catálogo (una vez): en el dashboard, *SQL Editor* →
+   pegar y ejecutar primero `supabase/migrations/20260711120000_schema.sql`,
+   después `supabase/seed.sql`.
+2. **GitHub** — crear repo y pushear:
+   `git remote add origin https://github.com/TU_USUARIO/ps3-collection.git && git push -u origin main`
+3. **Cloudflare Pages** — <https://pages.cloudflare.com> → conectar el repo.
+   Build command: `npm run build` · Output: `www`
+
+## Desarrollo
+
+```bash
+npm install          # dependencias
+npx ionic serve      # dev server con recarga en vivo
+npx ng build         # build de producción (sale en www/)
+```
+
+## Regenerar el catálogo maestro
+
+```bash
+python scripts/build_seed.py   # descarga GameTDB + Redump y regenera supabase/seed.sql
+```
+
+El cache de descargas queda en `scripts/cache/` (borrarlo para forzar datos frescos).
+Ojo: `seed.sql` es el seed inicial (asume tablas vacías); actualizar una base ya poblada
+con usuarios requiere el upsert por `serial_code` (previsto para una fase posterior).
+
+## Fases siguientes
+
+1. Catálogo con paridad a la página HTML actual (virtual scroll, filtros, modal ediciones)
+2. Cuentas + sincronización + importador del respaldo JSON/CSV
+3. Dashboard de estadísticas
+4. Wishlist
+5. Precios (PriceCharting, ~US$6/mes)
+6. Escáner de código de barras + build Android
