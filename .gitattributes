@@ -1,0 +1,20 @@
+# Finales de línea consistentes en cualquier sistema (silencia los warnings
+# LF/CRLF de core.autocrlf=true en Windows).
+* text=auto eol=lf
+
+# Scripts de Windows necesitan CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# gradlew (shell script de Unix) siempre LF
+gradlew text eol=lf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.jar binary
+*.keystore binary
+*.zip binary
