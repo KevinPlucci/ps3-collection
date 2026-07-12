@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import {
   IonContent, IonHeader, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
   IonSelect, IonSelectOption, IonToolbar, ModalController, ToastController,
@@ -14,6 +14,7 @@ type Status = '' | 'owned' | 'missing';
 type Sort = 'title' | 'yearAsc' | 'yearDesc' | 'eds';
 
 const CHUNK = 120;
+const LS_FILTERS = 'ps3_filtros_v1';
 
 @Component({
   selector: 'app-catalog',
@@ -42,6 +43,26 @@ export class CatalogPage implements OnInit {
   protected readonly status = signal<Status>('');
   protected readonly sortBy = signal<Sort>('title');
   protected readonly visibleCount = signal(CHUNK);
+
+  constructor() {
+    // los filtros se recuerdan entre visitas (paridad con la página HTML)
+    try {
+      const f = JSON.parse(localStorage.getItem(LS_FILTERS) ?? '{}');
+      if (typeof f.q === 'string') this.query.set(f.q);
+      if (f.region) this.region.set(f.region);
+      if (f.year) this.year.set(f.year);
+      if (f.status) this.status.set(f.status);
+      if (f.sort) this.sortBy.set(f.sort);
+    } catch {
+      // filtros corruptos: se arranca limpio
+    }
+    effect(() => {
+      localStorage.setItem(LS_FILTERS, JSON.stringify({
+        q: this.query(), region: this.region(), year: this.year(),
+        status: this.status(), sort: this.sortBy(),
+      }));
+    });
+  }
 
   protected readonly filtered = computed<Game[]>(() => {
     const q = normalize(this.query().trim());

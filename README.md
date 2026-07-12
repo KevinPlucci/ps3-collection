@@ -24,6 +24,9 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
       Edge Function `refresh-prices` lista para desplegar
 - [x] **Fase 6** — escáner de códigos de barras (cámara vía BarcodeDetector, también
       en el navegador), vinculación de códigos, respaldo v2, plataforma Android
+- [x] **Fase 7** — PWA instalable con modo offline (service worker + cache de
+      carátulas vistas), sync en la nube de wishlist y códigos de barras, ícono
+      propio, filtros del catálogo recordados
 - [ ] **Activaciones que requieren cuentas del usuario:** proyecto Supabase (sync),
       GitHub + Cloudflare Pages (deploy), PriceCharting (precios reales, ~US$6/mes).
       La app funciona sin todo esto en modo local.

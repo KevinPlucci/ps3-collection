@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { DbMapsService } from './db-maps.service';
 import { downloadFile } from './download';
 import { Game, coverUrls } from './models';
 import { SupabaseService } from './supabase.service';
@@ -27,8 +28,7 @@ export class CollectionService {
   readonly synced = signal(false); // true tras el merge inicial de la sesión
   readonly syncError = signal<string | null>(null);
 
-  /** serial ↔ id de edición en la base (se carga una vez por sesión). */
-  private serialToEdition: Map<string, number> | null = null;
+  private readonly maps = inject(DbMapsService);
 
   constructor() {
     effect(() => {
@@ -108,7 +108,6 @@ export class CollectionService {
     this.syncing.set(true);
     this.syncError.set(null);
     try {
-      await this.ensureEditionMap();
       const cloud = await this.fetchCloudSerials(uid);
       const local = this._owned();
       const missing = [...local].filter((s) => !cloud.has(s));
@@ -126,8 +125,7 @@ export class CollectionService {
     const client = this.supabase.client;
     if (!client) return;
     try {
-      await this.ensureEditionMap();
-      const editionId = this.serialToEdition?.get(serial);
+      const editionId = (await this.maps.editionIdBySerial()).get(serial);
       if (!editionId) return; // serial fuera del catálogo de la base
       if (owned) {
         const { error } = await client.from('collection_items').upsert(
@@ -147,8 +145,9 @@ export class CollectionService {
 
   private async pushSerials(uid: string, serials: string[]): Promise<void> {
     const client = this.supabase.client!;
+    const edMap = await this.maps.editionIdBySerial();
     const rows = serials
-      .map((s) => this.serialToEdition?.get(s))
+      .map((s) => edMap.get(s))
       .filter((id): id is number => id !== undefined)
       .map((edition_id) => ({ user_id: uid, edition_id }));
     for (let i = 0; i < rows.length; i += 500) {
@@ -162,7 +161,7 @@ export class CollectionService {
 
   private async fetchCloudSerials(uid: string): Promise<Set<string>> {
     const client = this.supabase.client!;
-    const editionToSerial = new Map([...this.serialToEdition!].map(([s, id]) => [id, s]));
+    const editionToSerial = DbMapsService.invert(await this.maps.editionIdBySerial());
     const result = new Set<string>();
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await client.from('collection_items')
@@ -175,21 +174,6 @@ export class CollectionService {
       if (data.length < PAGE) break;
     }
     return result;
-  }
-
-  private async ensureEditionMap(): Promise<void> {
-    if (this.serialToEdition) return;
-    const client = this.supabase.client!;
-    const map = new Map<string, number>();
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await client.from('editions')
-        .select('id, serial_code').range(from, from + PAGE - 1);
-      if (error) throw error;
-      for (const row of data) map.set(row.serial_code, row.id);
-      if (data.length < PAGE) break;
-    }
-    if (!map.size) throw new Error('la tabla editions está vacía (¿corriste el seed?)');
-    this.serialToEdition = map;
   }
 
   /** Une serials a la colección; si hay sesión re-sincroniza. Devuelve el total. */

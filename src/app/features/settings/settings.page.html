@@ -51,6 +51,16 @@
         } @else if (collection.synced()) {
           <p class="ok">✓ Colección sincronizada ({{ collection.ownedCount() }} ediciones)</p>
         }
+        @if (wishlist.syncError()) {
+          <p class="error">{{ wishlist.syncError() }}</p>
+        } @else if (wishlist.synced()) {
+          <p class="ok">✓ Wishlist sincronizada ({{ wishlist.count() }} juegos)</p>
+        }
+        @if (barcodes.syncError()) {
+          <p class="error">{{ barcodes.syncError() }}</p>
+        } @else if (barcodes.synced()) {
+          <p class="ok">✓ Códigos de barras sincronizados ({{ barcodes.count() }})</p>
+        }
         <ion-button fill="outline" color="medium" (click)="signOut()">Cerrar sesión</ion-button>
       }
     </section>

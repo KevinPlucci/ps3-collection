@@ -14,7 +14,7 @@
       </div>
       <div class="controls">
         <ion-searchbar placeholder="Buscar por título o serial…" [debounce]="150"
-                       (ionInput)="onSearch($event)" />
+                       [value]="query()" (ionInput)="onSearch($event)" />
         <ion-select placeholder="Región" interface="popover" [value]="region()"
                     (ionChange)="region.set($event.detail.value); visibleCount.set(120)">
           <ion-select-option value="">Todas las regiones</ion-select-option>
