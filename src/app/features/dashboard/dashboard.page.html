@@ -27,6 +27,13 @@
           <div class="delta">{{ top.owned }} de {{ top.total }} ediciones ({{ top.pct.toFixed(1) }}%)</div>
         }
       </div>
+      @if (prices.available()) {
+        <div class="tile">
+          <div class="label">Valor estimado</div>
+          <div class="value">{{ '$' + collectionValue().sum.toLocaleString('es-AR') }}</div>
+          <div class="delta">USD · {{ collectionValue().priced }} de {{ collection.ownedCount() }} ediciones con precio</div>
+        </div>
+      }
     </div>
 
     <!-- ================= Ediciones por año ================= -->

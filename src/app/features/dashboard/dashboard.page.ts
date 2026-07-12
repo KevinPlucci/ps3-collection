@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
+import { PricesService } from '../../core/prices.service';
 import { REGION_LABEL, Region } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 
@@ -40,8 +41,24 @@ const CHART_H = 150; // altura máx. de columna en px
 export class DashboardPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
+  protected readonly prices = inject(PricesService);
 
   protected readonly showTable = signal(false);
+
+  /** Valor estimado de la colección: mejor precio conocido de cada edición que tengo. */
+  protected readonly collectionValue = computed(() => {
+    this.prices.prices();
+    let sum = 0;
+    let priced = 0;
+    for (const serial of this.collection.owned()) {
+      const v = this.prices.best(serial);
+      if (v !== undefined) {
+        sum += v;
+        priced++;
+      }
+    }
+    return { sum, priced };
+  });
 
   /** ediciones por año: total y cuántas tengo (excluye sin fecha) */
   protected readonly yearBars = computed<YearBar[]>(() => {

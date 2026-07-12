@@ -6,6 +6,7 @@ import { addIcons } from 'ionicons';
 import { heart, heartOutline } from 'ionicons/icons';
 import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
+import { PricesService } from '../../core/prices.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 
@@ -47,6 +48,9 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
                 <a [href]="'https://www.gametdb.com/PS3/' + e.id" target="_blank"
                    (click)="$event.stopPropagation()">ficha ↗</a>
               </span>
+              @if (priceLine(e.id); as pl) {
+                <span class="price">💰 {{ pl }}</span>
+              }
               <label class="ed-own" [class.on]="isOwned(e.id)">
                 <input type="checkbox" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
                 La tengo
@@ -65,6 +69,19 @@ export class EditionsModalComponent {
   private readonly modalCtrl = inject(ModalController);
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
+  private readonly prices = inject(PricesService);
+
+  /** "12 USD suelto · 19 completo · 45 nuevo" o null si no hay datos. */
+  protected priceLine(serial: string): string | null {
+    this.prices.prices(); // dependencia reactiva
+    const p = this.prices.get(serial);
+    if (!p) return null;
+    const parts: string[] = [];
+    if (p.loose !== undefined) parts.push(`$${p.loose} suelto`);
+    if (p.cib !== undefined) parts.push(`$${p.cib} completo`);
+    if (p.nuevo !== undefined) parts.push(`$${p.nuevo} nuevo`);
+    return parts.length ? parts.join(' · ') + ' (USD)' : null;
+  }
 
   constructor() {
     addIcons({ heart, heartOutline });

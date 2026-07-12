@@ -28,6 +28,12 @@
                 @if (r.ownedEds > 0) {
                   <span class="have">· ya tenés {{ r.ownedEds }}</span>
                 }
+                @if (market(r); as m) {
+                  <span class="market" [class.deal]="r.wish.maxPrice !== undefined && m <= r.wish.maxPrice">
+                    · mercado: {{ '$' + m }} USD
+                    @if (r.wish.maxPrice !== undefined && m <= r.wish.maxPrice) { — ¡al alcance! }
+                  </span>
+                }
               </div>
 
               <div class="controls">

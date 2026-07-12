@@ -50,6 +50,11 @@
   text-decoration: none;
 }
 
+.price {
+  color: var(--ion-color-success);
+  font-size: 0.7rem;
+}
+
 .chip {
   background: var(--app-chip);
   border-radius: 5px;

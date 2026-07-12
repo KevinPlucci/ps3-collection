@@ -1,6 +1,8 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { CatalogService } from './core/catalog.service';
+import { PricesService } from './core/prices.service';
 
 @Component({
   selector: 'app-root',
@@ -9,9 +11,20 @@ import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 })
 export class AppComponent {
   constructor() {
-    // gancho de testing headless: ?testTab=ajustes navega directo a esa tab
+    const catalog = inject(CatalogService);
+    const prices = inject(PricesService);
+
+    // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
+    void prices.load();
+
+    // ganchos de testing headless:
+    //   ?testTab=X navega directo a esa tab · ?testPrices=1 siembra precios demo
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
-    const tab = new URLSearchParams(search).get('testTab');
+    const params = new URLSearchParams(search);
+    const tab = params.get('testTab');
     if (tab) void inject(Router).navigateByUrl(`/tabs/${tab}`);
+    if (params.has('testPrices')) {
+      void catalog.load().then(() => prices.seedDemo(catalog.games()));
+    }
   }
 }
