@@ -11,6 +11,8 @@ export interface Edition {
 /** Juego lógico: agrupa sus ediciones de todas las regiones. */
 export interface Game {
   t: string;
+  /** clave normalizada de agrupación — coincide con games.norm_key en la base */
+  k: string;
   eds: Edition[];
   // derivados (los calcula CatalogService al cargar)
   search: string;

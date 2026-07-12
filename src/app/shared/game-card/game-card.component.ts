@@ -1,17 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { IonIcon } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { heart, heartOutline } from 'ionicons/icons';
 import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_SHORT } from '../../core/models';
+import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 
 @Component({
   selector: 'app-game-card',
   standalone: true,
-  imports: [CoverImgComponent],
+  imports: [CoverImgComponent, IonIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card" [class.owned]="ownedCount() > 0" (click)="open.emit(game())">
       <div class="cover">
         <app-cover-img [serial]="game().eds[0].id" [fallbackSerials]="allSerials()" />
+        <button class="wish" [class.on]="wished()" (click)="toggleWish($event)"
+                [title]="wished() ? 'Sacar de la wishlist' : 'Lo quiero'">
+          <ion-icon [name]="wished() ? 'heart' : 'heart-outline'" />
+        </button>
         @if (ownedCount() > 0) {
           <div class="tick">{{ game().eds.length > 1 ? ownedCount() + '/' + game().eds.length : '✔' }}</div>
         }
@@ -46,11 +54,26 @@ export class GameCardComponent {
   readonly open = output<Game>();
 
   private readonly collection = inject(CollectionService);
+  private readonly wishlist = inject(WishlistService);
+
+  constructor() {
+    addIcons({ heart, heartOutline });
+  }
 
   protected readonly ownedCount = computed(() => {
     this.collection.owned(); // dependencia reactiva
     return this.collection.ownedInGroup(this.game());
   });
+
+  protected readonly wished = computed(() => {
+    this.wishlist.items(); // dependencia reactiva
+    return this.wishlist.has(this.game().k);
+  });
+
+  protected toggleWish(ev: Event): void {
+    ev.stopPropagation();
+    this.wishlist.toggle(this.game().k);
+  }
 
   protected readonly allSerials = computed(() => this.game().eds.map((e) => e.id));
 

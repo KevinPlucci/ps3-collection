@@ -1,0 +1,101 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import {
+  IonContent, IonHeader, IonIcon, IonSelect, IonSelectOption, IonTitle, IonToolbar, ModalController,
+} from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { trashOutline } from 'ionicons/icons';
+import { CatalogService } from '../../core/catalog.service';
+import { CollectionService } from '../../core/collection.service';
+import { Game, REGION_LABEL } from '../../core/models';
+import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
+import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
+
+interface WishRow {
+  wish: WishItem;
+  game: Game;
+  ownedEds: number;
+}
+
+@Component({
+  selector: 'app-wishlist',
+  standalone: true,
+  imports: [
+    IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption, IonIcon,
+    CoverImgComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './wishlist.page.html',
+  styleUrls: ['./wishlist.page.scss'],
+})
+export class WishlistPage implements OnInit {
+  protected readonly catalog = inject(CatalogService);
+  protected readonly collection = inject(CollectionService);
+  protected readonly wishlist = inject(WishlistService);
+  private readonly modalCtrl = inject(ModalController);
+
+  protected readonly REGION_LABEL = REGION_LABEL;
+  protected readonly PRIORITY_LABEL: Record<Priority, string> = { 1: 'Alta', 3: 'Media', 5: 'Baja' };
+
+  private readonly byKey = computed(() => {
+    const map = new Map<string, Game>();
+    for (const g of this.catalog.games()) map.set(g.k, g);
+    return map;
+  });
+
+  protected readonly rows = computed<WishRow[]>(() => {
+    this.collection.owned(); // reactividad para ownedEds
+    const byKey = this.byKey();
+    return this.wishlist
+      .sorted()
+      .map((wish) => {
+        const game = byKey.get(wish.k);
+        return game ? { wish, game, ownedEds: this.collection.ownedInGroup(game) } : null;
+      })
+      .filter((r): r is WishRow => r !== null);
+  });
+
+  constructor() {
+    addIcons({ trashOutline });
+  }
+
+  async ngOnInit(): Promise<void> {
+    await this.catalog.load();
+    // gancho de testing visual: ?testDemo=1 siembra una wishlist de ejemplo (en memoria)
+    const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
+    if (new URLSearchParams(search).has('testDemo') && this.wishlist.count() === 0) {
+      const games = this.catalog.games().filter((g) => g.eds.length >= 3).slice(0, 6);
+      const priorities: Priority[] = [1, 1, 3, 3, 5, 5];
+      this.wishlist.seedDemo(games.map((g, i) => ({
+        k: g.k,
+        priority: priorities[i],
+        region: i % 2 === 0 ? g.regions[0] : undefined,
+        maxPrice: i < 4 ? (i + 1) * 15 : undefined,
+        added: '2026-07-1' + i,
+      })));
+    }
+  }
+
+  protected setPriority(k: string, ev: CustomEvent): void {
+    this.wishlist.update(k, { priority: Number((ev.detail as { value: string }).value) as Priority });
+  }
+
+  protected setRegion(k: string, ev: CustomEvent): void {
+    const value = (ev.detail as { value: string }).value;
+    this.wishlist.update(k, { region: (value || undefined) as WishItem['region'] });
+  }
+
+  protected setMaxPrice(k: string, ev: Event): void {
+    const raw = (ev.target as HTMLInputElement).value;
+    const price = parseFloat(raw);
+    this.wishlist.update(k, { maxPrice: isFinite(price) && price > 0 ? price : undefined });
+  }
+
+  protected async openModal(game: Game): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: EditionsModalComponent,
+      componentProps: { game },
+    });
+    await modal.present();
+  }
+}

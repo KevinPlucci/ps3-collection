@@ -19,8 +19,7 @@ export const routes: Routes = [
       {
         path: 'wishlist',
         loadComponent: () =>
-          import('../features/placeholder/placeholder.page').then((m) => m.PlaceholderPage),
-        data: { title: 'Wishlist', phase: 'Fase 4: tu lista de buscados con prioridades y precio máximo.' },
+          import('../features/wishlist/wishlist.page').then((m) => m.WishlistPage),
       },
       {
         path: 'ajustes',

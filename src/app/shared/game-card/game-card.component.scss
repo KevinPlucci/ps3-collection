@@ -26,6 +26,38 @@
   aspect-ratio: 3 / 3.45;
 }
 
+.wish {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(15, 17, 21, 0.75);
+  border: 1px solid var(--app-border);
+  color: var(--ion-color-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s;
+
+  &.on {
+    opacity: 1;
+    color: #ff6b81;
+    border-color: #ff6b81;
+  }
+}
+
+.card:hover .wish { opacity: 1; }
+
+// en táctil no hay hover: el corazón queda siempre visible
+@media (hover: none) {
+  .wish { opacity: 1; }
+}
+
 .tick {
   position: absolute;
   top: 8px;

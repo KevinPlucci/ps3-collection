@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
+  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { heart, heartOutline } from 'ionicons/icons';
 import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
+import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 
 /**
@@ -13,13 +16,17 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
 @Component({
   selector: 'app-editions-modal',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, CoverImgComponent],
+  imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonIcon, CoverImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header>
       <ion-toolbar>
         <ion-title>{{ game.t }}</ion-title>
         <ion-buttons slot="end">
+          <ion-button (click)="toggleWish()" [color]="wished ? 'danger' : 'medium'">
+            <ion-icon slot="start" [name]="wished ? 'heart' : 'heart-outline'" />
+            {{ wished ? 'En wishlist' : 'Lo quiero' }}
+          </ion-button>
           <ion-button (click)="close()">Cerrar</ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -57,6 +64,20 @@ export class EditionsModalComponent {
 
   private readonly modalCtrl = inject(ModalController);
   private readonly collection = inject(CollectionService);
+  private readonly wishlist = inject(WishlistService);
+
+  constructor() {
+    addIcons({ heart, heartOutline });
+  }
+
+  protected get wished(): boolean {
+    this.wishlist.items(); // dependencia reactiva
+    return this.wishlist.has(this.game.k);
+  }
+
+  protected toggleWish(): void {
+    this.wishlist.toggle(this.game.k);
+  }
 
   protected get subtitle(): string {
     const g = this.game;

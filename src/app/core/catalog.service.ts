@@ -17,7 +17,7 @@ export class CatalogService {
   async load(): Promise<void> {
     if (this.loaded()) return;
     const res = await fetch('assets/catalog.json');
-    const raw: { t: string; eds: Edition[] }[] = await res.json();
+    const raw: { t: string; k: string; eds: Edition[] }[] = await res.json();
 
     const years = new Set<number>();
     let editions = 0;

@@ -21,7 +21,7 @@ for g in groups:
         if e["full_title"]:
             ed["ft"] = e["full_title"]
         eds.append(ed)
-    compact.append({"t": g["title"], "eds": eds})
+    compact.append({"t": g["title"], "k": g["key"], "eds": eds})
 
 with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     json.dump(compact, f, ensure_ascii=False, separators=(",", ":"))
