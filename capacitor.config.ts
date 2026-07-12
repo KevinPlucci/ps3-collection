@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.starter',
-  appName: 'ps3-collection',
+  appId: 'ar.ps3coleccion.app',
+  appName: 'Mi Colección PS3',
   webDir: 'www'
 };
 

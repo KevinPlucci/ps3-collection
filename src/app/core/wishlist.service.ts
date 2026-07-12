@@ -66,6 +66,16 @@ export class WishlistService {
     this.persist(next);
   }
 
+  /** Une items importados de un respaldo (los entrantes pisan). Devuelve el total. */
+  mergeIn(items: WishItem[]): number {
+    const next = new Map(this._items());
+    for (const w of items) {
+      if (typeof w?.k === 'string') next.set(w.k, { ...w, priority: w.priority ?? 3, added: w.added ?? '' });
+    }
+    this.persist(next);
+    return next.size;
+  }
+
   /** Solo para testing visual (?testDemo=1): en memoria, SIN persistir. */
   seedDemo(items: WishItem[]): void {
     this._items.set(new Map(items.map((w) => [w.k, w])));

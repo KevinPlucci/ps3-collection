@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { downloadFile } from './download';
 import { Game, coverUrls } from './models';
 import { SupabaseService } from './supabase.service';
 
@@ -72,26 +73,6 @@ export class CollectionService {
 
   // ---------- Respaldos ----------
 
-  /** Respaldo compatible con el de la página HTML original. */
-  exportBackup(): void {
-    const d = new Date().toISOString().slice(0, 10);
-    this.download(
-      `coleccion-ps3-${d}.json`,
-      JSON.stringify({ exported: d, owned: [...this._owned()] }, null, 2),
-      'application/json',
-    );
-  }
-
-  /** Acepta {owned:[...]} o un array pelado. Suma a lo existente (unión). */
-  importBackup(text: string): number {
-    const data = JSON.parse(text);
-    const list: unknown = Array.isArray(data) ? data : data?.owned;
-    if (!Array.isArray(list) || !list.every((x) => typeof x === 'string')) {
-      throw new Error('formato inválido');
-    }
-    return this.mergeIn(list as string[]);
-  }
-
   /** CSV exportado por la app o la página (columnas Serial y La/Lo tengo=SÍ). */
   importCsv(text: string): number {
     const serials: string[] = [];
@@ -102,7 +83,7 @@ export class CollectionService {
       if (serial && owned) serials.push(serial);
     }
     if (!serials.length) throw new Error('sin marcas');
-    return this.mergeIn(serials);
+    return this.mergeSerials(serials);
   }
 
   exportCsv(games: Game[]): void {
@@ -116,7 +97,7 @@ export class CollectionService {
         ].join(';'));
       }
     }
-    this.download('catalogo-ps3.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+    downloadFile('catalogo-ps3.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
   }
 
   // ---------- Sincronización ----------
@@ -211,16 +192,16 @@ export class CollectionService {
     this.serialToEdition = map;
   }
 
-  // ---------- Internos ----------
-
   /** Une serials a la colección; si hay sesión re-sincroniza. Devuelve el total. */
-  private mergeIn(serials: string[]): number {
+  mergeSerials(serials: string[]): number {
     const next = new Set([...this._owned(), ...serials]);
     this.persist(next);
     const user = this.auth.user();
     if (user) void this.syncOnLogin(user.id);
     return next.size;
   }
+
+  // ---------- Internos ----------
 
   private persist(next: Set<string>): void {
     this._owned.set(next);
@@ -236,11 +217,4 @@ export class CollectionService {
     }
   }
 
-  private download(name: string, content: string, type: string): void {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([content], { type }));
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
 }

@@ -42,7 +42,7 @@
           <ion-select-option value="yearDesc">Año ↓</ion-select-option>
           <ion-select-option value="eds">Más ediciones</ion-select-option>
         </ion-select>
-        <button class="act" (click)="collection.exportBackup()" title="Guardar tu colección en un archivo">💾 Respaldar</button>
+        <button class="act" (click)="backup.export()" title="Guardar tu colección en un archivo">💾 Respaldar</button>
         <button class="act" (click)="fileInput.click()" title="Restaurar desde un respaldo">📂 Restaurar</button>
         <button class="act" (click)="exportCsv()" title="Exportar lista completa a CSV">📊 CSV</button>
         <input #fileInput type="file" accept=".json" hidden (change)="importFile($event)" />

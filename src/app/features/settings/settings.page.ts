@@ -4,9 +4,12 @@ import {
   IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar, ToastController,
 } from '@ionic/angular/standalone';
 import { AuthService } from '../../core/auth.service';
+import { BackupService } from '../../core/backup.service';
+import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { SupabaseService } from '../../core/supabase.service';
+import { WishlistService } from '../../core/wishlist.service';
 
 @Component({
   selector: 'app-settings',
@@ -21,6 +24,9 @@ export class SettingsPage {
   protected readonly auth = inject(AuthService);
   protected readonly collection = inject(CollectionService);
   protected readonly catalog = inject(CatalogService);
+  protected readonly backup = inject(BackupService);
+  protected readonly wishlist = inject(WishlistService);
+  protected readonly barcodes = inject(BarcodeService);
   private readonly toastCtrl = inject(ToastController);
 
   protected email = '';
@@ -71,10 +77,15 @@ export class SettingsPage {
     if (!file) return;
     file.text().then(async (text) => {
       try {
-        const n = kind === 'json'
-          ? this.collection.importBackup(text)
-          : this.collection.importCsv(text);
-        await this.toast(`Importado: tu colección quedó con ${n} ediciones marcadas.`);
+        if (kind === 'json') {
+          const s = this.backup.import(text);
+          await this.toast(
+            `Importado: ${s.owned} ediciones, ${s.wishlist} en wishlist, ${s.barcodes} códigos.`,
+          );
+        } else {
+          const n = this.collection.importCsv(text);
+          await this.toast(`Importado: tu colección quedó con ${n} ediciones marcadas.`);
+        }
       } catch {
         await this.toast(
           kind === 'json' ? 'El archivo no es un respaldo válido.' : 'No se encontraron marcas en ese CSV.',

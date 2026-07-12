@@ -16,9 +16,17 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
 - [x] **Fase 2 (código)** — AuthService (email/contraseña + Google), vista Ajustes,
       sincronización con la nube (merge por unión local∪nube al iniciar sesión,
       cada marca se propaga después), importador de respaldo JSON y CSV
-- [ ] **Fase 2 (activación) — requiere cuentas del usuario:** proyecto Supabase,
-      repo GitHub, Cloudflare Pages. La app funciona sin esto (modo local) y
-      Ajustes indica que la sincronización no está configurada.
+- [x] **Fase 3** — dashboard: KPIs, ediciones por año, progreso por región,
+      últimos agregados
+- [x] **Fase 4** — wishlist con prioridad, región preferida y precio máximo
+- [x] **Fase 5 (código)** — precios de mercado: PricesService, precios en el modal,
+      valor de la colección en el dashboard, "al alcance" en la wishlist, y la
+      Edge Function `refresh-prices` lista para desplegar
+- [x] **Fase 6** — escáner de códigos de barras (cámara vía BarcodeDetector, también
+      en el navegador), vinculación de códigos, respaldo v2, plataforma Android
+- [ ] **Activaciones que requieren cuentas del usuario:** proyecto Supabase (sync),
+      GitHub + Cloudflare Pages (deploy), PriceCharting (precios reales, ~US$6/mes).
+      La app funciona sin todo esto en modo local.
 
 ## Pasos que dependen del usuario
 
@@ -35,6 +43,26 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
 4. **(Opcional) Login con Google** — en Supabase: *Authentication → Providers → Google*
    y seguir el asistente (crea credenciales OAuth en Google Cloud). El login con
    email/contraseña funciona sin este paso.
+5. **(Opcional) Precios reales** — contratar la API de PriceCharting
+   (<https://www.pricecharting.com/api-documentation>, ~US$6/mes) y luego:
+   `supabase secrets set PRICECHARTING_TOKEN=...` ·
+   `supabase functions deploy refresh-prices` · programar el cron cada hora en el
+   dashboard (Integrations → Cron). La función procesa 250 ediciones por corrida
+   (ciclo completo ≈ 19 h). Para probar la UI de precios sin la API:
+   abrir la app con `?testPrices=1`.
+
+## App de Android
+
+La plataforma ya está generada en `android/` con el permiso de cámara configurado.
+Para compilar el APK hace falta [Android Studio](https://developer.android.com/studio):
+
+```bash
+npm run build && npx cap sync android   # copia la web al proyecto nativo
+npx cap open android                    # abre Android Studio → Build → Build APK
+```
+
+El escáner usa la API `BarcodeDetector` del WebView (Chrome), sin plugins nativos —
+el mismo código funciona en el navegador de escritorio con webcam.
 
 ## Desarrollo
 

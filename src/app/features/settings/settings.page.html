@@ -59,11 +59,13 @@
     <section class="card">
       <h2>Mi colección</h2>
       <p class="muted">
-        Tenés <b class="ok">{{ collection.ownedCount() }}</b> ediciones marcadas.
-        Importar <b>suma</b> a lo que ya tenés marcado (no borra nada).
+        Tenés <b class="ok">{{ collection.ownedCount() }}</b> ediciones marcadas,
+        <b class="ok">{{ wishlist.count() }}</b> juegos en wishlist y
+        <b class="ok">{{ barcodes.count() }}</b> códigos de barras vinculados.
+        El respaldo incluye las tres cosas; importar <b>suma</b>, no borra nada.
       </p>
       <div class="row">
-        <ion-button fill="outline" (click)="collection.exportBackup()">💾 Exportar respaldo</ion-button>
+        <ion-button fill="outline" (click)="backup.export()">💾 Exportar respaldo</ion-button>
         <ion-button fill="outline" (click)="jsonInput.click()">📂 Importar respaldo (JSON)</ion-button>
         <ion-button fill="outline" (click)="csvInput.click()">📄 Importar CSV</ion-button>
         <ion-button fill="outline" (click)="exportCsv()">📊 Exportar CSV</ion-button>

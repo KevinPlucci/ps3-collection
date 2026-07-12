@@ -3,6 +3,7 @@ import {
   IonContent, IonHeader, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
   IonSelect, IonSelectOption, IonToolbar, ModalController, ToastController,
 } from '@ionic/angular/standalone';
+import { BackupService } from '../../core/backup.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_LABEL, Region, normalize } from '../../core/models';
@@ -28,6 +29,7 @@ const CHUNK = 120;
 export class CatalogPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
+  protected readonly backup = inject(BackupService);
   private readonly modalCtrl = inject(ModalController);
   private readonly toastCtrl = inject(ToastController);
 
@@ -121,8 +123,8 @@ export class CatalogPage implements OnInit {
     if (!file) return;
     file.text().then(async (text) => {
       try {
-        const n = this.collection.importBackup(text);
-        await this.toast(`Colección restaurada: ${n} ediciones marcadas.`);
+        const s = this.backup.import(text);
+        await this.toast(`Restaurado: ${s.owned} ediciones marcadas.`);
       } catch {
         await this.toast('El archivo no es un respaldo válido.', true);
       }

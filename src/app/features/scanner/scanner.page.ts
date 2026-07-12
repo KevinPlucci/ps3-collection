@@ -1,0 +1,203 @@
+import {
+  ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild,
+} from '@angular/core';
+import { ViewWillLeave } from '@ionic/angular';
+import {
+  IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ToastController,
+} from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
+import { BarcodeService } from '../../core/barcode.service';
+import { CatalogService } from '../../core/catalog.service';
+import { CollectionService } from '../../core/collection.service';
+import { Edition, Game, REGION_LABEL, normalize } from '../../core/models';
+import { WishlistService } from '../../core/wishlist.service';
+import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+
+/** API nativa del navegador (Chrome/Edge/WebView Android). */
+interface Detector {
+  detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
+}
+declare global {
+  interface Window {
+    BarcodeDetector?: new (options?: { formats: string[] }) => Detector;
+  }
+}
+
+interface ScanHit {
+  code: string;
+  serial: string;
+  game: Game;
+  edition: Edition;
+}
+
+@Component({
+  selector: 'app-scanner',
+  standalone: true,
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonIcon, CoverImgComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './scanner.page.html',
+  styleUrls: ['./scanner.page.scss'],
+})
+export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
+  protected readonly catalog = inject(CatalogService);
+  protected readonly collection = inject(CollectionService);
+  protected readonly wishlist = inject(WishlistService);
+  protected readonly barcodes = inject(BarcodeService);
+  private readonly toastCtrl = inject(ToastController);
+
+  protected readonly REGION_LABEL = REGION_LABEL;
+  protected readonly supported = typeof window !== 'undefined' && !!window.BarcodeDetector;
+
+  private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private stream: MediaStream | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private detector: Detector | null = null;
+
+  protected readonly scanning = signal(false);
+  protected readonly cameraError = signal<string | null>(null);
+  /** último código leído (para vincular si es desconocido) */
+  protected readonly unknownCode = signal<string | null>(null);
+  protected readonly hit = signal<ScanHit | null>(null);
+  protected readonly query = signal('');
+
+  /** serial → {game, edition} para resolver escaneos */
+  private readonly bySerial = computed(() => {
+    const map = new Map<string, { game: Game; edition: Edition }>();
+    for (const g of this.catalog.games()) {
+      for (const e of g.eds) map.set(e.id, { game: g, edition: e });
+    }
+    return map;
+  });
+
+  /** resultados de búsqueda para vincular un código desconocido */
+  protected readonly results = computed<Game[]>(() => {
+    const q = normalize(this.query().trim());
+    if (q.length < 2) return [];
+    return this.catalog.games().filter((g) => g.search.includes(q)).slice(0, 10);
+  });
+
+  constructor() {
+    addIcons({ cameraOutline, stopCircleOutline });
+  }
+
+  async ngOnInit(): Promise<void> {
+    await this.catalog.load();
+  }
+
+  ionViewWillLeave(): void {
+    this.stopCamera();
+  }
+
+  ngOnDestroy(): void {
+    this.stopCamera();
+  }
+
+  protected async startCamera(): Promise<void> {
+    this.cameraError.set(null);
+    if (!window.BarcodeDetector) {
+      this.cameraError.set('Este navegador no soporta detección de códigos. Usá la entrada manual.');
+      return;
+    }
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      const videoEl = this.video()?.nativeElement;
+      if (!videoEl) return;
+      videoEl.srcObject = this.stream;
+      await videoEl.play();
+      this.detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+      this.scanning.set(true);
+      this.timer = setInterval(() => void this.detectFrame(), 350);
+    } catch {
+      this.cameraError.set('No se pudo acceder a la cámara (¿permiso denegado?). Usá la entrada manual.');
+    }
+  }
+
+  protected stopCamera(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.stream = null;
+    this.scanning.set(false);
+  }
+
+  private async detectFrame(): Promise<void> {
+    const videoEl = this.video()?.nativeElement;
+    if (!videoEl || !this.detector || videoEl.readyState < 2) return;
+    try {
+      const found = await this.detector.detect(videoEl);
+      if (found.length) this.handleCode(found[0].rawValue);
+    } catch {
+      // frame no decodificable: se ignora
+    }
+  }
+
+  protected manualSubmit(input: HTMLInputElement): void {
+    const code = input.value.trim();
+    if (code) this.handleCode(code);
+    input.value = '';
+  }
+
+  protected handleCode(code: string): void {
+    // pausa la detección mientras se muestra el resultado
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+
+    const serial = this.barcodes.lookup(code);
+    const resolved = serial ? this.bySerial().get(serial) : undefined;
+    if (serial && resolved) {
+      this.hit.set({ code, serial, ...resolved });
+      this.unknownCode.set(null);
+    } else {
+      this.hit.set(null);
+      this.unknownCode.set(code);
+      this.query.set('');
+    }
+  }
+
+  protected linkEdition(game: Game, edition: Edition): void {
+    const code = this.unknownCode();
+    if (!code) return;
+    this.barcodes.link(code, edition.id);
+    this.hit.set({ code, serial: edition.id, game, edition });
+    this.unknownCode.set(null);
+    void this.toast(`Código ${code} vinculado a ${edition.id}.`);
+  }
+
+  protected unlink(): void {
+    const h = this.hit();
+    if (!h) return;
+    this.barcodes.unlink(h.code);
+    this.unknownCode.set(h.code);
+    this.hit.set(null);
+  }
+
+  protected isOwned(serial: string): boolean {
+    this.collection.owned();
+    return this.collection.isOwned(serial);
+  }
+
+  protected toggleOwned(serial: string, ev: Event): void {
+    this.collection.toggle(serial, (ev.target as HTMLInputElement).checked);
+  }
+
+  protected wished(k: string): boolean {
+    this.wishlist.items();
+    return this.wishlist.has(k);
+  }
+
+  protected scanNext(): void {
+    this.hit.set(null);
+    this.unknownCode.set(null);
+    if (this.scanning() && !this.timer) {
+      this.timer = setInterval(() => void this.detectFrame(), 350);
+    }
+  }
+
+  private async toast(message: string): Promise<void> {
+    const t = await this.toastCtrl.create({ message, duration: 2500, position: 'bottom', color: 'success' });
+    await t.present();
+  }
+}

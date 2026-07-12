@@ -1,0 +1,110 @@
+<ion-header>
+  <ion-toolbar><ion-title>Escanear</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="wrap">
+
+    <p class="muted intro">
+      Escaneá el código de barras de la caja para saber al instante si ya tenés ese
+      juego. Los códigos que vincules quedan guardados para la próxima.
+    </p>
+
+    <!-- ================= Cámara ================= -->
+    <section class="card">
+      <div class="cam-box" [class.active]="scanning()">
+        <video #video autoplay playsinline muted></video>
+        @if (!scanning()) {
+          <div class="cam-off">
+            <p>📷 Cámara apagada</p>
+          </div>
+        }
+      </div>
+      <div class="row">
+        @if (!scanning()) {
+          <ion-button (click)="startCamera()">
+            <ion-icon slot="start" name="camera-outline" /> Iniciar cámara
+          </ion-button>
+        } @else {
+          <ion-button color="medium" fill="outline" (click)="stopCamera()">
+            <ion-icon slot="start" name="stop-circle-outline" /> Detener
+          </ion-button>
+        }
+        <form class="manual" (submit)="$event.preventDefault(); manualSubmit(manual)">
+          <input #manual type="text" inputmode="numeric" placeholder="…o escribí el código (EAN/UPC)" />
+          <ion-button type="submit" fill="outline">Buscar</ion-button>
+        </form>
+      </div>
+      @if (cameraError()) { <p class="error">{{ cameraError() }}</p> }
+      @if (!supported) {
+        <p class="muted">
+          ⚠ Este navegador no trae detector de códigos integrado (funciona en Chrome
+          y Edge, y en la app de Android). La entrada manual funciona igual.
+        </p>
+      }
+    </section>
+
+    <!-- ================= Resultado ================= -->
+    @if (hit(); as h) {
+      <section class="card result" [class.owned]="isOwned(h.serial)">
+        <div class="r-cover"><app-cover-img [serial]="h.serial" /></div>
+        <div class="r-info">
+          <div class="verdict">
+            {{ isOwned(h.serial) ? '✔ ¡Ya la tenés!' : '✘ No la tenés' }}
+          </div>
+          <div class="r-title">{{ h.edition.ft ?? h.game.t }}</div>
+          <div class="r-meta">
+            {{ REGION_LABEL[h.edition.r] }} · {{ h.edition.y || 's/f' }} · {{ h.serial }}
+            <br />código {{ h.code }} · <a (click)="unlink()">¿vínculo equivocado?</a>
+          </div>
+          <label class="r-own">
+            <input type="checkbox" [checked]="isOwned(h.serial)"
+                   (change)="toggleOwned(h.serial, $event)" />
+            La tengo
+          </label>
+          <div class="row">
+            <ion-button size="small" fill="outline"
+                        [color]="wished(h.game.k) ? 'danger' : 'medium'"
+                        (click)="wishlist.toggle(h.game.k)">
+              {{ wished(h.game.k) ? '💔 Sacar de wishlist' : '💙 Lo quiero' }}
+            </ion-button>
+            <ion-button size="small" (click)="scanNext()">Escanear otro</ion-button>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- ================= Código desconocido: vincular ================= -->
+    @if (unknownCode(); as code) {
+      <section class="card">
+        <h2>Código nuevo: {{ code }}</h2>
+        <p class="muted">
+          Este código todavía no está vinculado a ninguna edición. Buscá el juego
+          y elegí la edición que corresponde a la caja que tenés en la mano:
+        </p>
+        <input class="search" type="text" placeholder="Buscar juego por título o serial…"
+               [value]="query()" (input)="query.set($any($event.target).value)" />
+        @for (g of results(); track g.k) {
+          <div class="link-game">
+            <span class="lg-title">{{ g.t }}</span>
+            <div class="lg-eds">
+              @for (e of g.eds; track e.id) {
+                <button class="lg-ed" (click)="linkEdition(g, e)">
+                  {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        <div class="row">
+          <ion-button size="small" fill="outline" color="medium" (click)="scanNext()">Cancelar</ion-button>
+        </div>
+      </section>
+    }
+
+    <p class="muted foot">
+      Códigos vinculados hasta ahora: <b>{{ barcodes.count() }}</b> · se incluyen en tu respaldo.
+    </p>
+
+  </div>
+</ion-content>

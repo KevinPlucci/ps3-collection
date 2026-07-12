@@ -1,0 +1,64 @@
+import { Injectable, inject } from '@angular/core';
+import { BarcodeService } from './barcode.service';
+import { CollectionService } from './collection.service';
+import { downloadFile } from './download';
+import { WishItem, WishlistService } from './wishlist.service';
+
+export interface ImportSummary {
+  owned: number;
+  wishlist: number;
+  barcodes: number;
+}
+
+/**
+ * Respaldo integral. Formato v2: { exported, owned, wishlist, barcodes }.
+ * La importación acepta también los formatos viejos (array pelado de serials
+ * o { owned: [...] } de la página HTML original) — todo suma, nada borra.
+ */
+@Injectable({ providedIn: 'root' })
+export class BackupService {
+  private readonly collection = inject(CollectionService);
+  private readonly wishlist = inject(WishlistService);
+  private readonly barcodes = inject(BarcodeService);
+
+  export(): void {
+    const d = new Date().toISOString().slice(0, 10);
+    downloadFile(
+      `coleccion-ps3-${d}.json`,
+      JSON.stringify(
+        {
+          exported: d,
+          owned: [...this.collection.owned()],
+          wishlist: [...this.wishlist.items().values()],
+          barcodes: Object.fromEntries(this.barcodes.map()),
+        },
+        null,
+        2,
+      ),
+      'application/json',
+    );
+  }
+
+  import(text: string): ImportSummary {
+    const data = JSON.parse(text);
+    const summary: ImportSummary = { owned: 0, wishlist: 0, barcodes: 0 };
+
+    const ownedList: unknown = Array.isArray(data) ? data : data?.owned;
+    if (Array.isArray(ownedList) && ownedList.every((x) => typeof x === 'string')) {
+      summary.owned = this.collection.mergeSerials(ownedList as string[]);
+    }
+
+    if (Array.isArray(data?.wishlist)) {
+      summary.wishlist = this.wishlist.mergeIn(data.wishlist as WishItem[]);
+    }
+
+    if (data?.barcodes && typeof data.barcodes === 'object') {
+      summary.barcodes = this.barcodes.mergeIn(data.barcodes as Record<string, string>);
+    }
+
+    if (!summary.owned && !summary.wishlist && !summary.barcodes) {
+      throw new Error('formato inválido');
+    }
+    return summary;
+  }
+}

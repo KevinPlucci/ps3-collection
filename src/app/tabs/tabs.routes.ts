@@ -22,6 +22,11 @@ export const routes: Routes = [
           import('../features/wishlist/wishlist.page').then((m) => m.WishlistPage),
       },
       {
+        path: 'escanear',
+        loadComponent: () =>
+          import('../features/scanner/scanner.page').then((m) => m.ScannerPage),
+      },
+      {
         path: 'ajustes',
         loadComponent: () =>
           import('../features/settings/settings.page').then((m) => m.SettingsPage),
