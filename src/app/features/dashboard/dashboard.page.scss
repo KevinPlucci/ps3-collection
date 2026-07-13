@@ -129,7 +129,11 @@ $viz-track: #223c2e;
   align-items: flex-end;
   gap: 6px;
   padding-top: 22px; // aire para la etiqueta del pico
-  overflow-x: auto;
+  overflow: visible; // el tooltip sobresale del gráfico sin recortarse
+
+  @media (max-width: 640px) {
+    overflow-x: auto; // en pantalla angosta las barras scrollean
+  }
 }
 
 .slot {

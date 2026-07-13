@@ -1,0 +1,44 @@
+<ion-content>
+  <div class="hero">
+    <div class="panel">
+      <div class="brand">
+        <img src="assets/icon/favicon.png" alt="" class="logo" />
+        <h1>Mi Colección <span>PS3</span></h1>
+        <p class="tag">Catálogo físico mundial · 2.319 juegos · 5 regiones</p>
+        <p class="symbols"><span class="s-tri">△</span><span class="s-cir">○</span><span class="s-x">✕</span><span class="s-sq">□</span></p>
+      </div>
+
+      <div class="tabs-switch">
+        <button [class.on]="mode() === 'login'" (click)="switchMode('login')">Iniciar sesión</button>
+        <button [class.on]="mode() === 'register'" (click)="switchMode('register')">Crear cuenta</button>
+      </div>
+
+      <form (ngSubmit)="submit()">
+        <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
+                   [(ngModel)]="email" name="email" placeholder="tu@email.com" />
+        <ion-input label="Contraseña" labelPlacement="stacked" type="password"
+                   [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+                   [(ngModel)]="password" name="password" placeholder="mínimo 6 caracteres" />
+        @if (mode() === 'register') {
+          <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
+                     autocomplete="new-password" [(ngModel)]="password2" name="password2"
+                     placeholder="otra vez" />
+        }
+
+        @if (error()) { <p class="error">{{ error() }}</p> }
+        @if (notice()) { <p class="ok">{{ notice() }}</p> }
+
+        <ion-button expand="block" type="submit" [disabled]="busy() || !email || !password">
+          @if (busy()) { <ion-spinner name="dots" /> }
+          @else { {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
+        </ion-button>
+        <ion-button expand="block" fill="outline" type="button" [disabled]="busy()"
+                    (click)="google()">Entrar con Google</ion-button>
+      </form>
+
+      <p class="foot">
+        Tu colección se guarda en tu cuenta y te sigue en todos tus dispositivos.
+      </p>
+    </div>
+  </div>
+</ion-content>

@@ -12,6 +12,11 @@ export const routes: Routes = [
           import('../features/catalog/catalog.page').then((m) => m.CatalogPage),
       },
       {
+        path: 'mios',
+        loadComponent: () =>
+          import('../features/mine/mine.page').then((m) => m.MinePage),
+      },
+      {
         path: 'dashboard',
         loadComponent: () =>
           import('../features/dashboard/dashboard.page').then((m) => m.DashboardPage),

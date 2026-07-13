@@ -124,6 +124,17 @@
   &.r-KR { color: #8af0d6; }
 }
 
+// móvil compacto: 3 tarjetas por fila
+@media (max-width: 640px) {
+  .info { padding: 6px 8px 8px; gap: 4px; }
+  .title { font-size: 0.72rem; min-height: 1.9em; }
+  .meta { font-size: 0.6rem; gap: 3px; }
+  .chip { padding: 1px 5px; }
+  .own-row { font-size: 0.66rem; }
+  .multi { font-size: 0.58rem; padding: 1px 5px; }
+  .wish { width: 26px; height: 26px; font-size: 0.85rem; }
+}
+
 .own-row {
   margin-top: auto;
   display: flex;

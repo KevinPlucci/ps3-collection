@@ -45,9 +45,32 @@
   line-height: 1.25;
 }
 
-.serial a {
-  color: var(--ion-color-primary);
-  text-decoration: none;
+.serial {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+
+  a {
+    color: var(--ion-color-primary);
+    text-decoration: none;
+    padding: 2px 0;
+  }
+}
+
+.chips-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chip.box {
+  color: #cfd6e4;
+
+  &.reissue {
+    color: #ffd48a;
+  }
 }
 
 .price {

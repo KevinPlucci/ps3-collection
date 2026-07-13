@@ -6,6 +6,8 @@ export interface Edition {
   r: Region;
   y: number;         // año de lanzamiento, 0 = sin fecha
   ft?: string;       // título completo de la edición si difiere del juego
+  /** tipo de caja de reedición (Platinum, The Best, …); ausente = Black Label */
+  v?: string;
 }
 
 /** Juego lógico: agrupa sus ediciones de todas las regiones. */

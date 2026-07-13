@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar, ToastController,
 } from '@ionic/angular/standalone';
@@ -28,6 +29,7 @@ export class SettingsPage {
   protected readonly wishlist = inject(WishlistService);
   protected readonly barcodes = inject(BarcodeService);
   private readonly toastCtrl = inject(ToastController);
+  private readonly router = inject(Router);
 
   protected email = '';
   protected password = '';
@@ -54,6 +56,7 @@ export class SettingsPage {
   protected async signOut(): Promise<void> {
     await this.auth.signOut();
     await this.toast('Sesión cerrada. Tus marcas siguen guardadas en este dispositivo.');
+    await this.router.navigateByUrl('/entrar');
   }
 
   private async runAuth(fn: () => Promise<string | null>): Promise<void> {

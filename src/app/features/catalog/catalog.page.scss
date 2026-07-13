@@ -108,6 +108,14 @@
   padding: 16px;
   max-width: 1500px;
   margin: 0 auto;
+
+  // móvil: 3 tarjetas por fila (las carátulas de GameTDB son ~160px:
+  // más grandes se pixelan, más chicas no se leen)
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
 }
 
 .empty {

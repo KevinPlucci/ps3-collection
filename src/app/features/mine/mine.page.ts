@@ -1,0 +1,85 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import {
+  IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
+} from '@ionic/angular/standalone';
+import { CatalogService } from '../../core/catalog.service';
+import { CollectionService } from '../../core/collection.service';
+import { Edition, Game, REGION_LABEL, REGION_SHORT, Region } from '../../core/models';
+import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
+
+interface OwnedRow {
+  game: Game;
+  edition: Edition;
+}
+
+@Component({
+  selector: 'app-mine',
+  standalone: true,
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, CoverImgComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './mine.page.html',
+  styleUrls: ['./mine.page.scss'],
+})
+export class MinePage implements OnInit {
+  protected readonly catalog = inject(CatalogService);
+  protected readonly collection = inject(CollectionService);
+  private readonly modalCtrl = inject(ModalController);
+
+  protected readonly REGION_SHORT = REGION_SHORT;
+
+  private readonly bySerial = computed(() => {
+    const map = new Map<string, OwnedRow>();
+    for (const game of this.catalog.games()) {
+      for (const edition of game.eds) map.set(edition.id, { game, edition });
+    }
+    return map;
+  });
+
+  /** Ediciones obtenidas, la más reciente primero. */
+  protected readonly owned = computed<OwnedRow[]>(() => {
+    const bySerial = this.bySerial();
+    return [...this.collection.owned()]
+      .reverse()
+      .map((s) => bySerial.get(s))
+      .filter((r): r is OwnedRow => r !== undefined);
+  });
+
+  protected readonly ownedGames = computed(() => {
+    this.collection.owned();
+    return this.catalog.games().reduce(
+      (n, g) => n + (this.collection.ownedInGroup(g) > 0 ? 1 : 0), 0);
+  });
+
+  protected readonly byRegion = computed(() => {
+    const counts = new Map<Region, number>();
+    for (const r of this.owned()) {
+      counts.set(r.edition.r, (counts.get(r.edition.r) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([region, n]) => ({ region, label: REGION_LABEL[region], n }));
+  });
+
+  async ngOnInit(): Promise<void> {
+    await this.catalog.load();
+    // gancho de testing visual (?testDemo=1), mismo criterio que el dashboard
+    const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
+    if (new URLSearchParams(search).has('testDemo') && this.collection.ownedCount() === 0) {
+      const demo: string[] = [];
+      let i = 0;
+      for (const g of this.catalog.games()) {
+        for (const e of g.eds) if (i++ % 7 === 0) demo.push(e.id);
+      }
+      this.collection.seedDemo(demo);
+    }
+  }
+
+  protected async openModal(game: Game): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: EditionsModalComponent,
+      componentProps: { game },
+    });
+    await modal.present();
+  }
+}

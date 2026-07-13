@@ -1,0 +1,121 @@
+ion-content {
+  --background: transparent;
+}
+
+.hero {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.panel {
+  width: 100%;
+  max-width: 420px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  padding: 28px 26px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 18px;
+
+  .logo {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0;
+
+    span {
+      background: linear-gradient(90deg, #4f8ef7, #9d6bff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+
+  .tag {
+    color: var(--ion-color-medium);
+    font-size: 0.75rem;
+    margin: 4px 0 0;
+  }
+
+  .symbols {
+    margin: 10px 0 0;
+    font-size: 0.95rem;
+    letter-spacing: 10px;
+
+    .s-tri { color: #3fbf7f; }
+    .s-cir { color: #ff5b5b; }
+    .s-x   { color: #5b8cff; }
+    .s-sq  { color: #ff7bd5; }
+  }
+}
+
+.tabs-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--app-chip);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 16px;
+
+  button {
+    border: none;
+    background: transparent;
+    color: var(--ion-color-medium);
+    padding: 9px 0;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+
+    &.on {
+      background: linear-gradient(120deg, #2b62c4, #5b3fb8);
+      color: #fff;
+      font-weight: 600;
+    }
+  }
+}
+
+ion-input {
+  margin-bottom: 10px;
+  --background: var(--app-chip);
+  --padding-start: 12px;
+  --padding-end: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+}
+
+ion-button {
+  margin-top: 6px;
+}
+
+.error {
+  color: var(--ion-color-danger);
+  font-size: 0.82rem;
+}
+
+.ok {
+  color: var(--ion-color-success);
+  font-size: 0.82rem;
+}
+
+.foot {
+  text-align: center;
+  color: var(--ion-color-medium);
+  font-size: 0.72rem;
+  margin: 16px 0 0;
+  line-height: 1.5;
+}

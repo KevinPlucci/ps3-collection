@@ -5,6 +5,7 @@ import { ViewWillLeave } from '@ionic/angular';
 import {
   IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ToastController,
 } from '@ionic/angular/standalone';
+import type { IonContent as IonContentEl } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
@@ -50,6 +51,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly supported = typeof window !== 'undefined' && !!window.BarcodeDetector;
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly content = viewChild<IonContentEl>(IonContent);
   private stream: MediaStream | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private detector: Detector | null = null;
@@ -145,16 +147,23 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
 
+    // feedback inmediato: el resultado aparece debajo de la cámara y sin esto
+    // parecía que el escaneo "no devolvía nada"
+    navigator.vibrate?.(80);
     const serial = this.barcodes.lookup(code);
     const resolved = serial ? this.bySerial().get(serial) : undefined;
     if (serial && resolved) {
       this.hit.set({ code, serial, ...resolved });
       this.unknownCode.set(null);
+      void this.toast(`Código ${code} → ${resolved.edition.id}`);
     } else {
       this.hit.set(null);
       this.unknownCode.set(code);
       this.query.set('');
+      void this.toast(`Código ${code} leído: es nuevo, vinculalo abajo`);
     }
+    // bajar hasta el resultado
+    setTimeout(() => void this.content()?.scrollToBottom(350), 60);
   }
 
   protected linkEdition(game: Game, edition: Edition): void {

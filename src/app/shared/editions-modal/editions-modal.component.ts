@@ -40,8 +40,10 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
             <div class="cover"><app-cover-img [serial]="e.id" /></div>
             <div class="ed-info">
               <div class="ed-title">{{ e.ft ?? game.t }}</div>
-              <span>
-                <span class="chip r-{{ short(e.r) }}">{{ label(e.r) }}</span> · {{ e.y || 's/f' }}
+              <span class="chips-row">
+                <span class="chip r-{{ short(e.r) }}">{{ label(e.r) }}</span>
+                <span class="chip box" [class.reissue]="!!e.v">{{ e.v ?? 'Black Label' }}</span>
+                <span>{{ e.y || 's/f' }}</span>
               </span>
               <span class="serial">
                 {{ e.id }} ·

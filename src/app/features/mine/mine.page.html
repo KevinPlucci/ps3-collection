@@ -1,0 +1,53 @@
+<ion-header>
+  <ion-toolbar><ion-title>Míos</ion-title></ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <div class="wrap">
+
+    @if (owned().length) {
+      <div class="summary card">
+        <div class="stat">
+          <b>{{ ownedGames() }}</b>
+          <span>juegos</span>
+        </div>
+        <div class="stat">
+          <b>{{ collection.ownedCount() }}</b>
+          <span>ediciones</span>
+        </div>
+        <div class="stat">
+          <b>{{ (ownedGames() / catalog.games().length * 100).toFixed(1) }}%</b>
+          <span>del catálogo</span>
+        </div>
+        <div class="regions">
+          @for (r of byRegion(); track r.region) {
+            <span class="chip r-{{ REGION_SHORT[r.region] }}">{{ r.label }}: {{ r.n }}</span>
+          }
+        </div>
+      </div>
+
+      <div class="grid">
+        @for (row of owned(); track row.edition.id) {
+          <div class="item" (click)="openModal(row.game)">
+            <div class="cover"><app-cover-img [serial]="row.edition.id" /></div>
+            <div class="i-title">{{ row.edition.ft ?? row.game.t }}</div>
+            <div class="i-meta">
+              <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
+              @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
+              <span>{{ row.edition.id }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty">
+        <p>📀 Todavía no marcaste ningún juego.</p>
+        <p class="muted">
+          En el Catálogo, marcá «Lo tengo» en los juegos de tu colección —
+          acá vas a ver el informe de todo lo obtenido.
+        </p>
+      </div>
+    }
+
+  </div>
+</ion-content>
