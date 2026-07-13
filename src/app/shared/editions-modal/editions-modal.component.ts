@@ -5,7 +5,7 @@ import {
 import { addIcons } from 'ionicons';
 import { heart, heartOutline } from 'ionicons/icons';
 import { CollectionService } from '../../core/collection.service';
-import { Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
+import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
 import { PricesService } from '../../core/prices.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
@@ -47,6 +47,9 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
                 {{ e.id }} ·
                 <a [href]="'https://www.gametdb.com/PS3/' + e.id" target="_blank"
                    (click)="$event.stopPropagation()">ficha ↗</a>
+                ·
+                <a [href]="priceUrl(e)" target="_blank"
+                   (click)="$event.stopPropagation()" title="Ver precio de mercado en PriceCharting">precio ↗</a>
               </span>
               @if (priceLine(e.id); as pl) {
                 <span class="price">💰 {{ pl }}</span>
@@ -70,6 +73,16 @@ export class EditionsModalComponent {
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
   private readonly prices = inject(PricesService);
+
+  /** Búsqueda en PriceCharting con el catálogo regional correcto (consulta gratuita). */
+  protected priceUrl(e: Edition): string {
+    const consoleName =
+      e.r === 'PAL' ? 'pal playstation 3'
+      : e.r === 'NTSC-U' ? 'playstation 3'
+      : 'jp playstation 3'; // JP/Asia/Corea: catálogo japonés, el más cercano
+    const q = encodeURIComponent(`${this.game.t} ${consoleName}`);
+    return `https://www.pricecharting.com/search-products?type=prices&q=${q}`;
+  }
 
   /** "12 USD suelto · 19 completo · 45 nuevo" o null si no hay datos. */
   protected priceLine(serial: string): string | null {
