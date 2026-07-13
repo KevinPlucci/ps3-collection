@@ -20,6 +20,8 @@ for g in groups:
         ed = {"id": e["serial"], "r": e["region"], "y": e["year"] or 0}
         if e["full_title"]:
             ed["ft"] = e["full_title"]
+        if e["box"]:
+            ed["v"] = e["box"]
         eds.append(ed)
     compact.append({"t": g["title"], "k": g["key"], "eds": eds})
 

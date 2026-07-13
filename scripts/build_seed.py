@@ -94,11 +94,79 @@ def base_title(t):
     return b or t
 
 
-def group_key(t):
-    t = unicodedata.normalize("NFD", base_title(t))
+# Franquicias con nombre distinto en Japón y Occidente, como reglas regex sobre
+# la clave normalizada. SOLO cuando la numeración coincide 1:1 entre regiones
+# (por eso NO están p. ej. los Musou: Shin Sangoku Musou 6 = Dynasty Warriors 7).
+# Lista extensible.
+REGEX_ALIASES = [
+    # PES: "PES 2013: Pro Evolution Soccer" (oeste) = "World Soccer Winning
+    # Eleven 2013" (JP) = "Pro Evolution Soccer 2013"
+    (re.compile(r"^pes (\d{4}) pro evolution soccer$"), r"pro evolution soccer \1"),
+    (re.compile(r"^(?:world soccer )?winning eleven (\d{4})$"), r"pro evolution soccer \1"),
+    (re.compile(r"^uefa euro 2016 (?:pes 2016|france winning eleven 2016)$"),
+     "uefa euro 2016 pro evolution soccer 2016"),
+    (re.compile(r"^biohazard(.*)$"), r"resident evil\1"),
+    (re.compile(r"^ryu ga gotoku(.*)$"), r"yakuza\1"),
+]
+
+# Marcas japonesas: para elegir el título visible del grupo se prefiere el
+# nombre occidental cuando existe.
+JP_NAME_MARKERS = ("winning eleven", "biohazard", "ryu ga gotoku")
+
+# Pares exactos juego-a-juego (clave normalizada tras REGEX_ALIASES -> clave
+# canónica occidental). Para ediciones renombradas, no solo franquicias.
+EXACT_ALIASES = {
+    # Biohazard 5: Alternative Edition (JP) = Resident Evil 5: Gold Edition
+    "resident evil 5 alternative edition": "resident evil 5 gold edition",
+    # BioHazard Revelations: Unveiled Edition (JP) = Resident Evil: Revelations
+    "resident evil revelations unveiled edition": "resident evil revelations",
+    # Entrada asiática con doble título
+    "resident evil 5 resident evil 5": "resident evil 5",
+}
+
+
+def _normalize(t):
+    t = unicodedata.normalize("NFD", t)
     t = "".join(c for c in t if not unicodedata.combining(c))
     t = re.sub(r"[^\w\s]", " ", t, flags=re.UNICODE)
     return re.sub(r"\s+", " ", t).casefold().strip()
+
+
+def group_key(t):
+    key = _normalize(base_title(t))
+    for pattern, repl in REGEX_ALIASES:
+        if pattern.match(key):
+            key = pattern.sub(repl, key)
+            break
+    return EXACT_ALIASES.get(key, key)
+
+
+# Marcadores de tipo de caja (reediciones). Sin marcador = Black Label (tirada
+# original). Se buscan en los paréntesis del título completo de la edición.
+BOX_TYPES = [
+    ("platinum", "Platinum"),
+    ("greatest hits", "Greatest Hits"),
+    ("essentials", "Essentials"),
+    ("playstation 3 the best", "The Best"),
+    ("the best", "The Best"),
+    ("best hits", "The Best"),
+    ("best version", "The Best"),
+    ("reprint", "Reedición"),
+    ("special edition", "Edición especial"),
+    ("collector", "Coleccionista"),
+    ("limited edition", "Edición limitada"),
+]
+
+
+def box_type(full_title):
+    """Etiqueta de reedición según los paréntesis del título, o None (Black Label)."""
+    markers = " ".join(re.findall(r"\(([^()]*)\)", full_title)).lower()
+    if not markers:
+        return None
+    for needle, label in BOX_TYPES:
+        if needle in markers:
+            return label
+    return None
 
 
 def build_groups(catalog):
@@ -108,7 +176,11 @@ def build_groups(catalog):
     groups = []
     for key, items in raw.items():
         c = Counter(base_title(g["title"]) for g in items)
-        display = max(c.items(), key=lambda kv: (kv[1], len(kv[0])))[0]
+        # preferir el nombre occidental si el grupo mezcla marcas JP y oeste
+        western = {t: n for t, n in c.items()
+                   if not any(m in _normalize(t) for m in JP_NAME_MARKERS)}
+        pool = western or c
+        display = max(pool.items(), key=lambda kv: (kv[1], len(kv[0])))[0]
         eds = []
         for g in items:
             eds.append({
@@ -116,8 +188,18 @@ def build_groups(catalog):
                 "full_title": g["title"] if g["title"] != display else None,
                 "region": g["region"],
                 "year": int(g["year"]) if g["year"] else None,
+                "box": box_type(g["title"]),
                 "cover": f"https://art.gametdb.com/ps3/cover/{COVER_LANG.get(g['id'][2], 'US')}/{g['id']}.jpg",
             })
+        # Limpieza de fechas basura de GameTDB (importaciones masivas con fecha
+        # de alta): 2021 es siempre falso (PS3 ya no recibía lanzamientos);
+        # 2014 se anula solo si el resto del grupo salió >= 3 años antes.
+        real_years = [e["year"] for e in eds if e["year"] and e["year"] not in (2014, 2021)]
+        for e in eds:
+            if e["year"] == 2021:
+                e["year"] = None
+            elif e["year"] == 2014 and real_years and min(real_years) <= 2011:
+                e["year"] = None
         eds.sort(key=lambda e: (REGION_ORDER.get(e["region"], 9), e["year"] or 9999, e["serial"]))
         groups.append({"key": key, "title": display, "eds": eds})
     groups.sort(key=lambda g: g["title"].casefold())
