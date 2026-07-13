@@ -6,8 +6,23 @@ import { Game, coverUrls } from './models';
 import { SupabaseService } from './supabase.service';
 
 const LS_KEY = 'ps3_coleccion_v1'; // misma clave que la página HTML original
+const LS_MODE = 'ps3_criterio_v1';
 const SERIAL_RE = /^B[CL][A-Z][SMD]\d{5}$/;
 const PAGE = 1000; // límite de filas por request de Supabase
+
+/**
+ * Criterio de completitud de la colección:
+ *  - 'ediciones': completista total — todas las regiones Y reediciones
+ *  - 'regiones': una edición por región alcanza
+ *  - 'juego': el juego concreto — con una edición cualquiera alcanza
+ */
+export type CollectionMode = 'ediciones' | 'regiones' | 'juego';
+
+export const MODE_LABEL: Record<CollectionMode, string> = {
+  ediciones: 'ediciones',
+  regiones: 'regiones',
+  juego: 'juegos',
+};
 
 /**
  * Colección del usuario. Fuente de verdad local (signals + localStorage),
@@ -58,6 +73,62 @@ export class CollectionService {
   ownedInGroup(g: Game): number {
     const set = this._owned();
     return g.eds.reduce((n, e) => n + (set.has(e.id) ? 1 : 0), 0);
+  }
+
+  // ---------- Criterio de colección ----------
+
+  readonly mode = signal<CollectionMode>(this.restoreMode());
+
+  setMode(m: CollectionMode): void {
+    this.mode.set(m);
+    localStorage.setItem(LS_MODE, m);
+  }
+
+  /** Regiones distintas del juego en las que tenés al menos una edición. */
+  ownedRegions(g: Game): number {
+    const set = this._owned();
+    const regs = new Set<string>();
+    for (const e of g.eds) if (set.has(e.id)) regs.add(e.r);
+    return regs.size;
+  }
+
+  /** ¿El juego cuenta como "completo" según tu criterio? */
+  gameComplete(g: Game): boolean {
+    switch (this.mode()) {
+      case 'ediciones': return this.ownedInGroup(g) === g.eds.length;
+      case 'regiones': return this.ownedRegions(g) === g.regions.length;
+      default: return this.ownedInGroup(g) > 0;
+    }
+  }
+
+  /** Progreso global según el criterio elegido. */
+  progressFor(games: Game[]): { done: number; total: number; unit: string } {
+    this._owned(); // reactividad
+    const mode = this.mode();
+    if (mode === 'ediciones') {
+      return {
+        done: games.reduce((n, g) => n + this.ownedInGroup(g), 0),
+        total: games.reduce((n, g) => n + g.eds.length, 0),
+        unit: 'ediciones',
+      };
+    }
+    if (mode === 'regiones') {
+      return {
+        done: games.reduce((n, g) => n + this.ownedRegions(g), 0),
+        total: games.reduce((n, g) => n + g.regions.length, 0),
+        unit: 'regiones',
+      };
+    }
+    return {
+      done: games.reduce((n, g) => n + (this.ownedInGroup(g) > 0 ? 1 : 0), 0),
+      total: games.length,
+      unit: 'juegos',
+    };
+  }
+
+  private restoreMode(): CollectionMode {
+    const raw = localStorage.getItem(LS_MODE);
+    return raw === 'ediciones' || raw === 'regiones' || raw === 'juego' ? raw : 'juego';
   }
 
   toggle(serial: string, value?: boolean): void {

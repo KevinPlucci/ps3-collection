@@ -27,10 +27,12 @@ async function main() {
   const supa = createClient(URL, KEY);
 
   // ---------- catálogo público ----------
+  const EXPECTED_GAMES = 2319; // tras las fusiones JP/occidente de la Fase 8
   {
     const { count, error } = await supa.from('games').select('*', { count: 'exact', head: true });
-    if (error || count !== 2341) fail('catálogo games=2341', error?.message ?? `count=${count}`);
-    else ok('catálogo games=2341 (lectura anónima)');
+    if (error || count !== EXPECTED_GAMES) {
+      fail(`catálogo games=${EXPECTED_GAMES}`, error?.message ?? `count=${count}`);
+    } else ok(`catálogo games=${EXPECTED_GAMES} (lectura anónima)`);
   }
 
   // ---------- RLS negativo: anónimo no puede escribir ----------

@@ -79,9 +79,13 @@
       <section class="card">
         <h2>Código nuevo: {{ code }}</h2>
         <p class="muted">
-          Este código todavía no está vinculado a ninguna edición. Buscá el juego
-          y elegí la edición que corresponde a la caja que tenés en la mano:
+          Este código todavía no está vinculado a ninguna edición — los vínculos
+          se crean una sola vez y quedan para siempre. Buscá el juego y elegí la
+          edición que corresponde a la caja que tenés en la mano:
         </p>
+        @if (upcHint(); as hint) {
+          <p class="hint">💡 Según la base de códigos, el producto es: <b>{{ hint }}</b></p>
+        }
         <input class="search" type="text" placeholder="Buscar juego por título o serial…"
                [value]="query()" (input)="query.set($any($event.target).value)" />
         @for (g of results(); track g.k) {

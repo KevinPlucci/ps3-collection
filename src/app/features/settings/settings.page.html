@@ -65,6 +65,44 @@
       }
     </section>
 
+    <!-- ================= Criterio de colección ================= -->
+    <section class="card">
+      <h2>Criterio de colección</h2>
+      <p class="muted">
+        ¿Qué significa "tener completo" un juego para vos? El porcentaje de
+        progreso y el filtro «Completos» del catálogo se calculan con esto.
+      </p>
+      <div class="modes">
+        <label class="mode-opt" [class.on]="collection.mode() === 'juego'">
+          <input type="radio" name="modo" value="juego"
+                 [checked]="collection.mode() === 'juego'"
+                 (change)="collection.setMode('juego')" />
+          <div>
+            <b>El juego concreto</b>
+            <span>Con una edición cualquiera ya cuenta como completo.</span>
+          </div>
+        </label>
+        <label class="mode-opt" [class.on]="collection.mode() === 'regiones'">
+          <input type="radio" name="modo" value="regiones"
+                 [checked]="collection.mode() === 'regiones'"
+                 (change)="collection.setMode('regiones')" />
+          <div>
+            <b>Todas las regiones</b>
+            <span>Completo cuando tenés una edición de cada región en la que salió.</span>
+          </div>
+        </label>
+        <label class="mode-opt" [class.on]="collection.mode() === 'ediciones'">
+          <input type="radio" name="modo" value="ediciones"
+                 [checked]="collection.mode() === 'ediciones'"
+                 (change)="collection.setMode('ediciones')" />
+          <div>
+            <b>Todas las regiones y ediciones</b>
+            <span>Completista total: cada reedición (The Best, limitadas…) también cuenta.</span>
+          </div>
+        </label>
+      </div>
+    </section>
+
     <!-- ================= Mi colección ================= -->
     <section class="card">
       <h2>Mi colección</h2>

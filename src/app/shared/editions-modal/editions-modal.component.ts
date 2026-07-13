@@ -37,7 +37,9 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
       <div class="eds">
         @for (e of game.eds; track e.id) {
           <div class="ed" [class.owned]="isOwned(e.id)">
-            <div class="cover"><app-cover-img [serial]="e.id" /></div>
+            <div class="cover">
+              <app-cover-img [serial]="e.id" [fallbackSerials]="allSerials" />
+            </div>
             <div class="ed-info">
               <div class="ed-title">{{ e.ft ?? game.t }}</div>
               <span class="chips-row">
@@ -45,16 +47,15 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
                 <span class="chip box" [class.reissue]="!!e.v">{{ e.v ?? 'Black Label' }}</span>
                 <span>{{ e.y || 's/f' }}</span>
               </span>
-              <span class="serial">
-                {{ e.id }} ·
-                <a [href]="'https://www.gametdb.com/PS3/' + e.id" target="_blank"
-                   (click)="$event.stopPropagation()">ficha ↗</a>
-                ·
-                <a [href]="priceUrl(e)" target="_blank"
-                   (click)="$event.stopPropagation()" title="Ver precio de mercado en PriceCharting">precio ↗</a>
+              <span class="serial-code">{{ e.id }}</span>
+              <span class="links">
+                <a class="pill" [href]="'https://www.gametdb.com/PS3/' + e.id" target="_blank"
+                   (click)="$event.stopPropagation()">📄 Ficha</a>
+                <a class="pill" [href]="priceUrl(e)" target="_blank"
+                   (click)="$event.stopPropagation()" title="Precio de mercado en PriceCharting">💰 Precio</a>
               </span>
               @if (priceLine(e.id); as pl) {
-                <span class="price">💰 {{ pl }}</span>
+                <span class="price">{{ pl }}</span>
               }
               <label class="ed-own" [class.on]="isOwned(e.id)">
                 <input type="checkbox" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
@@ -70,6 +71,11 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
 })
 export class EditionsModalComponent {
   @Input({ required: true }) game!: Game;
+
+  /** para que las reediciones sin carátula propia hereden la de una hermana */
+  protected get allSerials(): string[] {
+    return this.game.eds.map((e) => e.id);
+  }
 
   private readonly modalCtrl = inject(ModalController);
   private readonly collection = inject(CollectionService);

@@ -46,6 +46,47 @@
   margin-top: 12px;
 }
 
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.mode-opt {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--app-chip);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 0.12s;
+
+  &.on {
+    border-color: var(--ion-color-primary);
+    background: rgba(43, 82, 160, 0.25);
+  }
+
+  input {
+    margin-top: 3px;
+    accent-color: var(--ion-color-primary);
+  }
+
+  b {
+    display: block;
+    font-size: 0.88rem;
+  }
+
+  span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--ion-color-medium);
+    margin-top: 2px;
+  }
+}
+
 ion-input {
   margin-bottom: 10px;
   --background: var(--app-chip);

@@ -71,11 +71,12 @@ export class CatalogPage implements OnInit {
     const st = this.status();
     this.collection.owned(); // reactividad para el filtro de estado
 
+    this.collection.mode(); // el filtro de estado depende del criterio
     const list = this.catalog.games().filter((g) =>
       (!q || g.search.includes(q)) &&
       (!reg || g.regions.includes(reg)) &&
       (!yr || g.years.includes(yr)) &&
-      (!st || (st === 'owned') === (this.collection.ownedInGroup(g) > 0)),
+      (!st || (st === 'owned') === this.collection.gameComplete(g)),
     );
 
     const sort = this.sortBy();
@@ -98,9 +99,13 @@ export class CatalogPage implements OnInit {
     return this.catalog.games().reduce((n, g) => n + (this.collection.ownedInGroup(g) > 0 ? 1 : 0), 0);
   });
 
+  /** progreso según el criterio elegido en Ajustes */
+  protected readonly modeProgress = computed(() =>
+    this.collection.progressFor(this.catalog.games()));
+
   protected readonly progress = computed(() => {
-    const total = this.catalog.games().length;
-    return total ? this.ownedGames() / total : 0;
+    const { done, total } = this.modeProgress();
+    return total ? done / total : 0;
   });
 
   async ngOnInit(): Promise<void> {

@@ -8,12 +8,12 @@
     <!-- ================= KPIs ================= -->
     <div class="kpis">
       <div class="tile">
-        <div class="label">Juegos completados</div>
-        <div class="value">{{ ownedGames() }}<span class="of">/{{ catalog.games().length }}</span></div>
+        <div class="label">Progreso ({{ modeProgress().unit }})</div>
+        <div class="value">{{ modeProgress().done }}<span class="of">/{{ modeProgress().total }}</span></div>
         <div class="meter">
           <i [style.width.%]="gamesPct()"></i>
         </div>
-        <div class="delta">{{ gamesPct().toFixed(1) }}% del catálogo mundial</div>
+        <div class="delta">{{ gamesPct().toFixed(1) }}% según tu criterio de colección</div>
       </div>
       <div class="tile">
         <div class="label">Ediciones que tengo</div>

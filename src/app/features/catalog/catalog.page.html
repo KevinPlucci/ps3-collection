@@ -6,8 +6,9 @@
         <span class="sub">Catálogo físico mundial · 5 regiones</span>
       </div>
       <div class="stats">
-        <span>Juegos: <b>{{ ownedGames() }}</b>/{{ catalog.games().length }}
-          ({{ (progress() * 100).toFixed(1) }}%)</span>
+        <span>Progreso: <b>{{ modeProgress().done }}</b>/{{ modeProgress().total }}
+          {{ modeProgress().unit }} ({{ (progress() * 100).toFixed(1) }}%)</span>
+        <span>Juegos: <b>{{ ownedGames() }}</b>/{{ catalog.games().length }}</span>
         <span>Ediciones: <b>{{ collection.ownedCount() }}</b>/{{ catalog.totalEditions() }}</span>
         <div class="bar"><i [style.width.%]="progress() * 100"></i></div>
         <span>Mostrando {{ filtered().length }}</span>
@@ -32,7 +33,7 @@
         <ion-select placeholder="Estado" interface="popover" [value]="status()"
                     (ionChange)="status.set($event.detail.value); visibleCount.set(120)">
           <ion-select-option value="">Todos</ion-select-option>
-          <ion-select-option value="owned">✔ Los que tengo</ion-select-option>
+          <ion-select-option value="owned">✔ Completos (según criterio)</ion-select-option>
           <ion-select-option value="missing">✘ Me faltan</ion-select-option>
         </ion-select>
         <ion-select interface="popover" [value]="sortBy()"

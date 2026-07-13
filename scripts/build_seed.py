@@ -70,6 +70,9 @@ def load_catalog():
         games[gid] = {
             "id": gid,
             "title": title,
+            # el atributo name a veces trae marcadores de reedición que el
+            # título de locale no tiene (Collector's, Limited, Greatest Hits)
+            "namestr": g.get("name", ""),
             "region": (g.findtext("region") or "").strip(),
             "year": year if year and year != "0" else "",
         }
@@ -188,7 +191,7 @@ def build_groups(catalog):
                 "full_title": g["title"] if g["title"] != display else None,
                 "region": g["region"],
                 "year": int(g["year"]) if g["year"] else None,
-                "box": box_type(g["title"]),
+                "box": box_type(g["title"] + " " + g.get("namestr", "")),
                 "cover": f"https://art.gametdb.com/ps3/cover/{COVER_LANG.get(g['id'][2], 'US')}/{g['id']}.jpg",
             })
         # Limpieza de fechas basura de GameTDB (importaciones masivas con fecha

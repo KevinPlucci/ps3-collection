@@ -62,6 +62,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly unknownCode = signal<string | null>(null);
   protected readonly hit = signal<ScanHit | null>(null);
   protected readonly query = signal('');
+  /** nombre del producto según la base pública de códigos, si se encontró */
+  protected readonly upcHint = signal<string | null>(null);
 
   /** serial → {game, edition} para resolver escaneos */
   private readonly bySerial = computed(() => {
@@ -160,10 +162,40 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       this.hit.set(null);
       this.unknownCode.set(code);
       this.query.set('');
+      this.upcHint.set(null);
+      void this.lookupUpc(code);
       void this.toast(`Código ${code} leído: es nuevo, vinculalo abajo`);
     }
     // bajar hasta el resultado
     setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+  }
+
+  /**
+   * Consulta la base pública UPCitemdb (gratuita, limitada) para autocompletar
+   * la búsqueda con el nombre del producto. Si falla (CORS/límite/desconocido),
+   * el flujo manual sigue igual.
+   */
+  private async lookupUpc(code: string): Promise<void> {
+    try {
+      const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: { title?: string }[] };
+      const title = data.items?.[0]?.title;
+      if (!title || this.unknownCode() !== code) return;
+      this.upcHint.set(title);
+      // primeras palabras "limpias" del nombre como búsqueda inicial
+      const q = title
+        .replace(/\b(ps3|playstation\s*3|sony|videogame|video game|nuevo|new|sealed)\b/gi, ' ')
+        .replace(/[^\p{L}\p{N} ]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .slice(0, 4)
+        .join(' ');
+      if (q.length >= 3) this.query.set(q);
+    } catch {
+      // sin red hacia la base pública: no pasa nada
+    }
   }
 
   protected linkEdition(game: Game, edition: Edition): void {

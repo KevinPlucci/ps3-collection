@@ -122,9 +122,13 @@ export class DashboardPage implements OnInit {
     return this.catalog.games().reduce((n, g) => n + (this.collection.ownedInGroup(g) > 0 ? 1 : 0), 0);
   });
 
+  /** progreso según el criterio de colección elegido en Ajustes */
+  protected readonly modeProgress = computed(() =>
+    this.collection.progressFor(this.catalog.games()));
+
   protected readonly gamesPct = computed(() => {
-    const total = this.catalog.games().length;
-    return total ? (this.ownedGames() / total) * 100 : 0;
+    const { done, total } = this.modeProgress();
+    return total ? (done / total) * 100 : 0;
   });
 
   protected readonly recent = computed<RecentItem[]>(() => {

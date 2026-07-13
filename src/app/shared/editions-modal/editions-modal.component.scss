@@ -13,10 +13,17 @@
 .ed {
   background: var(--app-card);
   border: 1px solid var(--app-border);
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: rgba(127, 176, 255, 0.5);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
 
   &.owned {
     background: var(--app-card-owned);
@@ -45,16 +52,36 @@
   line-height: 1.25;
 }
 
-.serial {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.serial-code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.68rem;
+  color: var(--ion-color-medium);
+  letter-spacing: 0.5px;
+}
+
+.links {
+  display: flex;
+  gap: 6px;
   flex-wrap: wrap;
 
-  a {
-    color: var(--ion-color-primary);
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 0.7rem;
+    color: var(--ion-text-color);
     text-decoration: none;
-    padding: 2px 0;
+    transition: border-color 0.12s, color 0.12s, transform 0.12s;
+
+    &:hover {
+      border-color: var(--ion-color-primary);
+      color: #9dc2ff;
+      transform: translateY(-1px);
+    }
   }
 }
 
