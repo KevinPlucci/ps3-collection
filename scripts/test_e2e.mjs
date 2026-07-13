@@ -11,8 +11,10 @@ import { createClient } from '@supabase/supabase-js';
 const URL = 'https://obnvzyvtxmpyvflpyxic.supabase.co';
 const KEY = 'sb_publishable_nooQEpgT_bf2kfDdz_0XEQ_BTgoxxYm';
 
-const EMAIL = 'e2e.ps3coleccion@example.com';
-const PASSWORD = 'Ps3!e2e-2026-seguro';
+// Cuenta real del usuario (opción B: confirmación por email activada).
+// Cambiá la contraseña desde la app cuando quieras.
+const EMAIL = 'kmplucci9911@gmail.com';
+const PASSWORD = 'PS3coleccion!2026';
 
 let failures = 0;
 const ok = (name) => console.log(`  [OK]   ${name}`);
