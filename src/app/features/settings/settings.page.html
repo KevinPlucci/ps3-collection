@@ -43,7 +43,10 @@
           </div>
         </form>
       } @else {
-        <p>Sesión iniciada como <b>{{ auth.user()?.email }}</b></p>
+        <p>
+          Sesión iniciada como
+          <b>{{ auth.firstName() ? auth.firstName() + ' (' + auth.user()?.email + ')' : auth.user()?.email }}</b>
+        </p>
         @if (collection.syncing()) {
           <p class="muted"><ion-spinner name="dots" /> Sincronizando con la nube…</p>
         } @else if (collection.syncError()) {

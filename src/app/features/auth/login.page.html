@@ -1,44 +1,153 @@
 <ion-content>
   <div class="hero">
-    <div class="panel">
+
+    <!-- ============ Presentación (#6) ============ -->
+    <div class="present">
       <div class="brand">
         <img src="assets/icon/favicon.png" alt="" class="logo" />
         <h1>Mi Colección <span>PS3</span></h1>
-        <p class="tag">Catálogo físico mundial · 2.319 juegos · 5 regiones</p>
-        <p class="symbols"><span class="s-tri">△</span><span class="s-cir">○</span><span class="s-x">✕</span><span class="s-sq">□</span></p>
       </div>
-
-      <div class="tabs-switch">
-        <button [class.on]="mode() === 'login'" (click)="switchMode('login')">Iniciar sesión</button>
-        <button [class.on]="mode() === 'register'" (click)="switchMode('register')">Crear cuenta</button>
-      </div>
-
-      <form (ngSubmit)="submit()">
-        <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
-                   [(ngModel)]="email" name="email" placeholder="tu@email.com" />
-        <ion-input label="Contraseña" labelPlacement="stacked" type="password"
-                   [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
-                   [(ngModel)]="password" name="password" placeholder="mínimo 6 caracteres" />
-        @if (mode() === 'register') {
-          <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
-                     autocomplete="new-password" [(ngModel)]="password2" name="password2"
-                     placeholder="otra vez" />
-        }
-
-        @if (error()) { <p class="error">{{ error() }}</p> }
-        @if (notice()) { <p class="ok">{{ notice() }}</p> }
-
-        <ion-button expand="block" type="submit" [disabled]="busy() || !email || !password">
-          @if (busy()) { <ion-spinner name="dots" /> }
-          @else { {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
-        </ion-button>
-        <ion-button expand="block" fill="outline" type="button" [disabled]="busy()"
-                    (click)="google()">Entrar con Google</ion-button>
-      </form>
-
-      <p class="foot">
-        Tu colección se guarda en tu cuenta y te sigue en todos tus dispositivos.
+      <p class="tag">
+        El catálogo físico mundial de PlayStation 3 — 2.319 juegos y 5.632
+        ediciones de las 5 regiones — para registrar, completar y valorar
+        tu colección.
       </p>
+      <div class="features">
+        <div class="feat">
+          <span class="f-ico">🎮</span>
+          <div><b>Catálogo mundial</b><span>América, Europa, Japón, Asia y Corea con carátulas reales.</span></div>
+        </div>
+        <div class="feat">
+          <span class="f-ico">☁️</span>
+          <div><b>Colección en la nube</b><span>Marcá lo que tenés y te sigue en todos tus dispositivos.</span></div>
+        </div>
+        <div class="feat">
+          <span class="f-ico">📷</span>
+          <div><b>Escáner de códigos</b><span>Apuntá a la caja en una tienda y sabé al instante si ya lo tenés.</span></div>
+        </div>
+        <div class="feat">
+          <span class="f-ico">📊</span>
+          <div><b>Dashboard y wishlist</b><span>Progreso por región, precios de mercado y tu lista de buscados.</span></div>
+        </div>
+      </div>
+      <p class="symbols"><span class="s-tri">△</span><span class="s-cir">○</span><span class="s-x">✕</span><span class="s-sq">□</span></p>
     </div>
+
+    <!-- ============ Panel de acceso ============ -->
+    <div class="panel">
+      @if (auth.recovering()) {
+        <!-- ============ Contraseña nueva (#2) ============ -->
+        <h2 class="p-title">Definí tu contraseña nueva</h2>
+        <form (ngSubmit)="saveNewPassword()">
+          <ion-input label="Contraseña nueva" labelPlacement="stacked" type="password"
+                     autocomplete="new-password" [(ngModel)]="password" name="password" />
+          <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
+                     autocomplete="new-password" [(ngModel)]="password2" name="password2" />
+          <ul class="rules">
+            <li [class.ok]="passRules.len">Mínimo 8 caracteres</li>
+            <li [class.ok]="passRules.letters">Mínimo 4 letras</li>
+            <li [class.ok]="passRules.digits">Mínimo 2 números</li>
+            <li [class.ok]="passRules.special">Mínimo 1 carácter especial</li>
+          </ul>
+          @if (error()) { <p class="error">{{ error() }}</p> }
+          <ion-button expand="block" type="submit" [disabled]="busy()">
+            @if (busy()) { <ion-spinner name="dots" /> } @else { Guardar contraseña }
+          </ion-button>
+        </form>
+      } @else {
+        <div class="tabs-switch" [class.right]="mode() === 'register'">
+          <div class="indicator"></div>
+          <button type="button" [class.on]="mode() === 'login'" (click)="switchMode('login')">Iniciar sesión</button>
+          <button type="button" [class.on]="mode() === 'register'" (click)="switchMode('register')">Crear cuenta</button>
+        </div>
+
+        <form (ngSubmit)="submit()">
+          <!-- nombre y apellido (#3), con animación de entrada (#7) -->
+          <div class="reg-extra" [class.show]="mode() === 'register'">
+            <ion-input label="Nombre" labelPlacement="stacked" type="text" autocomplete="given-name"
+                       [(ngModel)]="firstName" name="firstName" placeholder="Kevin"
+                       [class.bad]="mode() === 'register' && firstName.length > 0 && !nameOk(firstName)" />
+            @if (mode() === 'register' && firstName.length > 0 && !nameOk(firstName)) {
+              <p class="field-error">Solo letras (espacios y guiones permitidos).</p>
+            }
+            <ion-input label="Apellido" labelPlacement="stacked" type="text" autocomplete="family-name"
+                       [(ngModel)]="lastName" name="lastName" placeholder="Plucci"
+                       [class.bad]="mode() === 'register' && lastName.length > 0 && !nameOk(lastName)" />
+            @if (mode() === 'register' && lastName.length > 0 && !nameOk(lastName)) {
+              <p class="field-error">Solo letras (espacios y guiones permitidos).</p>
+            }
+          </div>
+
+          <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
+                     [(ngModel)]="email" name="email" placeholder="tu@email.com" />
+          <ion-input label="Contraseña" labelPlacement="stacked" type="password"
+                     [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
+                     [(ngModel)]="password" name="password"
+                     [placeholder]="mode() === 'login' ? 'tu contraseña' : 'mínimo 8 caracteres'" />
+
+          <div class="reg-extra" [class.show]="mode() === 'register'">
+            <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
+                       autocomplete="new-password" [(ngModel)]="password2" name="password2"
+                       placeholder="otra vez" />
+            <ul class="rules">
+              <li [class.ok]="passRules.len">Mínimo 8 caracteres</li>
+              <li [class.ok]="passRules.letters">Mínimo 4 letras</li>
+              <li [class.ok]="passRules.digits">Mínimo 2 números</li>
+              <li [class.ok]="passRules.special">Mínimo 1 carácter especial</li>
+              <li [class.ok]="password.length > 0 && password === password2">Las contraseñas coinciden</li>
+            </ul>
+          </div>
+
+          @if (mode() === 'login') {
+            <button type="button" class="forgot" (click)="forgot()">¿Olvidaste tu contraseña?</button>
+          }
+
+          @if (error()) { <p class="error">{{ error() }}</p> }
+          @if (notice()) { <p class="ok-msg">{{ notice() }}</p> }
+
+          <ion-button expand="block" type="submit" [disabled]="busy() || !formOk">
+            @if (busy()) { <ion-spinner name="dots" /> }
+            @else { {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
+          </ion-button>
+
+          <!-- proveedores sociales (#1, #8) -->
+          <div class="providers">
+            <span class="or">o entrá con</span>
+            <div class="prov-row">
+              <button type="button" class="prov" (click)="provider('google')" [disabled]="busy()" title="Google">
+                <ion-icon name="logo-google" />
+              </button>
+              <button type="button" class="prov" (click)="provider('github')" [disabled]="busy()" title="GitHub">
+                <ion-icon name="logo-github" />
+              </button>
+              <button type="button" class="prov" (click)="provider('facebook')" [disabled]="busy()" title="Facebook">
+                <ion-icon name="logo-facebook" />
+              </button>
+            </div>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
+
+  <!-- ============ Acceso rápido, abajo a la izquierda (#9) ============ -->
+  <div class="quick">
+    @if (fabOpen()) {
+      <div class="quick-menu">
+        <button type="button" class="q-item" (click)="demo()">
+          🎮 <span>Probar con cuenta demo</span>
+        </button>
+        @for (u of recent; track u.email) {
+          <button type="button" class="q-item" (click)="useRecent(u)">
+            <span class="avatar">{{ initials(u) }}</span>
+            <span>{{ u.name ?? u.email }}</span>
+          </button>
+        }
+      </div>
+    }
+    <button type="button" class="fab" (click)="fabOpen.set(!fabOpen())"
+            title="Acceso rápido: demo y usuarios de esta PC">
+      <ion-icon name="person-circle-outline" />
+    </button>
   </div>
 </ion-content>

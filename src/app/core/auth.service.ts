@@ -2,14 +2,30 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Session } from '@supabase/supabase-js';
 import { SupabaseService } from './supabase.service';
 
+const LS_RECENT = 'ps3_ultimos_usuarios_v1';
+
+export type OAuthProvider = 'google' | 'github' | 'facebook';
+
+/** Usuario recordado en ESTA PC (solo email y nombre; jamás la contraseña). */
+export interface RecentUser {
+  email: string;
+  name?: string;
+}
+
 /** Traduce los códigos de error de Supabase Auth a mensajes en español. */
 function friendly(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('invalid login credentials')) return 'Email o contraseña incorrectos.';
   if (m.includes('already registered')) return 'Ese email ya tiene una cuenta.';
-  if (m.includes('password should be')) return 'La contraseña debe tener al menos 6 caracteres.';
+  if (m.includes('password should be')) return 'La contraseña no cumple los requisitos.';
   if (m.includes('email not confirmed')) return 'Confirmá tu email antes de iniciar sesión (revisá tu correo).';
   if (m.includes('rate limit')) return 'Demasiados intentos, esperá un momento.';
+  if (m.includes('anonymous sign-ins are disabled')) {
+    return 'El acceso de prueba no está habilitado (Supabase → Auth → Providers → Anonymous).';
+  }
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider')) {
+    return 'Ese proveedor todavía no está habilitado en Supabase.';
+  }
   return message;
 }
 
@@ -21,6 +37,15 @@ export class AuthService {
   readonly user = computed(() => this.session()?.user ?? null);
   /** true cuando ya se resolvió la sesión inicial (evita parpadeo de UI). */
   readonly ready = signal(false);
+  /** true mientras el usuario llegó desde un link de recuperación de contraseña. */
+  readonly recovering = signal(false);
+
+  /** Nombre de pila del usuario (metadata del registro), si existe. */
+  readonly firstName = computed(() => {
+    const meta = this.user()?.user_metadata as Record<string, unknown> | undefined;
+    const name = meta?.['first_name'];
+    return typeof name === 'string' && name.trim() ? name.trim() : null;
+  });
 
   constructor() {
     const client = this.supabase.client;
@@ -32,7 +57,14 @@ export class AuthService {
       this.session.set(data.session);
       this.ready.set(true);
     });
-    client.auth.onAuthStateChange((_event, session) => this.session.set(session));
+    client.auth.onAuthStateChange((event, session) => {
+      this.session.set(session);
+      if (event === 'PASSWORD_RECOVERY') this.recovering.set(true);
+      if (event === 'SIGNED_IN' && session?.user.email && !session.user.is_anonymous) {
+        this.rememberRecent(session.user.email,
+          (session.user.user_metadata as Record<string, unknown>)?.['first_name'] as string | undefined);
+      }
+    });
   }
 
   /** Devuelven un mensaje de error para mostrar, o null si salió bien. */
@@ -42,25 +74,81 @@ export class AuthService {
     return error ? friendly(error.message) : null;
   }
 
-  async signUp(email: string, password: string): Promise<string | null> {
+  async signUp(
+    email: string,
+    password: string,
+    meta?: { first_name: string; last_name: string },
+  ): Promise<string | null> {
     if (!this.supabase.client) return 'Sincronización no configurada.';
-    const { data, error } = await this.supabase.client.auth.signUp({ email, password });
+    const { data, error } = await this.supabase.client.auth.signUp({
+      email,
+      password,
+      options: meta ? { data: meta } : undefined,
+    });
     if (error) return friendly(error.message);
     // con confirmación de email activada, no hay sesión hasta confirmar
     if (!data.session) return 'CONFIRM_EMAIL';
     return null;
   }
 
-  async signInWithGoogle(): Promise<string | null> {
+  async signInWithProvider(provider: OAuthProvider): Promise<string | null> {
     if (!this.supabase.client) return 'Sincronización no configurada.';
     const { error } = await this.supabase.client.auth.signInWithOAuth({
-      provider: 'google',
+      provider,
       options: { redirectTo: window.location.origin },
     });
     return error ? friendly(error.message) : null;
   }
 
+  /** compat: usado por la vista Ajustes */
+  async signInWithGoogle(): Promise<string | null> {
+    return this.signInWithProvider('google');
+  }
+
+  /** Sesión de prueba sin registro (requiere Anonymous habilitado en Supabase). */
+  async signInAnonymously(): Promise<string | null> {
+    if (!this.supabase.client) return 'Sincronización no configurada.';
+    const { error } = await this.supabase.client.auth.signInAnonymously();
+    return error ? friendly(error.message) : null;
+  }
+
+  /** Envía el email de recuperación con vuelta a /entrar. */
+  async resetPassword(email: string): Promise<string | null> {
+    if (!this.supabase.client) return 'Sincronización no configurada.';
+    const { error } = await this.supabase.client.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/entrar`,
+    });
+    return error ? friendly(error.message) : null;
+  }
+
+  /** Define la contraseña nueva (tras llegar del link de recuperación). */
+  async updatePassword(password: string): Promise<string | null> {
+    if (!this.supabase.client) return 'Sincronización no configurada.';
+    const { error } = await this.supabase.client.auth.updateUser({ password });
+    if (!error) this.recovering.set(false);
+    return error ? friendly(error.message) : null;
+  }
+
   async signOut(): Promise<void> {
     await this.supabase.client?.auth.signOut();
+  }
+
+  // ---------- últimos usuarios de esta PC (#9) ----------
+
+  /** Máx. 2, solo email+nombre, anclado a este dispositivo vía localStorage. */
+  recentUsers(): RecentUser[] {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_RECENT) ?? '[]');
+      return Array.isArray(raw)
+        ? raw.filter((u): u is RecentUser => typeof u?.email === 'string').slice(0, 2)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private rememberRecent(email: string, name?: string): void {
+    const rest = this.recentUsers().filter((u) => u.email !== email);
+    localStorage.setItem(LS_RECENT, JSON.stringify([{ email, name }, ...rest].slice(0, 2)));
   }
 }
