@@ -2,8 +2,11 @@ import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { BarcodeService } from './core/barcode.service';
 import { CatalogService } from './core/catalog.service';
+import { CollectionService } from './core/collection.service';
 import { PricesService } from './core/prices.service';
+import { WishlistService } from './core/wishlist.service';
 
 @Component({
   selector: 'app-root',
@@ -14,6 +17,17 @@ export class AppComponent {
   constructor() {
     const catalog = inject(CatalogService);
     const prices = inject(PricesService);
+
+    // Instanciar acá (root) los tres servicios ligados a la cuenta, en vez de
+    // dejar que cada uno se construya recién cuando una pantalla los inyecta:
+    // si no, cambiar de cuenta y visitar solo "Míos" (que usa CollectionService)
+    // nunca dispara la limpieza de WishlistService/BarcodeService, y sus datos
+    // de la cuenta anterior quedan pegados hasta que el usuario visita esa
+    // pantalla en particular. Con esto, el aislamiento por cuenta corre
+    // siempre, apenas arranca la app.
+    inject(CollectionService);
+    inject(WishlistService);
+    inject(BarcodeService);
 
     // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
     void prices.load();

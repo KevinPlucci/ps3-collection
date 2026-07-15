@@ -54,9 +54,22 @@ export class SettingsPage {
   }
 
   protected async signOut(): Promise<void> {
+    await this.dismissAllOverlays(); // evita que quede un modal fantasma tras salir
     await this.auth.signOut();
     await this.toast('Sesión cerrada. Tus marcas siguen guardadas en este dispositivo.');
     await this.router.navigateByUrl('/entrar');
+  }
+
+  /**
+   * Cierra cualquier modal/alert/popover abierto. Los overlays de Ionic se
+   * "portan" fuera del árbol del router, así que navegar (p. ej. al cerrar
+   * sesión) no los desmonta solo — quedaban como pantalla fantasma encima
+   * del login.
+   */
+  private async dismissAllOverlays(): Promise<void> {
+    const selector = 'ion-modal, ion-alert, ion-action-sheet, ion-popover, ion-loading, ion-picker';
+    const overlays = Array.from(document.querySelectorAll<HTMLElement & { dismiss?: () => Promise<unknown> }>(selector));
+    await Promise.all(overlays.map((el) => el.dismiss?.().catch(() => undefined)));
   }
 
   private async runAuth(fn: () => Promise<string | null>): Promise<void> {
