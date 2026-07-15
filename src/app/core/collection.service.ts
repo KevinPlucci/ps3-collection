@@ -7,6 +7,7 @@ import { SupabaseService } from './supabase.service';
 
 const LS_KEY = 'ps3_coleccion_v1'; // misma clave que la página HTML original
 const LS_MODE = 'ps3_criterio_v1';
+const LS_LAST_UID = 'ps3_coleccion_last_uid';
 const SERIAL_RE = /^B[CL][A-Z][SMD]\d{5}$/;
 const PAGE = 1000; // límite de filas por request de Supabase
 
@@ -47,7 +48,20 @@ export class CollectionService {
 
   constructor() {
     effect(() => {
+      // esperar a que se resuelva la sesión inicial: sin este guard, el
+      // primer ciclo ve "sin usuario" (el signal arranca null hasta que
+      // getSession() resuelve) y dispara una limpieza espuria en cada
+      // refresco de página aunque la sesión siga siendo la misma
+      if (!this.auth.ready()) return;
       const user = this.auth.user();
+      const uid = user?.id ?? null;
+      // distinta cuenta a la última vista en este dispositivo (login, logout,
+      // o cambio de usuario sin reload): se descarta el caché local para no
+      // mezclar ni filtrar la colección de un usuario a otro
+      if (localStorage.getItem(LS_LAST_UID) !== uid) {
+        this.persist(new Set());
+        localStorage.setItem(LS_LAST_UID, uid ?? '');
+      }
       if (user) void this.syncOnLogin(user.id);
       else {
         this.synced.set(false);

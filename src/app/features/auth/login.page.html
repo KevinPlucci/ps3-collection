@@ -114,16 +114,25 @@
           <div class="providers">
             <span class="or">o entrá con</span>
             <div class="prov-row">
-              <button type="button" class="prov" (click)="provider('google')" [disabled]="busy()" title="Google">
+              <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('google')"
+                      (click)="provider('google')" [disabled]="busy()"
+                      [title]="supabase.authSettingsLoaded() && !providerReady('google') ? 'Google: todavía no está habilitado' : 'Google'">
                 <ion-icon name="logo-google" />
               </button>
-              <button type="button" class="prov" (click)="provider('github')" [disabled]="busy()" title="GitHub">
+              <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('github')"
+                      (click)="provider('github')" [disabled]="busy()"
+                      [title]="supabase.authSettingsLoaded() && !providerReady('github') ? 'GitHub: todavía no está habilitado' : 'GitHub'">
                 <ion-icon name="logo-github" />
               </button>
-              <button type="button" class="prov" (click)="provider('facebook')" [disabled]="busy()" title="Facebook">
+              <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('facebook')"
+                      (click)="provider('facebook')" [disabled]="busy()"
+                      [title]="supabase.authSettingsLoaded() && !providerReady('facebook') ? 'Facebook: todavía no está habilitado' : 'Facebook'">
                 <ion-icon name="logo-facebook" />
               </button>
             </div>
+            @if (supabase.authSettingsLoaded() && !providerReady('google') && !providerReady('github') && !providerReady('facebook')) {
+              <p class="prov-hint">Los proveedores sociales todavía no están habilitados en Supabase.</p>
+            }
           </div>
         </form>
       }
@@ -137,7 +146,7 @@
         <button type="button" class="q-item" (click)="demo()">
           🎮 <span>Probar con cuenta demo</span>
         </button>
-        @for (u of recent; track u.email) {
+        @for (u of recent(); track u.email) {
           <button type="button" class="q-item" (click)="useRecent(u)">
             <span class="avatar">{{ initials(u) }}</span>
             <span>{{ u.name ?? u.email }}</span>

@@ -53,6 +53,15 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
    dashboard (Integrations → Cron). La función procesa 250 ediciones por corrida
    (ciclo completo ≈ 19 h). Para probar la UI de precios sin la API:
    abrir la app con `?testPrices=1`.
+6. **Personalizar los emails de Auth** (ticket Login #6/#C) — en Supabase:
+   *Authentication → Email Templates*. Para **Confirm signup**, reemplazar el
+   "Message body" por el contenido de `supabase/email-templates/confirm-signup.html`;
+   para **Reset Password**, el de `reset-password.html`. Son plantillas propias
+   en español con la marca de la app — Supabase no expone esto por API pública,
+   así que este paso es manual (una vez).
+7. **Site URL tras el deploy** — en Supabase: *Authentication → URL Configuration* →
+   Site URL = `https://ps3-collection.pages.dev` (si no está seteada así, los
+   links de los emails de confirmación/recuperación llevan a localhost).
 
 ## App de Android
 

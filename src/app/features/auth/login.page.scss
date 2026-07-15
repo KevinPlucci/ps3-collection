@@ -280,6 +280,21 @@ ion-input {
       transform: translateY(-2px);
       border-color: var(--ion-color-primary);
     }
+
+    &.off {
+      opacity: 0.4;
+
+      &:hover {
+        transform: none;
+        border-color: var(--app-border);
+      }
+    }
+  }
+
+  .prov-hint {
+    margin: 8px 0 0;
+    font-size: 0.68rem;
+    color: var(--ion-color-medium);
   }
 }
 

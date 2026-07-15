@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { SwUpdate } from '@angular/service-worker';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { CatalogService } from './core/catalog.service';
 import { PricesService } from './core/prices.service';
@@ -16,6 +17,15 @@ export class AppComponent {
 
     // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
     void prices.load();
+
+    // PWA: cuando hay versión nueva deployada, recargar solo — sin esto el
+    // service worker sigue mostrando la app vieja hasta un doble refresh
+    const swu = inject(SwUpdate);
+    if (swu.isEnabled) {
+      swu.versionUpdates.subscribe((ev) => {
+        if (ev.type === 'VERSION_READY') document.location.reload();
+      });
+    }
 
     // ganchos de testing headless:
     //   ?testTab=X navega directo a esa tab · ?testPrices=1 siembra precios demo

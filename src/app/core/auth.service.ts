@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Session } from '@supabase/supabase-js';
+import { environment } from '../../environments/environment';
 import { SupabaseService } from './supabase.service';
 
 const LS_RECENT = 'ps3_ultimos_usuarios_v1';
@@ -20,9 +21,6 @@ function friendly(message: string): string {
   if (m.includes('password should be')) return 'La contraseña no cumple los requisitos.';
   if (m.includes('email not confirmed')) return 'Confirmá tu email antes de iniciar sesión (revisá tu correo).';
   if (m.includes('rate limit')) return 'Demasiados intentos, esperá un momento.';
-  if (m.includes('anonymous sign-ins are disabled')) {
-    return 'El acceso de prueba no está habilitado (Supabase → Auth → Providers → Anonymous).';
-  }
   if (m.includes('provider is not enabled') || m.includes('unsupported provider')) {
     return 'Ese proveedor todavía no está habilitado en Supabase.';
   }
@@ -105,11 +103,13 @@ export class AuthService {
     return this.signInWithProvider('google');
   }
 
-  /** Sesión de prueba sin registro (requiere Anonymous habilitado en Supabase). */
-  async signInAnonymously(): Promise<string | null> {
-    if (!this.supabase.client) return 'Sincronización no configurada.';
-    const { error } = await this.supabase.client.auth.signInAnonymously();
-    return error ? friendly(error.message) : null;
+  /**
+   * Cuenta demo real y confirmada (#5) — no usa signInAnonymously porque
+   * requiere el toggle "Anonymous" en Supabase, deshabilitado por defecto;
+   * una cuenta con contraseña fija funciona siempre, sin configuración extra.
+   */
+  async signInDemo(): Promise<string | null> {
+    return this.signIn(environment.demoEmail, environment.demoPassword);
   }
 
   /** Envía el email de recuperación con vuelta a /entrar. */

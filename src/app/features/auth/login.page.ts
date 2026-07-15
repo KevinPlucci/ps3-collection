@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  IonButton, IonContent, IonIcon, IonInput, IonSpinner, ToastController,
+  IonButton, IonContent, IonIcon, IonInput, IonSpinner, ModalController, ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { logoFacebook, logoGithub, logoGoogle, personCircleOutline } from 'ionicons/icons';
 import { AuthService, OAuthProvider, RecentUser } from '../../core/auth.service';
+import { SupabaseService } from '../../core/supabase.service';
+import { ForgotPasswordModalComponent } from './forgot-password-modal.component';
 
 type Mode = 'login' | 'register';
 
@@ -28,10 +30,12 @@ const NAME_RE = /^[\p{L}][\p{L}\s'’-]*$/u;
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
 })
-export class LoginPage {
+export class LoginPage implements OnInit {
   protected readonly auth = inject(AuthService);
+  protected readonly supabase = inject(SupabaseService);
   private readonly router = inject(Router);
   private readonly toastCtrl = inject(ToastController);
+  private readonly modalCtrl = inject(ModalController);
 
   protected readonly mode = signal<Mode>('login');
   protected email = '';
@@ -43,7 +47,9 @@ export class LoginPage {
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
   protected readonly fabOpen = signal(false);
-  protected readonly recent: RecentUser[] = this.auth.recentUsers();
+  /** #8: últimos 2 usuarios de esta PC — signal para que se actualice si cambian
+   *  sin depender de que Angular recree el componente. */
+  protected readonly recent = signal<RecentUser[]>([]);
 
   constructor() {
     addIcons({ logoGoogle, logoGithub, logoFacebook, personCircleOutline });
@@ -60,6 +66,15 @@ export class LoginPage {
         void this.router.navigateByUrl('/tabs/catalogo');
       }
     });
+  }
+
+  ngOnInit(): void {
+    this.recent.set(this.auth.recentUsers());
+    // gancho de testing visual: ?testForgot=1 abre el modal de recuperación
+    const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
+    if (new URLSearchParams(search).has('testForgot')) {
+      void this.forgot();
+    }
   }
 
   // ---------- validaciones (#5) ----------
@@ -134,24 +149,34 @@ export class LoginPage {
     }
   }
 
+  private static readonly PROVIDER_LABEL: Record<OAuthProvider, string> = {
+    google: 'Google', github: 'GitHub', facebook: 'Facebook',
+  };
+
+  /** false hasta confirmar con Supabase que el proveedor está habilitado. */
+  protected providerReady(p: OAuthProvider): boolean {
+    return this.supabase.enabledProviders().has(p);
+  }
+
   protected async provider(p: OAuthProvider): Promise<void> {
+    this.error.set(null);
+    if (this.supabase.authSettingsLoaded() && !this.providerReady(p)) {
+      this.error.set(
+        `El acceso con ${LoginPage.PROVIDER_LABEL[p]} todavía no está habilitado ` +
+        `(falta configurarlo en Supabase → Authentication → Providers).`,
+      );
+      return;
+    }
     this.busy.set(true);
     const result = await this.auth.signInWithProvider(p);
     this.busy.set(false);
     if (result) this.error.set(result);
   }
 
+  /** #2: modal dedicado, ya no un flujo inline dentro del propio formulario */
   protected async forgot(): Promise<void> {
-    this.error.set(null);
-    if (!this.email.trim()) {
-      this.error.set('Escribí tu email arriba y volvé a tocar «¿Olvidaste tu contraseña?».');
-      return;
-    }
-    this.busy.set(true);
-    const result = await this.auth.resetPassword(this.email.trim());
-    this.busy.set(false);
-    if (result) this.error.set(result);
-    else this.notice.set('Te mandamos un correo con el link para recuperar la contraseña.');
+    const modal = await this.modalCtrl.create({ component: ForgotPasswordModalComponent });
+    await modal.present();
   }
 
   /** define la contraseña nueva al volver del link de recuperación (#2) */
@@ -173,8 +198,9 @@ export class LoginPage {
 
   protected async demo(): Promise<void> {
     this.fabOpen.set(false);
+    this.error.set(null);
     this.busy.set(true);
-    const result = await this.auth.signInAnonymously();
+    const result = await this.auth.signInDemo();
     this.busy.set(false);
     if (result) this.error.set(result);
     else await this.toast('Sesión de prueba iniciada: explorá tranquilo 🎮');

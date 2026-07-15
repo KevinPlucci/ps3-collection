@@ -4,6 +4,7 @@ import { DbMapsService } from './db-maps.service';
 import { SupabaseService } from './supabase.service';
 
 const LS_KEY = 'ps3_barcodes_v1';
+const LS_LAST_UID = 'ps3_barcodes_last_uid';
 const PAGE = 1000;
 
 /**
@@ -28,7 +29,13 @@ export class BarcodeService {
 
   constructor() {
     effect(() => {
+      if (!this.auth.ready()) return; // ver nota en CollectionService
       const user = this.auth.user();
+      const uid = user?.id ?? null;
+      if (localStorage.getItem(LS_LAST_UID) !== uid) {
+        this.persist(new Map());
+        localStorage.setItem(LS_LAST_UID, uid ?? '');
+      }
       if (user) void this.syncOnLogin(user.id);
       else {
         this.synced.set(false);

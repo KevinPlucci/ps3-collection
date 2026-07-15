@@ -5,6 +5,7 @@ import { Region } from './models';
 import { SupabaseService } from './supabase.service';
 
 const LS_KEY = 'ps3_wishlist_v1';
+const LS_LAST_UID = 'ps3_wishlist_last_uid';
 const PAGE = 1000;
 
 /** Prioridades alineadas con wishlist_items.priority en la base (1 alta … 5 baja). */
@@ -42,7 +43,13 @@ export class WishlistService {
 
   constructor() {
     effect(() => {
+      if (!this.auth.ready()) return; // ver nota en CollectionService
       const user = this.auth.user();
+      const uid = user?.id ?? null;
+      if (localStorage.getItem(LS_LAST_UID) !== uid) {
+        this.persist(new Map());
+        localStorage.setItem(LS_LAST_UID, uid ?? '');
+      }
       if (user) void this.syncOnLogin(user.id);
       else {
         this.synced.set(false);
