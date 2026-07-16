@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import {
-  IonButton, IonContent, IonIcon, IonInput, IonSpinner, ModalController, ToastController,
+  IonButton, IonContent, IonIcon, IonInput, IonSpinner, ModalController, NavController,
+  ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { logoFacebook, logoGithub, logoGoogle, personCircleOutline } from 'ionicons/icons';
@@ -33,7 +33,7 @@ const NAME_RE = /^[\p{L}][\p{L}\s'’-]*$/u;
 export class LoginPage implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly supabase = inject(SupabaseService);
-  private readonly router = inject(Router);
+  private readonly navCtrl = inject(NavController);
   private readonly toastCtrl = inject(ToastController);
   private readonly modalCtrl = inject(ModalController);
 
@@ -63,7 +63,8 @@ export class LoginPage implements OnInit {
     // si ya hay sesión, directo al catálogo — salvo que venga a recuperar contraseña
     effect(() => {
       if (this.auth.user() && !this.auth.recovering()) {
-        void this.router.navigateByUrl('/tabs/catalogo');
+        // sin animación: evita la superposición de páginas transparentes (XMB)
+        void this.navCtrl.navigateRoot('/tabs/catalogo', { animated: false });
       }
     });
   }
@@ -190,7 +191,7 @@ export class LoginPage implements OnInit {
     if (result) this.error.set(result);
     else {
       await this.toast('Contraseña actualizada ✔');
-      void this.router.navigateByUrl('/tabs/catalogo');
+      void this.navCtrl.navigateRoot('/tabs/catalogo', { animated: false });
     }
   }
 

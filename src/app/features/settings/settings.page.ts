@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import {
-  IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar, ToastController,
+  IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar,
+  NavController, ToastController,
 } from '@ionic/angular/standalone';
 import { AuthService } from '../../core/auth.service';
 import { BackupService } from '../../core/backup.service';
@@ -29,7 +29,7 @@ export class SettingsPage {
   protected readonly wishlist = inject(WishlistService);
   protected readonly barcodes = inject(BarcodeService);
   private readonly toastCtrl = inject(ToastController);
-  private readonly router = inject(Router);
+  private readonly navCtrl = inject(NavController);
 
   protected email = '';
   protected password = '';
@@ -56,8 +56,12 @@ export class SettingsPage {
   protected async signOut(): Promise<void> {
     await this.dismissAllOverlays(); // evita que quede un modal fantasma tras salir
     await this.auth.signOut();
+    // navigateRoot SIN animación: reemplaza toda la pila de páginas de una.
+    // Con navegación animada, la página saliente y el login se superponen
+    // durante la transición, y como los fondos son transparentes (estética
+    // XMB) se veían las dos pantallas mezcladas ("pantalla fantasma").
+    await this.navCtrl.navigateRoot('/entrar', { animated: false });
     await this.toast('Sesión cerrada. Tus marcas siguen guardadas en este dispositivo.');
-    await this.router.navigateByUrl('/entrar');
   }
 
   /**
