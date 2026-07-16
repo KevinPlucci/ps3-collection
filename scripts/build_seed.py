@@ -109,7 +109,13 @@ REGEX_ALIASES = [
     (re.compile(r"^uefa euro 2016 (?:pes 2016|france winning eleven 2016)$"),
      "uefa euro 2016 pro evolution soccer 2016"),
     (re.compile(r"^biohazard(.*)$"), r"resident evil\1"),
-    (re.compile(r"^ryu ga gotoku(.*)$"), r"yakuza\1"),
+    (re.compile(r"^ryuu? ga gotoku(.*)$"), r"yakuza\1"),
+    # numeración 1:1 verificada en estas sagas (Gundam Musou N = DW Gundam N,
+    # Kaizoku Musou N = Pirate Warriors N)
+    (re.compile(r"^gundam musou$"), "dynasty warriors gundam"),
+    (re.compile(r"^gundam musou (\d)$"), r"dynasty warriors gundam \1"),
+    (re.compile(r"^shin gundam musou$"), "dynasty warriors gundam reborn"),
+    (re.compile(r"^one piece kaizoku musou(.*)$"), r"one piece pirate warriors\1"),
 ]
 
 # Marcas japonesas: para elegir el título visible del grupo se prefiere el
@@ -118,6 +124,8 @@ JP_NAME_MARKERS = ("winning eleven", "biohazard", "ryu ga gotoku")
 
 # Pares exactos juego-a-juego (clave normalizada tras REGEX_ALIASES -> clave
 # canónica occidental). Para ediciones renombradas, no solo franquicias.
+# Primera gran tanda JP->occidente (ticket #14), verificada contra el catálogo
+# real por scripts/verificar_aliases.py.
 EXACT_ALIASES = {
     # Biohazard 5: Alternative Edition (JP) = Resident Evil 5: Gold Edition
     "resident evil 5 alternative edition": "resident evil 5 gold edition",
@@ -125,6 +133,48 @@ EXACT_ALIASES = {
     "resident evil revelations unveiled edition": "resident evil revelations",
     # Entrada asiática con doble título
     "resident evil 5 resident evil 5": "resident evil 5",
+    # ---- tanda #14 ----
+    "makai senki disgaea 3": "disgaea 3 absence of justice",
+    "makai senki disgaea 4": "disgaea 4 a promise unforgotten",
+    "disgaea d2": "disgaea d2 a brighter darkness",
+    "chou jigen game neptune": "hyperdimension neptunia",
+    "chou jigen game neptune mk2": "hyperdimension neptunia mk2",
+    "kami jigen game neptune v": "hyperdimension neptunia victory",
+    "rorona no atelier arland no renkinjutsushi": "atelier rorona the alchemist of arland",
+    "totori no atelier arland no renkinjutsushi 2": "atelier totori the adventurer of arland",
+    "meruru no atelier arland no renkinjutsushi 3": "atelier meruru the apprentice of arland",
+    "ayesha no atelier tasogare no daichi no renkinjutsushi": "atelier ayesha the alchemist of dusk",
+    "sengoku basara 3": "sengoku basara samurai heroes",
+    "saint seiya senki": "saint seiya sanctuary battle",
+    "eiyuu densetsu sen no kiseki": "the legend of heroes trails of cold steel",
+    "eiyuu densetsu sen no kiseki ii": "the legend of heroes trails of cold steel ii",
+    "musou orochi 2": "warriors orochi 3",           # numeración corrida verificada
+    # "musou orochi 2 ultimate": WO3 Ultimate no salió en disco en occidente
+
+    "hokuto musou international": "fist of the north star ken s rage",
+    "shin hokuto musou": "fist of the north star ken s rage 2",
+    "end of eternity": "resonance of fate",
+    "enchant arm": "enchanted arms",
+    "folkssoul ushinawareta denshou folklore": "folklore",
+    "trusty bell chopin no yume reprise": "eternal sonata",
+    # "okami zekkeihan": Okami HD occidental fue solo digital — sin disco que fusionar
+    "senjou no valkyria": "valkyria chronicles",
+    "drag on dragoon 3": "drakengard 3",
+    "yakuza of the end": "yakuza dead souls",        # tras el regex ryu ga gotoku
+    "resistance jinrui botsuraku no hi": "resistance fall of man",
+    "bladestorm hyakunen sensou": "bladestorm the hundred years war",
+    "agarest senki": "record of agarest war",
+    "agarest senki 2": "record of agarest war 2",
+    "agarest senki zero": "record of agarest war zero",
+    "attouteki yuugi mugen souls": "mugen souls",
+    "ar tonelico iii sekai shuuen no hikigane wa shoujo no uta ga hiku": "ar tonelico qoga knell of ar ciel",
+    "akiba s trip 2": "akiba s trip undead undressed",
+    "hakuna matata": "afrika",                        # nombre asiático de AFRIKA
+    "motorstorm ii": "motorstorm pacific rift",
+    "fifa 14 world class soccer": "fifa 14",
+    "jojo no kimyou na bouken all star battle": "jojo s bizarre adventure all star battle",
+    "everybody s golf 5": "everybody s golf world tour",
+    "minna no golf 5": "everybody s golf world tour",
 }
 
 
@@ -179,10 +229,14 @@ def build_groups(catalog):
     groups = []
     for key, items in raw.items():
         c = Counter(base_title(g["title"]) for g in items)
-        # preferir el nombre occidental si el grupo mezcla marcas JP y oeste
-        western = {t: n for t, n in c.items()
+        # preferir el nombre occidental: tras los alias, la CLAVE canónica del
+        # grupo es el nombre occidental normalizado — así que el mejor título
+        # visible es el que normaliza exactamente a la clave (los títulos JP
+        # renombrados por alias no coinciden y quedan descartados)
+        matching = {t: n for t, n in c.items() if _normalize(base_title(t)) == key}
+        western = {t: n for t, n in (matching or c).items()
                    if not any(m in _normalize(t) for m in JP_NAME_MARKERS)}
-        pool = western or c
+        pool = western or matching or c
         display = max(pool.items(), key=lambda kv: (kv[1], len(kv[0])))[0]
         eds = []
         for g in items:

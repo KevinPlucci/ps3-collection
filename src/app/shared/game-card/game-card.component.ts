@@ -14,7 +14,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card" [class.owned]="ownedCount() > 0" (click)="open.emit(game())">
-      <div class="cover">
+      <div class="cover" [class.bw]="ownedCount() === 0 && !wished()">
         <app-cover-img [serial]="game().eds[0].id" [fallbackSerials]="allSerials()" />
         <button class="wish" [class.on]="wished()" (click)="toggleWish($event)"
                 [title]="wished() ? 'Sacar de la wishlist' : 'Lo quiero'">
@@ -34,6 +34,9 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
             <span class="chip r-{{ short(r) }}">{{ short(r) }}</span>
           }
           <span class="chip">{{ yearText() }}</span>
+          @for (b of boxTypes(); track b.label) {
+            <span class="chip box" [title]="b.label">{{ b.icon }}</span>
+          }
         </div>
         <div class="own-row" [class.on]="ownedCount() > 0">
           @if (game().eds.length === 1) {
@@ -68,6 +71,29 @@ export class GameCardComponent {
   protected readonly wished = computed(() => {
     this.wishlist.items(); // dependencia reactiva
     return this.wishlist.has(this.game().k);
+  });
+
+  /** íconos por tipo de reedición (#13) — máx. 2 para no saturar la tarjeta */
+  private static readonly BOX_ICON: Record<string, string> = {
+    'The Best': '🎖️',
+    'Greatest Hits': '🏆',
+    'Coleccionista': '💎',
+    'Edición limitada': '✨',
+    'Edición especial': '⭐',
+    'Reedición': '♻️',
+  };
+
+  protected readonly boxTypes = computed(() => {
+    const seen = new Set<string>();
+    const out: { icon: string; label: string }[] = [];
+    for (const e of this.game().eds) {
+      if (e.v && !seen.has(e.v)) {
+        seen.add(e.v);
+        out.push({ icon: GameCardComponent.BOX_ICON[e.v] ?? '📦', label: `Edición ${e.v}` });
+      }
+      if (out.length === 2) break;
+    }
+    return out;
   });
 
   protected toggleWish(ev: Event): void {

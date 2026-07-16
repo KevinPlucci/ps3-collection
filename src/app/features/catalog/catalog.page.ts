@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import {
   IonContent, IonHeader, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
-  IonSelect, IonSelectOption, IonToolbar, ModalController, ToastController,
+  IonSelect, IonSelectOption, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
-import { BackupService } from '../../core/backup.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_LABEL, Region, normalize } from '../../core/models';
@@ -13,8 +12,19 @@ import { GameCardComponent } from '../../shared/game-card/game-card.component';
 type Status = '' | 'owned' | 'missing';
 type Sort = 'title' | 'yearAsc' | 'yearDesc' | 'eds';
 
-const CHUNK = 120;
 const LS_FILTERS = 'ps3_filtros_v1';
+
+/** API de reconocimiento de voz del navegador (Chrome/Edge/WebView Android). */
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
 
 @Component({
   selector: 'app-catalog',
@@ -30,19 +40,31 @@ const LS_FILTERS = 'ps3_filtros_v1';
 export class CatalogPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
-  protected readonly backup = inject(BackupService);
   private readonly modalCtrl = inject(ModalController);
-  private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
   protected readonly regions: Region[] = ['NTSC-U', 'PAL', 'NTSC-J', 'NTSC-A', 'NTSC-K'];
+
+  /** lote inicial más chico en móvil: menos imágenes simultáneas (#12) */
+  protected readonly chunk = typeof window !== 'undefined' && window.innerWidth < 640 ? 48 : 120;
 
   protected readonly query = signal('');
   protected readonly region = signal<Region | ''>('');
   protected readonly year = signal<number | ''>('');
   protected readonly status = signal<Status>('');
   protected readonly sortBy = signal<Sort>('title');
-  protected readonly visibleCount = signal(CHUNK);
+  protected readonly visibleCount = signal(this.chunk);
+
+  /** panel de filtros desplegable (#11) */
+  protected readonly filtersOpen = signal(false);
+
+  /** buscador por voz (#10) */
+  protected readonly listening = signal(false);
+  protected readonly voiceSupported =
+    typeof window !== 'undefined' &&
+    !!((window as unknown as Record<string, unknown>)['SpeechRecognition'] ||
+       (window as unknown as Record<string, unknown>)['webkitSpeechRecognition']);
+  private recognition: SpeechRecognitionLike | null = null;
 
   constructor() {
     // los filtros se recuerdan entre visitas (paridad con la página HTML)
@@ -69,9 +91,8 @@ export class CatalogPage implements OnInit {
     const reg = this.region();
     const yr = this.year();
     const st = this.status();
-    this.collection.owned(); // reactividad para el filtro de estado
-
     this.collection.mode(); // el filtro de estado depende del criterio
+    this.collection.owned();
     const list = this.catalog.games().filter((g) =>
       (!q || g.search.includes(q)) &&
       (!reg || g.regions.includes(reg)) &&
@@ -94,9 +115,14 @@ export class CatalogPage implements OnInit {
 
   protected readonly visible = computed(() => this.filtered().slice(0, this.visibleCount()));
 
-  protected readonly ownedGames = computed(() => {
-    this.collection.owned();
-    return this.catalog.games().reduce((n, g) => n + (this.collection.ownedInGroup(g) > 0 ? 1 : 0), 0);
+  /** cuántos filtros activos muestra el badge del botón Filtros */
+  protected readonly activeFilters = computed(() => {
+    let n = 0;
+    if (this.region()) n++;
+    if (this.year()) n++;
+    if (this.status()) n++;
+    if (this.sortBy() !== 'title') n++;
+    return n;
   });
 
   /** progreso según el criterio elegido en Ajustes */
@@ -111,27 +137,83 @@ export class CatalogPage implements OnInit {
   async ngOnInit(): Promise<void> {
     await this.catalog.load();
     // gancho de testing: ?testModal=1 abre el modal del primer juego con 5+ ediciones
-    const search = (window as { __initialSearch?: string }).__initialSearch ?? location.search;
-    if (new URLSearchParams(search).has('testModal')) {
+    const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
+    const params = new URLSearchParams(search);
+    if (params.has('testModal')) {
       const g = this.catalog.games().find((x) => x.eds.length >= 5);
-      if (g) this.openModal(g);
+      if (g) void this.openModal(g);
     }
+    if (params.has('testFilters')) this.filtersOpen.set(true);
   }
 
-  protected resetAnd<T>(setter: (v: T) => void): (v: T) => void {
-    return (v: T) => {
-      setter(v);
-      this.visibleCount.set(CHUNK);
-    };
-  }
+  // ---------- filtros ----------
 
   protected onSearch(ev: CustomEvent): void {
     this.query.set((ev.detail as { value: string }).value ?? '');
-    this.visibleCount.set(CHUNK);
+    this.visibleCount.set(this.chunk);
   }
 
+  protected setRegion(ev: CustomEvent): void {
+    this.region.set((ev.detail as { value: Region | '' }).value);
+    this.visibleCount.set(this.chunk);
+  }
+
+  protected setYear(ev: CustomEvent): void {
+    this.year.set((ev.detail as { value: number | '' }).value);
+    this.visibleCount.set(this.chunk);
+  }
+
+  protected setStatus(ev: CustomEvent): void {
+    this.status.set((ev.detail as { value: Status }).value);
+    this.visibleCount.set(this.chunk);
+  }
+
+  protected setSort(ev: CustomEvent): void {
+    this.sortBy.set((ev.detail as { value: Sort }).value);
+    this.visibleCount.set(this.chunk);
+  }
+
+  protected clearFilters(): void {
+    this.region.set('');
+    this.year.set('');
+    this.status.set('');
+    this.sortBy.set('title');
+    this.visibleCount.set(this.chunk);
+  }
+
+  // ---------- voz (#10) ----------
+
+  protected toggleVoice(): void {
+    if (this.listening()) {
+      this.recognition?.stop();
+      return;
+    }
+    const win = window as unknown as Record<string, unknown>;
+    const SR = (win['SpeechRecognition'] ?? win['webkitSpeechRecognition']) as
+      (new () => SpeechRecognitionLike) | undefined;
+    if (!SR) return;
+    const rec = new SR();
+    rec.lang = 'es-AR';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (ev) => {
+      const text = Array.from(ev.results, (r) => r[0]?.transcript ?? '').join(' ').trim();
+      if (text) {
+        this.query.set(text);
+        this.visibleCount.set(this.chunk);
+      }
+    };
+    rec.onend = () => this.listening.set(false);
+    rec.onerror = () => this.listening.set(false);
+    this.recognition = rec;
+    this.listening.set(true);
+    rec.start();
+  }
+
+  // ---------- lista ----------
+
   protected loadMore(ev: Event): void {
-    this.visibleCount.update((n) => n + CHUNK);
+    this.visibleCount.update((n) => n + this.chunk);
     (ev as CustomEvent & { target: { complete: () => void } }).target.complete();
   }
 
@@ -141,32 +223,5 @@ export class CatalogPage implements OnInit {
       componentProps: { game },
     });
     await modal.present();
-  }
-
-  protected importFile(ev: Event): void {
-    const input = ev.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    file.text().then(async (text) => {
-      try {
-        const s = this.backup.import(text);
-        await this.toast(`Restaurado: ${s.owned} ediciones marcadas.`);
-      } catch {
-        await this.toast('El archivo no es un respaldo válido.', true);
-      }
-      input.value = '';
-    });
-  }
-
-  protected exportCsv(): void {
-    this.collection.exportCsv(this.catalog.games());
-  }
-
-  private async toast(message: string, error = false): Promise<void> {
-    const t = await this.toastCtrl.create({
-      message, duration: 3000, position: 'bottom',
-      color: error ? 'danger' : 'success',
-    });
-    await t.present();
   }
 }

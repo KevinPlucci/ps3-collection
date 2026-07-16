@@ -10,34 +10,39 @@
   padding: 14px 18px;
 }
 
+// #15: resumen achicado — una franja fina en vez del tablero grande
 .summary {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+  padding: 8px 14px;
 
   .stat {
     display: flex;
-    flex-direction: column;
-    line-height: 1.2;
+    align-items: baseline;
+    gap: 5px;
+    line-height: 1.1;
 
     b {
-      font-size: 1.5rem;
+      font-size: 1rem;
       color: var(--ion-color-success);
     }
 
     span {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       color: var(--ion-color-medium);
     }
   }
 
   .regions {
     display: flex;
-    gap: 6px;
+    gap: 5px;
     flex-wrap: wrap;
     margin-left: auto;
+
+    .chip { font-size: 0.64rem; padding: 1px 6px; }
   }
 }
 

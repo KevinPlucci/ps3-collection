@@ -24,8 +24,20 @@
 .cover {
   position: relative;
   aspect-ratio: 3 / 3.45;
+
+  // punto extra: lo que no está en Míos ni en wishlist va en blanco y negro;
+  // recupera el color al pasar el mouse (o al marcarlo)
+  &.bw app-cover-img {
+    filter: grayscale(1) brightness(0.85);
+    transition: filter 0.25s;
+  }
 }
 
+.card:hover .cover.bw app-cover-img {
+  filter: none;
+}
+
+// #13: siempre visible (antes en PC solo aparecía al pasar el mouse)
 .wish {
   position: absolute;
   top: 8px;
@@ -41,21 +53,19 @@
   justify-content: center;
   font-size: 1rem;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.12s, color 0.12s;
+  opacity: 0.85;
+  transition: opacity 0.12s, color 0.12s, transform 0.12s;
+
+  &:hover {
+    opacity: 1;
+    transform: scale(1.1);
+  }
 
   &.on {
     opacity: 1;
     color: #ff6b81;
     border-color: #ff6b81;
   }
-}
-
-.card:hover .wish { opacity: 1; }
-
-// en táctil no hay hover: el corazón queda siempre visible
-@media (hover: none) {
-  .wish { opacity: 1; }
 }
 
 .tick {

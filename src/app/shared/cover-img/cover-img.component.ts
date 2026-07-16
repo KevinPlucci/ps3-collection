@@ -2,8 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { coverUrls } from '../../core/models';
 
 /**
- * Carátula de GameTDB con cadena de fallback de idiomas.
- * Prueba cada URL posible para el serial; si ninguna existe muestra un placeholder.
+ * Carátula de GameTDB con cadena de fallback de idiomas y placeholder
+ * shimmer mientras carga (#12: sin esto, en móvil quedaba un hueco oscuro
+ * y parecía colgado).
  */
 @Component({
   selector: 'app-cover-img',
@@ -11,15 +12,29 @@ import { coverUrls } from '../../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!failed()) {
-      <img [src]="urls()[index()]" (error)="next()" loading="lazy" [alt]="serial()" />
+      <img [src]="urls()[index()]" (load)="loaded.set(true)" (error)="next()"
+           loading="lazy" decoding="async" [class.ready]="loaded()" [alt]="serial()" />
+      @if (!loaded()) { <div class="shimmer"></div> }
     } @else {
       <div class="noimg">Sin carátula<br />{{ serial() }}</div>
     }
   `,
   styles: [`
-    :host { display: flex; align-items: center; justify-content: center;
+    :host { position: relative; display: flex; align-items: center; justify-content: center;
             width: 100%; height: 100%; background: #11141b; overflow: hidden; }
-    img { width: 100%; height: 100%; object-fit: contain; }
+    img { width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
+    img.ready { opacity: 1; }
+    .shimmer {
+      position: absolute; inset: 0;
+      background: linear-gradient(100deg, transparent 30%, rgba(120,150,220,.10) 50%, transparent 70%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s linear infinite;
+    }
+    @keyframes shimmer {
+      from { background-position: 130% 0; }
+      to { background-position: -70% 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
     .noimg { color: var(--ion-color-medium); font-size: .72rem; text-align: center; padding: 8px; }
   `],
 })
@@ -29,6 +44,7 @@ export class CoverImgComponent {
   readonly fallbackSerials = input<string[]>([]);
 
   protected readonly index = signal(0);
+  protected readonly loaded = signal(false);
 
   protected readonly urls = computed(() => {
     const primary = coverUrls(this.serial());
