@@ -64,6 +64,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly query = signal('');
   /** nombre del producto según la base pública de códigos, si se encontró */
   protected readonly upcHint = signal<string | null>(null);
+  /** foto real del producto según la base pública de códigos, si se encontró */
+  protected readonly upcImage = signal<string | null>(null);
 
   /** serial → {game, edition} para resolver escaneos */
   private readonly bySerial = computed(() => {
@@ -163,6 +165,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       this.unknownCode.set(code);
       this.query.set('');
       this.upcHint.set(null);
+      this.upcImage.set(null);
       void this.lookupUpc(code);
       void this.toast(`Código ${code} leído: es nuevo, vinculalo abajo`);
     }
@@ -172,16 +175,21 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   /**
    * Consulta la base pública UPCitemdb (gratuita, limitada) para autocompletar
-   * la búsqueda con el nombre del producto. Si falla (CORS/límite/desconocido),
-   * el flujo manual sigue igual.
+   * la búsqueda con el nombre del producto y, si trae foto, usarla como
+   * carátula real de la edición al vincular (distingue Greatest Hits/Platinum
+   * de la caja original aunque GameTDB comparta el mismo serial/carátula).
+   * Si falla (CORS/límite/desconocido), el flujo manual sigue igual.
    */
   private async lookupUpc(code: string): Promise<void> {
     try {
       const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`);
       if (!res.ok) return;
-      const data = (await res.json()) as { items?: { title?: string }[] };
-      const title = data.items?.[0]?.title;
-      if (!title || this.unknownCode() !== code) return;
+      const data = (await res.json()) as { items?: { title?: string; images?: string[] }[] };
+      const item = data.items?.[0];
+      const title = item?.title;
+      if (this.unknownCode() !== code) return;
+      if (item?.images?.[0]) this.upcImage.set(item.images[0]);
+      if (!title) return;
       this.upcHint.set(title);
       // primeras palabras "limpias" del nombre como búsqueda inicial
       const q = title
@@ -201,7 +209,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected linkEdition(game: Game, edition: Edition): void {
     const code = this.unknownCode();
     if (!code) return;
-    this.barcodes.link(code, edition.id);
+    this.barcodes.link(code, edition.id, this.upcImage() ?? undefined);
     this.hit.set({ code, serial: edition.id, game, edition });
     this.unknownCode.set(null);
     void this.toast(`Código ${code} vinculado a ${edition.id}.`);

@@ -169,6 +169,17 @@
   &:focus { border-color: var(--ion-color-primary); }
 }
 
+.upc-preview {
+  display: block;
+  max-width: 130px;
+  max-height: 150px;
+  object-fit: contain;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: #11141b;
+  margin-bottom: 10px;
+}
+
 .link-game {
   padding: 8px 0;
   border-bottom: 1px solid var(--app-border);

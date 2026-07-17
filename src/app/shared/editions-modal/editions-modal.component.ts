@@ -4,6 +4,7 @@ import {
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { heart, heartOutline } from 'ionicons/icons';
+import { BarcodeService } from '../../core/barcode.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
 import { PricesService } from '../../core/prices.service';
@@ -38,7 +39,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
         @for (e of game.eds; track e.id) {
           <div class="ed" [class.owned]="isOwned(e.id)">
             <div class="cover">
-              <app-cover-img [serial]="e.id" [fallbackSerials]="allSerials" />
+              <app-cover-img [serial]="e.id" [fallbackSerials]="allSerials" [overrideUrl]="barcodes.coverFor(e.id)" />
             </div>
             <div class="ed-info">
               <div class="ed-title">{{ e.ft ?? game.t }}</div>
@@ -81,6 +82,7 @@ export class EditionsModalComponent {
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
   private readonly prices = inject(PricesService);
+  protected readonly barcodes = inject(BarcodeService);
 
   /** Búsqueda en PriceCharting con el catálogo regional correcto (consulta gratuita). */
   protected priceUrl(e: Edition): string {

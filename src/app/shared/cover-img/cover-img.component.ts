@@ -42,6 +42,8 @@ export class CoverImgComponent {
   readonly serial = input.required<string>();
   /** Seriales alternativos (otras ediciones del grupo) a probar si el principal no tiene carátula. */
   readonly fallbackSerials = input<string[]>([]);
+  /** Foto real de esta edición puntual (ej. vinculada por código de barras) — se prueba primero. */
+  readonly overrideUrl = input<string | undefined>(undefined);
 
   protected readonly index = signal(0);
   protected readonly loaded = signal(false);
@@ -51,8 +53,10 @@ export class CoverImgComponent {
     const alts = this.fallbackSerials()
       .filter((s) => s !== this.serial())
       .map((s) => coverUrls(s)[0]);
-    // primero el idioma principal de cada edición, después el resto de la cadena del serial propio
-    return [...new Set([primary[0], ...alts, ...primary.slice(1)])];
+    const override = this.overrideUrl();
+    // primero la foto real vinculada (si hay), después el idioma principal de
+    // cada edición, y por último el resto de la cadena del serial propio
+    return [...new Set([...(override ? [override] : []), primary[0], ...alts, ...primary.slice(1)])];
   });
 
   protected readonly failed = computed(() => this.index() >= this.urls().length);

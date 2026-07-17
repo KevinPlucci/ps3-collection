@@ -47,7 +47,7 @@
     <!-- ================= Resultado ================= -->
     @if (hit(); as h) {
       <section class="card result" [class.owned]="isOwned(h.serial)">
-        <div class="r-cover"><app-cover-img [serial]="h.serial" /></div>
+        <div class="r-cover"><app-cover-img [serial]="h.serial" [overrideUrl]="barcodes.coverFor(h.serial)" /></div>
         <div class="r-info">
           <div class="verdict">
             {{ isOwned(h.serial) ? '✔ ¡Ya la tenés!' : '✘ No la tenés' }}
@@ -85,6 +85,9 @@
         </p>
         @if (upcHint(); as hint) {
           <p class="hint">💡 Según la base de códigos, el producto es: <b>{{ hint }}</b></p>
+        }
+        @if (upcImage(); as img) {
+          <img class="upc-preview" [src]="img" alt="Foto del producto según la base de códigos" />
         }
         <input class="search" type="text" placeholder="Buscar juego por título o serial…"
                [value]="query()" (input)="query.set($any($event.target).value)" />
