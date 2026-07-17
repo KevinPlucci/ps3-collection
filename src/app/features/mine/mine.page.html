@@ -7,17 +7,16 @@
 
     @if (owned().length) {
       <div class="summary card">
-        <div class="stat">
-          <b>{{ ownedGames() }}</b>
-          <span>juegos</span>
+        <div class="ring" title="{{ pct() }}% del catálogo">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <circle class="track" cx="20" cy="20" r="16.5" />
+            <circle class="bar" cx="20" cy="20" r="16.5" [attr.stroke-dasharray]="ringDash()" />
+          </svg>
+          <span class="pct">{{ pct() }}<i>%</i></span>
         </div>
-        <div class="stat">
-          <b>{{ collection.ownedCount() }}</b>
-          <span>ediciones</span>
-        </div>
-        <div class="stat">
-          <b>{{ (ownedGames() / catalog.games().length * 100).toFixed(1) }}%</b>
-          <span>del catálogo</span>
+        <div class="stats">
+          <span class="stat-pill">🎮 <b>{{ ownedGames() }}</b> juegos</span>
+          <span class="stat-pill">💿 <b>{{ collection.ownedCount() }}</b> ediciones</span>
         </div>
         <div class="regions">
           @for (r of byRegion(); track r.region) {

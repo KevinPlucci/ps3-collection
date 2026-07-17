@@ -10,29 +10,79 @@
   padding: 14px 18px;
 }
 
-// #15: resumen achicado — una franja fina en vez del tablero grande
+// #15 achicado + #21 rediseño: anillo de progreso + pills, franja fina igual
 .summary {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 10px;
-  padding: 8px 14px;
+  padding: 7px 14px;
 
-  .stat {
-    display: flex;
-    align-items: baseline;
-    gap: 5px;
-    line-height: 1.1;
+  .ring {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
 
-    b {
-      font-size: 1rem;
-      color: var(--ion-color-success);
+    svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
     }
 
-    span {
-      font-size: 0.68rem;
-      color: var(--ion-color-medium);
+    circle {
+      fill: none;
+      stroke-width: 3.5;
+    }
+
+    .track { stroke: var(--app-chip); }
+
+    .bar {
+      stroke: var(--ion-color-success);
+      stroke-linecap: round;
+      transition: stroke-dasharray 0.4s ease;
+    }
+
+    .pct {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: var(--ion-color-success);
+
+      i {
+        font-style: normal;
+        font-size: 0.5rem;
+        font-weight: 600;
+        opacity: 0.8;
+      }
+    }
+  }
+
+  .stats {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 0.74rem;
+    color: var(--ion-color-medium);
+
+    b {
+      color: var(--ion-text-color);
+      font-size: 0.86rem;
     }
   }
 

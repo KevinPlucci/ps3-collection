@@ -6,7 +6,7 @@ import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
-import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
+import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
 
 interface OwnedRow {
   game: Game;
@@ -51,6 +51,19 @@ export class MinePage implements OnInit {
       (n, g) => n + (this.collection.ownedInGroup(g) > 0 ? 1 : 0), 0);
   });
 
+  /** % del catálogo con al menos una edición obtenida (1 decimal). */
+  protected readonly pct = computed(() => {
+    const total = this.catalog.games().length;
+    return total ? +((this.ownedGames() / total) * 100).toFixed(1) : 0;
+  });
+
+  /** stroke-dasharray del anillo de progreso (circunferencia r=16.5 ≈ 103.7). */
+  protected readonly ringDash = computed(() => {
+    const c = 2 * Math.PI * 16.5;
+    // mínimo visible para que con 0.2% no parezca vacío
+    return `${Math.max((this.pct() / 100) * c, 2)} ${c}`;
+  });
+
   protected readonly byRegion = computed(() => {
     const counts = new Map<Region, number>();
     for (const r of this.owned()) {
@@ -75,9 +88,10 @@ export class MinePage implements OnInit {
     }
   }
 
+  /** Detalle con las 3 cards (#22): Información · Trofeos · Porcentaje. */
   protected async openModal(game: Game): Promise<void> {
     const modal = await this.modalCtrl.create({
-      component: EditionsModalComponent,
+      component: GameDetailModalComponent,
       componentProps: { game },
     });
     await modal.present();

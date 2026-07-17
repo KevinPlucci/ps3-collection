@@ -129,6 +129,31 @@ async function main() {
     else ok('barcodes: delete');
   }
 
+  // ---------- checklist_items: alta, toggle, lectura, baja ----------
+  {
+    const id = crypto.randomUUID();
+    const row = { user_id: uid, id, game_key: 'test e2e checklist', kind: 'trophy',
+                  title: 'Trofeo de prueba', category: 'bronce', done: false, position: 0 };
+    const { error: e1 } = await supa.from('checklist_items').upsert(row, { onConflict: 'user_id,id' });
+    if (e1) fail('checklist: upsert', e1.message);
+    else ok('checklist: upsert');
+
+    const { error: e2 } = await supa.from('checklist_items')
+      .update({ done: true }).eq('user_id', uid).eq('id', id);
+    if (e2) fail('checklist: toggle done', e2.message);
+    else ok('checklist: toggle done');
+
+    const { data: d3 } = await supa.from('checklist_items')
+      .select('done').eq('user_id', uid).eq('id', id).single();
+    if (d3?.done === true) ok('checklist: lectura propia');
+    else fail('checklist: lectura propia', `done=${d3?.done}`);
+
+    const { error: e4 } = await supa.from('checklist_items')
+      .delete().eq('user_id', uid).eq('id', id);
+    if (e4) fail('checklist: delete', e4.message);
+    else ok('checklist: delete');
+  }
+
   // ---------- limpieza de la colección restante ----------
   await supa.from('collection_items').delete().eq('user_id', uid);
   await supa.auth.signOut();

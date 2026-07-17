@@ -4,6 +4,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 import { BarcodeService } from './core/barcode.service';
 import { CatalogService } from './core/catalog.service';
+import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
 import { PricesService } from './core/prices.service';
 import { WishlistService } from './core/wishlist.service';
@@ -28,6 +29,7 @@ export class AppComponent {
     inject(CollectionService);
     inject(WishlistService);
     inject(BarcodeService);
+    inject(ChecklistService);
 
     // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
     void prices.load();

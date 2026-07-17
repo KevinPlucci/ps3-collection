@@ -1,0 +1,234 @@
+// ---------- selector: las 3 cards ----------
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 620px;
+  margin: 0 auto 14px;
+}
+
+.sel-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 10px 6px 8px;
+  cursor: pointer;
+  color: var(--ion-color-medium);
+  transition: border-color 0.15s, background 0.15s, transform 0.12s;
+
+  .ico { font-size: 1.3rem; }
+
+  .lbl {
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .mini {
+    font-size: 0.62rem;
+    color: var(--ion-color-success);
+    font-weight: 600;
+  }
+
+  &:hover { border-color: var(--ion-color-primary); }
+
+  &.on {
+    border-color: var(--ion-color-primary);
+    background: rgba(79, 142, 247, 0.12);
+    color: var(--ion-text-color);
+    transform: translateY(-1px);
+  }
+}
+
+// ---------- panel de contenido ----------
+.pane {
+  max-width: 620px;
+  margin: 0 auto;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  animation: pane-in 0.16s ease-out;
+}
+
+@keyframes pane-in {
+  from { transform: translateY(-3px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.muted {
+  color: var(--ion-color-medium);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+// ---------- A · información ----------
+.info-top {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 10px;
+
+  .cover {
+    flex: 0 0 110px;
+    aspect-ratio: 3 / 3.45;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--app-border);
+  }
+
+  .facts {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .fact {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.8rem;
+
+    span {
+      color: var(--ion-color-medium);
+      flex: 0 0 auto;
+    }
+
+    b { font-size: 0.84rem; }
+  }
+}
+
+.desc {
+  font-size: 0.84rem;
+  line-height: 1.65;
+  margin: 8px 0 10px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--app-chip);
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  color: var(--ion-text-color);
+  padding: 7px 13px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover { border-color: var(--ion-color-primary); }
+}
+
+// ---------- B/C · checklists ----------
+.bar-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--ion-color-medium);
+  margin-bottom: 10px;
+
+  b { color: var(--ion-color-success); }
+
+  .bar {
+    flex: 1 1 100px;
+    height: 9px;
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 5px;
+    overflow: hidden;
+
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--ion-color-success), #6ee7a8);
+      transition: width 0.3s;
+    }
+
+    &.gold i { background: linear-gradient(90deg, #d9a428, #ffd66e); }
+  }
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--app-border);
+  cursor: pointer;
+  font-size: 0.84rem;
+
+  input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--ion-color-success);
+    flex: 0 0 auto;
+  }
+
+  .cat { flex: 0 0 auto; }
+
+  .t {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &.done .t {
+    color: var(--ion-color-medium);
+    text-decoration: line-through;
+  }
+
+  .del {
+    flex: 0 0 auto;
+    background: none;
+    border: none;
+    color: var(--ion-color-medium);
+    cursor: pointer;
+    font-size: 0.8rem;
+    opacity: 0.6;
+
+    &:hover {
+      color: var(--ion-color-danger);
+      opacity: 1;
+    }
+  }
+}
+
+.add {
+  display: flex;
+  gap: 7px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+
+  select,
+  input {
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    color: var(--ion-text-color);
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    outline: none;
+
+    &:focus { border-color: var(--ion-color-primary); }
+  }
+
+  input { flex: 1 1 160px; min-width: 0; }
+}
+
+@media (max-width: 480px) {
+  .info-top .cover { flex-basis: 88px; }
+}
