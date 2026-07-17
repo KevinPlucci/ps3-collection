@@ -257,6 +257,47 @@ EXACT_ALIASES = {
     "kami sama to unmei kakumei no paradox": "the guided fate paradox",
     "kami sama to unmei kakusei no cross thesis": "the awakened fate ultimatum",
     "l ve once mermaid s tears": "love at once mermaid s tears",   # reedición PSN con "L@ve"
+    # ---- tanda 4 (feedback ronda 4: "ac/dc y adventure time repetidos, ver
+    # otros también") — de acá en más NO son solo variantes JP/RU: cualquier
+    # par que sea el mismo lanzamiento con texto de título levemente distinto
+    # entre regiones/tipeos, detectados con scripts/scan_similar.py (todo el
+    # catálogo, no solo huérfanos sin edición occidental) ----
+    "ac dc live rock band track pack": "ac dc live rock band",     # título US vs EU/resto
+    "adventure time the secret of the nameless kingdom": "adventure time secrets of the nameless kingdom",
+    "super robot taisen og saga masou kishin f coffin of the end": "super robot taisen og saga mashou kishin f coffin of the end",
+    "super robot taisen og saga masou kishin iii pride of justice": "super robot taisen og saga masoukishin iii pride of justice",
+    "no more heroes eiyuu tachi no rakuen": "no more heroes eiyuutachi no rakuen",
+    "accel world gin yoku no kakusei": "accel world ginyoku no kakusei",
+    "mamoru kun wa norowarete shimatta meikai katsugeki wide han": "mamoru kun wa norowarete shimatta meikai katsugeki wide ban",
+    "the elder scrolls iv obivion": "the elder scrolls iv oblivion",            # typo real de GameTDB
+    "blazblue centralfiction": "blazblue central fiction",
+    "sengoku hime 4 souhahyakkei hana mamoru chikai": "sengoku hime 4 souha hyakkei hanamamoru chikai",
+    "arcadias no ikusa hime": "arcadias no ikusahime",
+    "muv luv photonflowers": "muv luv photon flowers",
+    "the eye of judgement": "the eye of judgment",                  # AS usa ortografía británica
+    "get fit with me b": "get fit with mel b",                      # typo real de GameTDB
+    "shin sangoku musou 7 with musouden": "shin sangoku musou 7 with moushouden",
+    "one piece unlimited world r": "one piece unlimited world red",
+    "sword art online last song": "sword art online lost song",     # typo real de GameTDB
+    "lord of the rings war in the north": "the lord of the rings war in the north",
+    "hyperdimension neptune": "hyperdimension neptunia",            # edición coreana
+    "playstation move demo disc volume 2": "playstation move game demo disc volume 2",
+    "hasbro family game night 3": "hasbro family game night vol 3",
+    "tom clancy s rainbow six vegas 2 complete edition ghost recon advanced warfighter 2":
+        "tom clancy s rainbow six vegas 2 complete edition tom clancy s ghost recon advanced warfighter 2",
+    "hellboy science of evil": "hellboy the science of evil",
+    "jak daxter collection": "jak and daxter collection",
+    "sniper 2 ghost warrior": "sniper ghost warrior 2",             # typo real de GameTDB (orden)
+    "ratchet clank future tools of destruction": "ratchet clank tools of destruction",
+    "ratchet clank future a crack in time": "ratchet clank a crack in time",
+    "final fantasy xiv online a realm reborn": "final fantasy xiv a realm reborn",
+    "naruto shippuuden narutimate storm revolution": "naruto shippuden ultimate ninja storm revolution",
+    "naruto shippuuden narutimate storm generation": "naruto shippuden ultimate ninja storm generations",
+    "naruto shippuuden narutimate storm 2": "naruto shippuden ultimate ninja storm 2",
+    "naruto shippuuden narutimate storm 3": "naruto shippuden ultimate ninja storm 3",
+    "naruto ultimate ninja storm 2": "naruto shippuden ultimate ninja storm 2",
+    "sleeping dogs hong kong keisatsu": "sleeping dogs hong kong himitsu keisatsu",
+    "littlebigplanet 2 extras edition": "littlebigplanet 2 special edition",
 }
 
 
