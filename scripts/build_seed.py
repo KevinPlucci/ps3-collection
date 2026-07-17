@@ -229,6 +229,34 @@ EXACT_ALIASES = {
     "atelier totori alchemist of arland 2": "atelier totori the adventurer of arland",
     "atelier ayesha": "atelier ayesha the alchemist of dusk",
     "ar tonelico iii sekai shuuen no hikigane wa shoujo no uta ga hajiku": "ar tonelico qoga knell of ar ciel",
+    # ---- tanda 3 (#14, feedback ronda 2: "siguen apareciendo japoneses sueltos") ----
+    "007 nagusame no houshuu": "007 quantum of solace",
+    "007 kvant miloserdiya": "007 quantum of solace",              # título ruso, edición PAL
+    "2010 fifa world cup minami africa taikai": "2010 fifa world cup south africa",
+    # "resident evil chronicles hd selection": Chronicles HD Collection en
+    # occidente fue solo digital en PS3 — sin disco físico que fusionar
+    "colin mcrae dirt 3": "dirt 3",
+    "collin mcrae dirt 2": "dirt 2",                                # typo real de GameTDB ("Collin")
+    "racedriver grid 2": "grid 2",
+    "race driver grid 2": "grid 2",
+    "dead island zombie of the year edition": "dead island game of the year edition",
+    "dragon ball z ultimate blast": "dragon ball z ultimate tenkaichi",
+    # "dungeons dragons mystara eiyuu senki": Chronicles of Mystara en
+    # occidente fue solo digital en PS3 — sin disco físico que fusionar
+    "earth defense force 4": "earth defense force 2025",           # edición asiática en inglés
+    "injustice kamigami no gekitotsu": "injustice gods among us",
+    "kidou senshi gundam extreme vs full boost": "mobile suit gundam extreme vs full boost",
+    "silent hill hd edition": "silent hill hd collection",
+    "zone of the enders hd edition": "zone of the enders hd collection",
+    # "strider hiryuu": el reboot occidental de Strider (2014) fue solo
+    # digital en PS3 — sin disco físico que fusionar
+    "splinter cell double agent": "tom clancy s splinter cell double agent",
+    "the house of the dead overkill director s cut": "the house of the dead overkill extended cut",
+    "mussang orochi z": "musou orochi z",                          # romanización coreana
+    # variantes con guión ("Kami-sama") que no calzaban con la tanda 2 (sin guión)
+    "kami sama to unmei kakumei no paradox": "the guided fate paradox",
+    "kami sama to unmei kakusei no cross thesis": "the awakened fate ultimatum",
+    "l ve once mermaid s tears": "love at once mermaid s tears",   # reedición PSN con "L@ve"
 }
 
 

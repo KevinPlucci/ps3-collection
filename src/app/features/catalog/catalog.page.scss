@@ -111,45 +111,107 @@
   }
 }
 
-// ---------- panel desplegable de filtros (#11A) ----------
+// ---------- panel desplegable de filtros (#11A / rediseño pills) ----------
 .filters-panel {
   display: flex;
-  gap: 8px;
+  gap: 7px;
   flex-wrap: wrap;
-  align-items: flex-end;
-  padding: 6px 12px 10px;
+  align-items: center;
+  padding: 4px 12px 10px;
   border-top: 1px solid var(--app-border);
   animation: panel-in 0.18s ease-out;
 
-  // compactos: caben los 4 en una línea sin comerse la pantalla
-  ion-select {
-    flex: 0 1 auto;
-    min-width: 108px;
-    max-width: 170px;
+  // pills chicas: ícono + valor, nada de labels que ocupen una fila extra
+  .chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     background: var(--app-chip);
     border: 1px solid var(--app-border);
-    border-radius: 8px;
-    padding: 0 10px 4px;
-    font-size: 0.78rem;
-    min-height: 44px;
-    --padding-top: 2px;
-    --padding-bottom: 2px;
+    border-radius: 999px;
+    padding: 5px 12px 5px 10px;
+    min-height: 32px;
+    transition: border-color 0.15s, background 0.15s;
+
+    &:hover { border-color: var(--ion-color-primary); }
+
+    &.active {
+      border-color: var(--ion-color-primary);
+      background: rgba(79, 142, 247, 0.14);
+
+      .chip-icon { filter: none; }
+    }
+
+    .chip-icon {
+      font-size: 0.9rem;
+      line-height: 1;
+      flex: 0 0 auto;
+      filter: grayscale(0.4) opacity(0.85);
+    }
+
+    ion-select {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 92px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.76rem;
+      font-weight: 600;
+      min-height: auto;
+      --padding-top: 0;
+      --padding-bottom: 0;
+      --padding-start: 0;
+      --padding-end: 14px;
+      --placeholder-opacity: 1;
+
+      &::part(text) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      &::part(icon) {
+        opacity: 0.5;
+        margin-inline-start: 2px;
+      }
+    }
+
+    &.sort ion-select,
+    &.status ion-select { max-width: 108px; }
   }
 
   .clear {
     flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     background: transparent;
     border: 1px solid var(--app-border);
-    border-radius: 8px;
+    border-radius: 999px;
     color: var(--ion-color-medium);
-    padding: 9px 12px;
-    font-size: 0.78rem;
+    padding: 6px 12px;
+    font-size: 0.76rem;
     cursor: pointer;
+    min-height: 32px;
 
     &:hover {
       color: var(--ion-color-danger);
       border-color: var(--ion-color-danger);
     }
+  }
+}
+
+// móvil: pills un poco más angostas todavía
+@media (max-width: 520px) {
+  .filters-panel .chip {
+    padding: 5px 9px 5px 8px;
+
+    ion-select { max-width: 74px; }
+    &.sort ion-select,
+    &.status ion-select { max-width: 88px; }
   }
 }
 

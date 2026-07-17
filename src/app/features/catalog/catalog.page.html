@@ -30,33 +30,45 @@
     <!-- panel desplegable de filtros (#11A) -->
     @if (filtersOpen()) {
       <div class="filters-panel">
-        <ion-select label="Región" labelPlacement="stacked" interface="popover"
-                    [value]="region()" (ionChange)="setRegion($event)">
-          <ion-select-option value="">Todas</ion-select-option>
-          @for (r of regions; track r) {
-            <ion-select-option [value]="r">{{ REGION_LABEL[r] }} ({{ r }})</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Año" labelPlacement="stacked" interface="popover"
-                    [value]="year()" (ionChange)="setYear($event)">
-          <ion-select-option value="">Todos</ion-select-option>
-          @for (y of catalog.allYears(); track y) {
-            <ion-select-option [value]="y">{{ y }}</ion-select-option>
-          }
-        </ion-select>
-        <ion-select label="Estado" labelPlacement="stacked" interface="popover"
-                    [value]="status()" (ionChange)="setStatus($event)">
-          <ion-select-option value="">Todos</ion-select-option>
-          <ion-select-option value="owned">✔ Completos (según criterio)</ion-select-option>
-          <ion-select-option value="missing">✘ Me faltan</ion-select-option>
-        </ion-select>
-        <ion-select label="Orden" labelPlacement="stacked" interface="popover"
-                    [value]="sortBy()" (ionChange)="setSort($event)">
-          <ion-select-option value="title">Título A–Z</ion-select-option>
-          <ion-select-option value="yearAsc">Año ↑</ion-select-option>
-          <ion-select-option value="yearDesc">Año ↓</ion-select-option>
-          <ion-select-option value="eds">Más ediciones</ion-select-option>
-        </ion-select>
+        <div class="chip region" [class.active]="!!region()" title="Región">
+          <span class="chip-icon">🌍</span>
+          <ion-select interface="popover" [value]="region()" (ionChange)="setRegion($event)"
+                      aria-label="Región">
+            <ion-select-option value="">Todas</ion-select-option>
+            @for (r of regions; track r) {
+              <ion-select-option [value]="r">{{ REGION_LABEL[r] }} ({{ r }})</ion-select-option>
+            }
+          </ion-select>
+        </div>
+        <div class="chip year" [class.active]="!!year()" title="Año">
+          <span class="chip-icon">📅</span>
+          <ion-select interface="popover" [value]="year()" (ionChange)="setYear($event)"
+                      aria-label="Año">
+            <ion-select-option value="">Todos</ion-select-option>
+            @for (y of catalog.allYears(); track y) {
+              <ion-select-option [value]="y">{{ y }}</ion-select-option>
+            }
+          </ion-select>
+        </div>
+        <div class="chip status" [class.active]="!!status()" title="Estado">
+          <span class="chip-icon">🏆</span>
+          <ion-select interface="popover" [value]="status()" (ionChange)="setStatus($event)"
+                      aria-label="Estado">
+            <ion-select-option value="">Todos</ion-select-option>
+            <ion-select-option value="owned">✔ Completos (según criterio)</ion-select-option>
+            <ion-select-option value="missing">✘ Me faltan</ion-select-option>
+          </ion-select>
+        </div>
+        <div class="chip sort" [class.active]="sortBy() !== 'title'" title="Orden">
+          <span class="chip-icon">↕️</span>
+          <ion-select interface="popover" [value]="sortBy()" (ionChange)="setSort($event)"
+                      aria-label="Orden">
+            <ion-select-option value="title">Título A–Z</ion-select-option>
+            <ion-select-option value="yearAsc">Año ↑</ion-select-option>
+            <ion-select-option value="yearDesc">Año ↓</ion-select-option>
+            <ion-select-option value="eds">Más ediciones</ion-select-option>
+          </ion-select>
+        </div>
         @if (activeFilters() > 0) {
           <button class="ctl clear" (click)="clearFilters()">✕ Limpiar</button>
         }
