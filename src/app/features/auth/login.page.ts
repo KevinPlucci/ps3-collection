@@ -43,6 +43,8 @@ export class LoginPage implements OnInit {
   protected password2 = '';
   protected firstName = '';
   protected lastName = '';
+  /** token npsso de PSN, opcional en el registro (#24) */
+  protected psnToken = '';
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
@@ -135,6 +137,7 @@ export class LoginPage implements OnInit {
       : await this.auth.signUp(this.email.trim(), this.password, {
           first_name: this.firstName.trim(),
           last_name: this.lastName.trim(),
+          ...(this.psnToken.trim() ? { psn_npsso: this.psnToken.trim() } : {}),
         });
     this.busy.set(false);
 

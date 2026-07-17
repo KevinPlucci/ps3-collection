@@ -72,10 +72,30 @@ export class AuthService {
     return error ? friendly(error.message) : null;
   }
 
+  /** Token npsso de PSN guardado en el perfil (para importar trofeos, #24). */
+  readonly psnToken = computed(() => {
+    const meta = this.user()?.user_metadata as Record<string, unknown> | undefined;
+    const t = meta?.['psn_npsso'];
+    return typeof t === 'string' && t.trim() ? t.trim() : null;
+  });
+
+  /** Guarda/borra el token npsso en user_metadata y refresca la sesión local. */
+  async updatePsnToken(npsso: string): Promise<string | null> {
+    if (!this.supabase.client) return 'Sincronización no configurada.';
+    const { error } = await this.supabase.client.auth.updateUser({
+      data: { psn_npsso: npsso.trim() || null },
+    });
+    if (error) return friendly(error.message);
+    // refrescar la sesión local para que psnToken() vea el metadata nuevo
+    const { data } = await this.supabase.client.auth.getSession();
+    this.session.set(data.session);
+    return null;
+  }
+
   async signUp(
     email: string,
     password: string,
-    meta?: { first_name: string; last_name: string },
+    meta?: { first_name: string; last_name: string; psn_npsso?: string },
   ): Promise<string | null> {
     if (!this.supabase.client) return 'Sincronización no configurada.';
     const { data, error } = await this.supabase.client.auth.signUp({

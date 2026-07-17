@@ -197,6 +197,16 @@ ion-input {
   margin: -6px 0 8px 4px;
 }
 
+// ayuda del token PSN opcional (#24)
+.psn-help {
+  font-size: 0.7rem;
+  color: var(--ion-color-medium);
+  line-height: 1.5;
+  margin: 2px 0 8px 4px;
+
+  a { color: var(--ion-color-primary); }
+}
+
 // checklist de reglas de contraseña (#5)
 .rules {
   list-style: none;

@@ -61,7 +61,7 @@ export class ChecklistService {
       .sort((a, b) => a.position - b.position || a.title.localeCompare(b.title, 'es'));
   }
 
-  add(gameKey: string, kind: ChecklistKind, title: string, category?: string): void {
+  add(gameKey: string, kind: ChecklistKind, title: string, category?: string, done = false): void {
     const t = title.trim();
     if (!t) return;
     const item: ChecklistItem = {
@@ -70,7 +70,7 @@ export class ChecklistService {
       kind,
       title: t.slice(0, 300),
       category,
-      done: false,
+      done,
       position: this.forGame(gameKey, kind).length,
     };
     const next = new Map(this._items());

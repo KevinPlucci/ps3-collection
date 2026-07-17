@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
+  IonButton, IonButtons, IonContent, IonHeader, IonSpinner, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
+import { AuthService } from '../../core/auth.service';
 import { BarcodeService } from '../../core/barcode.service';
 import { ChecklistItem, ChecklistKind, ChecklistService } from '../../core/checklist.service';
 import { GameInfo, GameInfoService } from '../../core/game-info.service';
-import { Game, REGION_LABEL } from '../../core/models';
+import { Game, REGION_LABEL, normalize } from '../../core/models';
+import { SupabaseService } from '../../core/supabase.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 import { EditionsModalComponent } from '../editions-modal/editions-modal.component';
 
@@ -27,7 +30,7 @@ const CAT_ICON = new Map([...TROPHY_CATS, ...PROGRESS_CATS]);
 @Component({
   selector: 'app-game-detail-modal',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, CoverImgComponent],
+  imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSpinner, CoverImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header>
@@ -85,10 +88,28 @@ const CAT_ICON = new Map([...TROPHY_CATS, ...PROGRESS_CATS]);
           }
 
           <div class="row">
-            <a class="pill" [href]="yt('trailer oficial')" target="_blank">🎬 Tráiler</a>
-            <a class="pill" [href]="yt('gameplay')" target="_blank">▶️ Gameplay</a>
+            <button class="pill" [class.on]="videoKind() === 'trailer'" (click)="play('trailer')">
+              @if (videoLoading() === 'trailer') { <ion-spinner name="dots" /> } @else { 🎬 }
+              Tráiler
+            </button>
+            <button class="pill" [class.on]="videoKind() === 'gameplay'" (click)="play('gameplay')">
+              @if (videoLoading() === 'gameplay') { <ion-spinner name="dots" /> } @else { ▶️ }
+              Gameplay
+            </button>
             <button class="pill" (click)="openEditions()">💿 Ver ediciones</button>
           </div>
+
+          <!-- reproductor embebido en el mismo modal (2-A) -->
+          @if (videoUrl(); as url) {
+            <div class="player">
+              <iframe [src]="url" title="Video" frameborder="0"
+                      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                      allowfullscreen></iframe>
+              <button class="player-close" (click)="closeVideo()" title="Cerrar video">✕</button>
+            </div>
+          } @else if (videoError()) {
+            <p class="muted">{{ videoError() }}</p>
+          }
         </section>
       }
 
@@ -102,11 +123,18 @@ const CAT_ICON = new Map([...TROPHY_CATS, ...PROGRESS_CATS]);
             </div>
           } @else {
             <p class="muted">
-              Cargá los trofeos del juego y marcá los que ya desbloqueaste.
-              La importación automática desde PSN está pendiente (necesita
-              vincular tu cuenta — ver ticket #24).
+              Cargá los trofeos del juego y marcá los que ya desbloqueaste — o
+              importalos directo de tu cuenta PSN con el botón de abajo.
             </p>
           }
+          <div class="row">
+            <button class="pill" [disabled]="importing()" (click)="importPsn()">
+              @if (importing()) { <ion-spinner name="dots" /> Importando… }
+              @else { 🎮 Importar de PSN }
+            </button>
+          </div>
+          @if (importMsg()) { <p class="import-ok">{{ importMsg() }}</p> }
+          @if (importErr()) { <p class="muted">{{ importErr() }}</p> }
           @for (i of trophies(); track i.id) {
             <label class="check" [class.done]="i.done">
               <input type="checkbox" [checked]="i.done" (change)="checklist.toggle(i.id)" />
@@ -172,10 +200,31 @@ export class GameDetailModalComponent implements OnInit {
   protected readonly barcodes = inject(BarcodeService);
   private readonly gameInfo = inject(GameInfoService);
   private readonly modalCtrl = inject(ModalController);
+  private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(AuthService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly tab = signal<Tab>('info');
   protected readonly info = signal<GameInfo | null>(null);
   protected readonly infoLoading = signal(true);
+
+  // ---- video embebido (2-A) ----
+  protected readonly videoKind = signal<'trailer' | 'gameplay' | null>(null);
+  protected readonly videoLoading = signal<'trailer' | 'gameplay' | null>(null);
+  protected readonly videoError = signal<string | null>(null);
+  private readonly videoId = signal<string | null>(null);
+  protected readonly videoUrl = computed<SafeResourceUrl | null>(() => {
+    const id = this.videoId();
+    return id
+      ? this.sanitizer.bypassSecurityTrustResourceUrl(
+          `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`)
+      : null;
+  });
+
+  // ---- importación PSN (2-B) ----
+  protected readonly importing = signal(false);
+  protected readonly importMsg = signal<string | null>(null);
+  protected readonly importErr = signal<string | null>(null);
 
   protected readonly trophyCats = TROPHY_CATS;
   protected readonly progressCats = PROGRESS_CATS;
@@ -214,9 +263,83 @@ export class GameDetailModalComponent implements OnInit {
     this.infoLoading.set(false);
   }
 
-  protected yt(what: string): string {
-    return 'https://www.youtube.com/results?search_query=' +
-      encodeURIComponent(`${this.game.t} PS3 ${what}`);
+  /** Resuelve el video vía la Edge Function yt-search y lo embebe acá mismo (2-A). */
+  protected async play(kind: 'trailer' | 'gameplay'): Promise<void> {
+    if (this.videoKind() === kind) return; // ya está sonando ese
+    this.videoError.set(null);
+    const cacheKey = `ps3_yt_${normalize(this.game.t)}_${kind}`;
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
+      this.videoId.set(cached);
+      this.videoKind.set(kind);
+      return;
+    }
+    const client = this.supabase.client;
+    if (!client) return;
+    this.videoLoading.set(kind);
+    try {
+      const q = `${this.game.t} PS3 ${kind === 'trailer' ? 'trailer oficial' : 'gameplay'}`;
+      const { data, error } = await client.functions.invoke('yt-search', { body: { q } });
+      const id = (data as { videoId?: string } | null)?.videoId;
+      if (error || !id) {
+        this.videoError.set('No se encontró video — probá de nuevo en un rato.');
+        return;
+      }
+      localStorage.setItem(cacheKey, id);
+      this.videoId.set(id);
+      this.videoKind.set(kind);
+    } catch {
+      this.videoError.set('No se pudo buscar el video (¿sin conexión?).');
+    } finally {
+      this.videoLoading.set(null);
+    }
+  }
+
+  protected closeVideo(): void {
+    this.videoId.set(null);
+    this.videoKind.set(null);
+  }
+
+  /** Importa la lista de trofeos + estado ganado desde la cuenta PSN (2-B / #24). */
+  protected async importPsn(): Promise<void> {
+    this.importMsg.set(null);
+    this.importErr.set(null);
+    if (!this.auth.psnToken()) {
+      this.importErr.set('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+      return;
+    }
+    const client = this.supabase.client;
+    if (!client) return;
+    this.importing.set(true);
+    try {
+      const { data, error } = await client.functions.invoke('psn-trophies', {
+        body: { gameTitle: this.game.t },
+      });
+      if (error) throw new Error(error.message);
+      const res = data as {
+        error?: string; message?: string;
+        trophies?: { name: string; type: string; earned: boolean }[];
+      };
+      if (res.error || !res.trophies) {
+        this.importErr.set(res.message ?? 'PSN no respondió — probá más tarde.');
+        return;
+      }
+      const CAT: Record<string, string> = { bronze: 'bronce', silver: 'plata', gold: 'oro', platinum: 'platino' };
+      const existing = new Set(this.trophies().map((t) => normalize(t.title)));
+      let added = 0;
+      for (const t of res.trophies) {
+        if (existing.has(normalize(t.name))) continue;
+        this.checklist.add(this.game.k, 'trophy', t.name, CAT[t.type] ?? 'bronce', t.earned);
+        added++;
+      }
+      this.importMsg.set(added
+        ? `✓ ${added} trofeos importados (con tu progreso real de PSN).`
+        : 'Ya estaban todos los trofeos importados.');
+    } catch (e) {
+      this.importErr.set('Error al importar: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      this.importing.set(false);
+    }
   }
 
   protected icon(category?: string): string {

@@ -89,6 +89,17 @@
             <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
                        autocomplete="new-password" [(ngModel)]="password2" name="password2"
                        placeholder="otra vez" />
+            <!-- cuenta PSN opcional para importar trofeos (#24) -->
+            <ion-input label="Token PSN (opcional, para tus trofeos)" labelPlacement="stacked"
+                       type="password" autocomplete="off" [(ngModel)]="psnToken" name="psnToken"
+                       placeholder="npsso de tu cuenta PlayStation" />
+            <p class="psn-help">
+              🏆 Con tu cuenta PSN vinculada, los trofeos de cada juego se importan
+              solos (incluso los ya desbloqueados).
+              <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">Obtené
+              tu token acá</a> (antes iniciá sesión en playstation.com) — se puede
+              cargar después desde Ajustes.
+            </p>
             <ul class="rules">
               <li [class.ok]="passRules.len">Mínimo 8 caracteres</li>
               <li [class.ok]="passRules.letters">Mínimo 4 letras</li>

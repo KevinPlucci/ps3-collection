@@ -68,6 +68,36 @@
       }
     </section>
 
+    <!-- ================= Cuenta PSN (#24) ================= -->
+    @if (auth.user()) {
+      <section class="card">
+        <h2>Cuenta PSN</h2>
+        <p class="muted">
+          Con tu cuenta PlayStation vinculada, el botón «Importar de PSN» de la
+          card Trofeos trae la lista completa de cada juego con lo que ya
+          desbloqueaste. Iniciá sesión en
+          <a href="https://www.playstation.com" target="_blank">playstation.com</a> y después
+          <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">abrí este
+          enlace</a> para copiar tu token (npsso). Vence cada ~2 meses.
+        </p>
+        @if (auth.psnToken()) {
+          <p class="ok">✓ Cuenta PSN vinculada (token cargado)</p>
+        }
+        <form class="psn-form" (submit)="$event.preventDefault(); savePsn(npssoInput)">
+          <input #npssoInput type="password" autocomplete="off"
+                 [value]="auth.psnToken() ?? ''"
+                 placeholder="Pegá acá tu token npsso (64 caracteres)" />
+          <ion-button type="submit" size="small" [disabled]="busy()">Guardar</ion-button>
+          @if (auth.psnToken()) {
+            <ion-button type="button" size="small" fill="outline" color="medium"
+                        [disabled]="busy()" (click)="clearPsn(npssoInput)">Desvincular</ion-button>
+          }
+        </form>
+        @if (psnMsg()) { <p class="ok">{{ psnMsg() }}</p> }
+        @if (psnErr()) { <p class="error">{{ psnErr() }}</p> }
+      </section>
+    }
+
     <!-- ================= Criterio de colección ================= -->
     <section class="card">
       <h2>Criterio de colección</h2>

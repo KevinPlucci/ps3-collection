@@ -36,6 +36,8 @@ export class SettingsPage {
   protected readonly busy = signal(false);
   protected readonly authError = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
+  protected readonly psnMsg = signal<string | null>(null);
+  protected readonly psnErr = signal<string | null>(null);
 
   constructor() {
     void this.catalog.load(); // para exportar CSV desde esta vista
@@ -51,6 +53,35 @@ export class SettingsPage {
 
   protected async signInWithGoogle(): Promise<void> {
     await this.runAuth(() => this.auth.signInWithGoogle());
+  }
+
+  /** Guarda el token npsso de PSN en el perfil (#24). */
+  protected async savePsn(input: HTMLInputElement): Promise<void> {
+    const token = input.value.trim();
+    this.psnMsg.set(null);
+    this.psnErr.set(null);
+    if (!token) {
+      this.psnErr.set('Pegá el token primero (o usá «Desvincular»).');
+      return;
+    }
+    this.busy.set(true);
+    const err = await this.auth.updatePsnToken(token);
+    this.busy.set(false);
+    if (err) this.psnErr.set(err);
+    else this.psnMsg.set('Token guardado. Ya podés importar trofeos desde Míos.');
+  }
+
+  protected async clearPsn(input: HTMLInputElement): Promise<void> {
+    this.psnMsg.set(null);
+    this.psnErr.set(null);
+    this.busy.set(true);
+    const err = await this.auth.updatePsnToken('');
+    this.busy.set(false);
+    if (err) this.psnErr.set(err);
+    else {
+      input.value = '';
+      this.psnMsg.set('Cuenta PSN desvinculada.');
+    }
   }
 
   protected async signOut(): Promise<void> {
