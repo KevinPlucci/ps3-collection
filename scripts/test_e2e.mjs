@@ -27,7 +27,7 @@ async function main() {
   const supa = createClient(URL, KEY);
 
   // ---------- catálogo público ----------
-  const EXPECTED_GAMES = 2268; // tras la tanda de fusiones JP del ticket #14
+  const EXPECTED_GAMES = 2197; // tras la tanda 2 de fusiones JP
   {
     const { count, error } = await supa.from('games').select('*', { count: 'exact', head: true });
     if (error || count !== EXPECTED_GAMES) {

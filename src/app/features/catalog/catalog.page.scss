@@ -87,18 +87,19 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 12px 6px;
-  font-size: 0.68rem;
+  padding: 3px 12px 7px;
+  font-size: 0.78rem;
   color: var(--ion-color-medium);
   white-space: nowrap;
   overflow: hidden;
 
   .mini-bar {
-    flex: 1 1 60px;
-    max-width: 220px;
-    height: 4px;
+    flex: 1 1 120px;
+    max-width: 380px;
+    height: 9px;
     background: var(--app-chip);
-    border-radius: 2px;
+    border: 1px solid var(--app-border);
+    border-radius: 5px;
     overflow: hidden;
 
     i {
@@ -113,22 +114,26 @@
 // ---------- panel desplegable de filtros (#11A) ----------
 .filters-panel {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   align-items: flex-end;
-  padding: 8px 12px 12px;
+  padding: 6px 12px 10px;
   border-top: 1px solid var(--app-border);
   animation: panel-in 0.18s ease-out;
 
+  // compactos: caben los 4 en una línea sin comerse la pantalla
   ion-select {
-    flex: 1 1 150px;
-    min-width: 130px;
-    max-width: 240px;
+    flex: 0 1 auto;
+    min-width: 108px;
+    max-width: 170px;
     background: var(--app-chip);
     border: 1px solid var(--app-border);
     border-radius: 8px;
-    padding: 4px 12px 8px;
-    font-size: 0.85rem;
+    padding: 0 10px 4px;
+    font-size: 0.78rem;
+    min-height: 44px;
+    --padding-top: 2px;
+    --padding-bottom: 2px;
   }
 
   .clear {

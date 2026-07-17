@@ -10,6 +10,7 @@ Uso:  python scripts/build_seed.py
 Las descargas se cachean en scripts/cache/ (borrá esa carpeta para refrescar).
 El seed asume base vacía (es el seed inicial de Supabase, no un actualizador).
 """
+import html
 import io
 import json
 import os
@@ -69,7 +70,8 @@ def load_catalog():
         year = date.get("year") if date is not None else ""
         games[gid] = {
             "id": gid,
-            "title": title,
+            # algunos títulos de GameTDB traen entidades HTML dobles (&amp;)
+            "title": html.unescape(html.unescape(title)),
             # el atributo name a veces trae marcadores de reedición que el
             # título de locale no tiene (Collector's, Limited, Greatest Hits)
             "namestr": g.get("name", ""),
@@ -116,6 +118,8 @@ REGEX_ALIASES = [
     (re.compile(r"^gundam musou (\d)$"), r"dynasty warriors gundam \1"),
     (re.compile(r"^shin gundam musou$"), "dynasty warriors gundam reborn"),
     (re.compile(r"^one piece kaizoku musou(.*)$"), r"one piece pirate warriors\1"),
+    # naming japonés de FIFA: "FIFA NN: World Class Soccer" = "FIFA NN"
+    (re.compile(r"^fifa (\d+) world class soccer$"), r"fifa \1"),
 ]
 
 # Marcas japonesas: para elegir el título visible del grupo se prefiere el
@@ -175,6 +179,56 @@ EXACT_ALIASES = {
     "jojo no kimyou na bouken all star battle": "jojo s bizarre adventure all star battle",
     "everybody s golf 5": "everybody s golf world tour",
     "minna no golf 5": "everybody s golf world tour",
+    # ---- tanda 2 (#14, feedback) ----
+    "god of war rakujitsu no hisoukyoku koutan no kokuin hd collection": "god of war origins collection",
+    "uncharted el dorado no hihou": "uncharted drake s fortune",
+    "uncharted ougontou to kieta sendan": "uncharted 2 among thieves",
+    "uncharted 3 sabaku ni nemuru atlantis": "uncharted 3 drake s deception",
+    "persona 4 the ultimate in mayonaka arena": "persona 4 arena",
+    "persona 4 the ultimax ultra suplex hold": "persona 4 arena ultimax",
+    "power smash 4": "virtua tennis 4",
+    "red seeds profile": "deadly premonition the director s cut",
+    "shirokishi monogatari hikari to yami no kakusei": "white knight chronicles ii",
+    "akumajou dracula lords of shadow 2": "castlevania lords of shadow 2",
+    "ao no eiyuu birds of steel": "birds of steel",
+    "chikyuu boueigun 4": "earth defense force 2025",
+    "cho chawon game neptune mk2": "hyperdimension neptunia mk2",
+    "naruto narultimate storm": "naruto ultimate ninja storm",
+    "naruto shippuden narutimate storm generation": "naruto shippuden ultimate ninja storm generations",
+    "metal gear solid hd edition": "metal gear solid hd collection",
+    "genji kamui souran": "genji days of the blade",
+    "rise from lair": "lair",
+    "samurai dou 3": "way of the samurai 3",
+    "trinity zill o ll zero": "trinity souls of zill o ll",
+    "majo to hyakkihei": "the witch and the hundred knight",
+    "kamisama to unmei kakumei no paradox": "the guided fate paradox",
+    "kamisama to unmei kakusei no cross thesis": "the awakened fate ultimatum",
+    "half life 2 the orange box": "the orange box",
+    "hokuto musou": "fist of the north star ken s rage",
+    "mag massive action game": "mag",
+    "ufc undisputed 2009": "ufc 2009 undisputed",
+    "katamari damacy tribute": "katamari forever",
+    "dragon ball ultimate blast": "dragon ball z ultimate tenkaichi",
+    "the sly cooper collection": "the sly collection",
+    "sly cooper collection": "the sly collection",
+    "beowolf the game": "beowulf the game",
+    "call of duty modern warfare three": "call of duty modern warfare 3",
+    "alone in the dark": "alone in the dark inferno",
+    "blur racerz": "blur",
+    "blazblue chronophantasma": "blazblue chrono phantasma",
+    "blazblue chronophantasma extend": "blazblue chrono phantasma extend",
+    # "bladestorm nightmare": versión occidental solo digital en PS3 — sin fusionar
+    "apdojeog yuhui mugen souls z": "mugen souls z",
+    "aquanaut s holiday kakusareta kiroku": "aquanaut s holiday hidden memories",
+    "kidou senshi gundam extreme vs": "mobile suit gundam extreme vs",
+    "escha and logy no atelier tasogare no sora no renkinjutsushi": "atelier escha logy alchemists of the dusk sky",
+    "shallie no atelier tasogare no umi no renkinjutsushi": "atelier shallie alchemists of the dusk sea",
+    "shin rorona no atelier hajimari no monogatari arland no renkinjutsushi": "atelier rorona plus the alchemist of arland",
+    "atelier meruru alchemist of arland 3": "atelier meruru the apprentice of arland",
+    "atelier meruru the alchemist of arland 3": "atelier meruru the apprentice of arland",
+    "atelier totori alchemist of arland 2": "atelier totori the adventurer of arland",
+    "atelier ayesha": "atelier ayesha the alchemist of dusk",
+    "ar tonelico iii sekai shuuen no hikigane wa shoujo no uta ga hajiku": "ar tonelico qoga knell of ar ciel",
 }
 
 
