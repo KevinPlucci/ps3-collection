@@ -7,6 +7,7 @@ import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
 import { PricesService } from './core/prices.service';
+import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
 
 @Component({
@@ -30,6 +31,7 @@ export class AppComponent {
     inject(WishlistService);
     inject(BarcodeService);
     inject(ChecklistService);
+    inject(PsnService);
 
     // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
     void prices.load();

@@ -154,6 +154,26 @@ async function main() {
     else ok('checklist: delete');
   }
 
+  // ---------- psn_progress: alta, lectura, baja ----------
+  {
+    const row = { user_id: uid, game_key: 'test e2e psn', progress: 87,
+                  earned: 26, total: 30, psn_title: 'Juego de prueba' };
+    const { error: e1 } = await supa.from('psn_progress')
+      .upsert(row, { onConflict: 'user_id,game_key' });
+    if (e1) fail('psn_progress: upsert', e1.message);
+    else ok('psn_progress: upsert');
+
+    const { data: d2 } = await supa.from('psn_progress')
+      .select('progress').eq('user_id', uid).eq('game_key', 'test e2e psn').single();
+    if (d2?.progress === 87) ok('psn_progress: lectura propia');
+    else fail('psn_progress: lectura propia', `progress=${d2?.progress}`);
+
+    const { error: e3 } = await supa.from('psn_progress')
+      .delete().eq('user_id', uid).eq('game_key', 'test e2e psn');
+    if (e3) fail('psn_progress: delete', e3.message);
+    else ok('psn_progress: delete');
+  }
+
   // ---------- limpieza de la colección restante ----------
   await supa.from('collection_items').delete().eq('user_id', uid);
   await supa.auth.signOut();

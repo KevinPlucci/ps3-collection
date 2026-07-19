@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
+  IonContent, IonHeader, IonSpinner, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
+import { PsnService } from '../../core/psn.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
@@ -16,7 +17,7 @@ interface OwnedRow {
 @Component({
   selector: 'app-mine',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, CoverImgComponent],
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonSpinner, CoverImgComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mine.page.html',
   styleUrls: ['./mine.page.scss'],
@@ -24,9 +25,12 @@ interface OwnedRow {
 export class MinePage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
+  protected readonly psn = inject(PsnService);
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly REGION_SHORT = REGION_SHORT;
+  protected readonly psnMsg = signal<string | null>(null);
+  protected readonly psnErr = signal<string | null>(null);
 
   private readonly bySerial = computed(() => {
     const map = new Map<string, OwnedRow>();
@@ -85,6 +89,22 @@ export class MinePage implements OnInit {
         for (const e of g.eds) if (i++ % 7 === 0) demo.push(e.id);
       }
       this.collection.seedDemo(demo);
+    }
+  }
+
+  /** Vincula los juegos de la cuenta PSN con Míos, con su % de trofeos (#28). */
+  protected async importPsn(): Promise<void> {
+    this.psnMsg.set(null);
+    this.psnErr.set(null);
+    try {
+      const r = await this.psn.importAll(this.catalog.games());
+      this.psnMsg.set(
+        `✓ ${r.matched} de ${r.psnGames} juegos de PSN encontrados en el catálogo` +
+        (r.added ? ` · ${r.added} agregados a Míos` : ' · ya estaban todos en Míos') +
+        (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : ''),
+      );
+    } catch (e) {
+      this.psnErr.set(e instanceof Error ? e.message : String(e));
     }
   }
 

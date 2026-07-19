@@ -96,12 +96,44 @@
   }
 }
 
+// importar juegos de PSN (#28)
+.psn-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    color: var(--ion-text-color);
+    padding: 7px 14px;
+    font-size: 0.78rem;
+    cursor: pointer;
+
+    &:hover { border-color: var(--ion-color-primary); }
+    &:disabled { opacity: 0.6; cursor: default; }
+
+    ion-spinner { width: 15px; height: 15px; }
+  }
+
+  .psn-ok { color: var(--ion-color-success); font-size: 0.76rem; }
+  .psn-err { color: var(--ion-color-danger); font-size: 0.76rem; }
+}
+
 .chip {
   background: var(--app-chip);
   border-radius: 5px;
   padding: 2px 7px;
   font-size: 0.7rem;
   color: var(--ion-color-medium);
+
+  &.trophy { color: #ffd48a; }
 
   &.r-US { color: #ff9d9d; }
   &.r-EU { color: #7fb3ff; }

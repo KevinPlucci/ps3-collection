@@ -65,17 +65,27 @@ Deno.serve(async (req) => {
   if (!npsso) return json({ error: 'sin_token', message: 'No hay token PSN configurado (Ajustes → Cuenta PSN).' }, 200);
 
   let gameTitle = '';
+  let listMode = false;
   try {
-    gameTitle = String((await req.json()).gameTitle ?? '').trim();
+    const body = await req.json();
+    gameTitle = String(body.gameTitle ?? '').trim();
+    listMode = body.list === true;
   } catch { /* 400 abajo */ }
-  if (!gameTitle) return json({ error: 'gameTitle requerido' }, 400);
+  if (!listMode && !gameTitle) return json({ error: 'gameTitle requerido' }, 400);
 
   try {
     const access = await psnAccessToken(npsso);
     const psn = { Authorization: `Bearer ${access}`, 'Accept-Language': 'es-ES' };
 
     // títulos con trofeos de la cuenta (PS3 incluido), paginado
-    interface Title { npCommunicationId: string; trophyTitleName: string; trophyTitlePlatform: string }
+    interface Title {
+      npCommunicationId: string;
+      trophyTitleName: string;
+      trophyTitlePlatform: string;
+      progress?: number; // % de trofeos de la cuenta en ese juego
+      earnedTrophies?: { bronze: number; silver: number; gold: number; platinum: number };
+      definedTrophies?: { bronze: number; silver: number; gold: number; platinum: number };
+    }
     const titles: Title[] = [];
     for (let offset = 0; ; offset += 800) {
       const r = await fetch(
@@ -86,6 +96,23 @@ Deno.serve(async (req) => {
       const page = await r.json();
       titles.push(...(page.trophyTitles ?? []));
       if (!page.nextOffset) break;
+    }
+
+    // modo lista: todos los juegos de PS3 de la cuenta con su % de trofeos,
+    // para vincularlos en masa con la colección (Míos)
+    if (listMode) {
+      const sum = (t?: { bronze: number; silver: number; gold: number; platinum: number }) =>
+        t ? t.bronze + t.silver + t.gold + t.platinum : 0;
+      const games = titles
+        .filter((t) => t.trophyTitlePlatform.includes('PS3'))
+        .map((t) => ({
+          name: t.trophyTitleName,
+          platform: t.trophyTitlePlatform,
+          progress: t.progress ?? 0,
+          earned: sum(t.earnedTrophies),
+          total: sum(t.definedTrophies),
+        }));
+      return json({ games, totalTitles: titles.length });
     }
 
     const want = normalize(gameTitle);

@@ -25,6 +25,16 @@
         </div>
       </div>
 
+      <!-- vincular los juegos de la cuenta PSN (#28) -->
+      <div class="psn-line">
+        <button class="pill" [disabled]="psn.importing()" (click)="importPsn()">
+          @if (psn.importing()) { <ion-spinner name="dots" /> Importando de PSN… }
+          @else { 🎮 Importar juegos de mi PSN }
+        </button>
+        @if (psnMsg()) { <span class="psn-ok">{{ psnMsg() }}</span> }
+        @if (psnErr()) { <span class="psn-err">{{ psnErr() }}</span> }
+      </div>
+
       <div class="grid">
         @for (row of owned(); track row.edition.id) {
           <div class="item" (click)="openModal(row.game)">
@@ -33,6 +43,11 @@
             <div class="i-meta">
               <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
               @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
+              @if (psn.forGame(row.game.k); as p) {
+                <span class="chip trophy" [title]="p.earned + '/' + p.total + ' trofeos en PSN'">
+                  🏆 {{ p.progress }}%
+                </span>
+              }
               <span>{{ row.edition.id }}</span>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { ChecklistItem, ChecklistKind, ChecklistService } from '../../core/checklist.service';
 import { GameInfo, GameInfoService } from '../../core/game-info.service';
 import { Game, REGION_LABEL, normalize } from '../../core/models';
+import { PsnService } from '../../core/psn.service';
 import { SupabaseService } from '../../core/supabase.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 import { EditionsModalComponent } from '../editions-modal/editions-modal.component';
@@ -116,6 +117,9 @@ const CAT_ICON = new Map([...TROPHY_CATS, ...PROGRESS_CATS]);
       <!-- ================= B · Trofeos ================= -->
       @if (tab() === 'trophy') {
         <section class="pane">
+          @if (psn.forGame(game.k); as p) {
+            <p class="import-ok">🏆 En tu cuenta PSN: {{ p.progress }}% ({{ p.earned }}/{{ p.total }} trofeos)</p>
+          }
           @if (trophies().length) {
             <div class="bar-line">
               <div class="bar"><i [style.width.%]="pct(trophies())"></i></div>
@@ -198,6 +202,7 @@ export class GameDetailModalComponent implements OnInit {
 
   protected readonly checklist = inject(ChecklistService);
   protected readonly barcodes = inject(BarcodeService);
+  protected readonly psn = inject(PsnService);
   private readonly gameInfo = inject(GameInfoService);
   private readonly modalCtrl = inject(ModalController);
   private readonly supabase = inject(SupabaseService);

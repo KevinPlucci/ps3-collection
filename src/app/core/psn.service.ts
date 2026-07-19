@@ -1,0 +1,199 @@
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { AuthService } from './auth.service';
+import { CollectionService } from './collection.service';
+import { Game, normalize } from './models';
+import { SupabaseService } from './supabase.service';
+
+const LS_KEY = 'ps3_psn_progress_v1';
+const LS_LAST_UID = 'ps3_psn_last_uid';
+const PAGE = 1000;
+
+export interface PsnProgress {
+  /** norm_key del juego (Game.k) */
+  gameKey: string;
+  /** % de trofeos de la cuenta en ese juego (0-100) */
+  progress: number;
+  earned: number;
+  total: number;
+  /** nombre tal cual figura en PSN (puede diferir del título del catálogo) */
+  psnTitle: string;
+}
+
+export interface ImportResult {
+  matched: number;
+  added: number;
+  psnGames: number;
+  unmatched: string[];
+}
+
+/**
+ * Juegos de la cuenta PSN vinculados con la colección (#28): importa todos
+ * los títulos de PS3 con trofeos, los cruza con el catálogo por título
+ * normalizado, los marca en Míos y guarda el % de trofeos de cada uno.
+ */
+@Injectable({ providedIn: 'root' })
+export class PsnService {
+  private readonly supabase = inject(SupabaseService);
+  private readonly auth = inject(AuthService);
+  private readonly collection = inject(CollectionService);
+
+  private readonly _progress = signal<ReadonlyMap<string, PsnProgress>>(this.restore());
+  readonly progress = this._progress.asReadonly();
+  readonly count = computed(() => this._progress().size);
+
+  readonly importing = signal(false);
+  readonly syncError = signal<string | null>(null);
+
+  constructor() {
+    effect(() => {
+      if (!this.auth.ready()) return; // ver nota en CollectionService
+      const user = this.auth.user();
+      const uid = user?.id ?? null;
+      if (localStorage.getItem(LS_LAST_UID) !== uid) {
+        this.persist(new Map());
+        localStorage.setItem(LS_LAST_UID, uid ?? '');
+      }
+      if (user) void this.pull(user.id);
+    });
+  }
+
+  /** % de trofeos de un juego, si se importó de PSN. */
+  forGame(gameKey: string): PsnProgress | undefined {
+    return this._progress().get(gameKey);
+  }
+
+  /**
+   * Trae todos los juegos PS3 de la cuenta PSN, los marca en Míos y guarda
+   * su % de trofeos. Como PSN no dice la región del disco, se marca la
+   * primera edición del grupo (orden US → EU → JP → AS → KR); se puede
+   * corregir a mano desde el modal de ediciones.
+   */
+  async importAll(games: Game[]): Promise<ImportResult> {
+    const client = this.supabase.client;
+    if (!client) throw new Error('Sincronización no configurada.');
+    if (!this.auth.psnToken()) {
+      throw new Error('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+    }
+    this.importing.set(true);
+    try {
+      const { data, error } = await client.functions.invoke('psn-trophies', { body: { list: true } });
+      if (error) throw new Error(error.message);
+      const res = data as {
+        error?: string; message?: string;
+        games?: { name: string; progress: number; earned: number; total: number }[];
+      };
+      if (res.error || !res.games) throw new Error(res.message ?? 'PSN no respondió.');
+
+      // índice del catálogo por título normalizado (título del grupo + los
+      // títulos completos de cada edición, que traen los nombres regionales)
+      const byTitle = new Map<string, Game>();
+      for (const g of games) {
+        byTitle.set(normalize(g.t), g);
+        for (const e of g.eds) if (e.ft) byTitle.set(normalize(e.ft), g);
+      }
+
+      const serials: string[] = [];
+      const next = new Map(this._progress());
+      const unmatched: string[] = [];
+      let matched = 0;
+      for (const pg of res.games) {
+        const g = byTitle.get(normalize(pg.name));
+        if (!g) {
+          unmatched.push(pg.name);
+          continue;
+        }
+        matched++;
+        next.set(g.k, {
+          gameKey: g.k,
+          progress: Math.round(pg.progress),
+          earned: pg.earned,
+          total: pg.total,
+          psnTitle: pg.name,
+        });
+        if (this.collection.ownedInGroup(g) === 0) serials.push(g.eds[0].id);
+      }
+
+      this.persist(next);
+      if (serials.length) this.collection.mergeSerials(serials);
+      const user = this.auth.user();
+      if (user) void this.push(user.id, [...next.values()]);
+
+      return { matched, added: serials.length, psnGames: res.games.length, unmatched };
+    } finally {
+      this.importing.set(false);
+    }
+  }
+
+  // ---------- Sincronización ----------
+
+  private async pull(uid: string): Promise<void> {
+    const client = this.supabase.client;
+    if (!client) return;
+    try {
+      const cloud = new Map<string, PsnProgress>();
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await client
+          .from('psn_progress')
+          .select('game_key, progress, earned, total, psn_title')
+          .eq('user_id', uid)
+          .range(from, from + PAGE - 1);
+        if (error) throw error;
+        for (const row of data) {
+          cloud.set(row.game_key, {
+            gameKey: row.game_key,
+            progress: row.progress ?? 0,
+            earned: row.earned ?? 0,
+            total: row.total ?? 0,
+            psnTitle: row.psn_title ?? '',
+          });
+        }
+        if (data.length < PAGE) break;
+      }
+      // unión: en conflicto gana lo local (recién importado en este dispositivo)
+      this.persist(new Map([...cloud, ...this._progress()]));
+    } catch (e) {
+      this.syncError.set('Progreso PSN sin sincronizar: ' + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  private async push(uid: string, items: PsnProgress[]): Promise<void> {
+    const client = this.supabase.client;
+    if (!client || !items.length) return;
+    const rows = items.map((p) => ({
+      user_id: uid,
+      game_key: p.gameKey,
+      progress: p.progress,
+      earned: p.earned,
+      total: p.total,
+      psn_title: p.psnTitle,
+    }));
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await client
+        .from('psn_progress')
+        .upsert(rows.slice(i, i + 500), { onConflict: 'user_id,game_key' });
+      if (error) {
+        this.syncError.set('El progreso de PSN no llegó a la nube.');
+        return;
+      }
+    }
+  }
+
+  // ---------- Internos ----------
+
+  private persist(next: Map<string, PsnProgress>): void {
+    this._progress.set(next);
+    localStorage.setItem(LS_KEY, JSON.stringify([...next.values()]));
+  }
+
+  private restore(): Map<string, PsnProgress> {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LS_KEY) ?? '[]');
+      if (!Array.isArray(raw)) return new Map();
+      return new Map(
+        raw.filter((p): p is PsnProgress => typeof p?.gameKey === 'string').map((p) => [p.gameKey, p]),
+      );
+    } catch {
+      return new Map();
+    }
+  }
+}
