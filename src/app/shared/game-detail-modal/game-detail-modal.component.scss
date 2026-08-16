@@ -272,20 +272,8 @@
     font-size: 1rem;
   }
 
-  .del {
-    flex: 0 0 auto;
-    background: none;
-    border: none;
-    color: var(--ion-color-medium);
-    cursor: pointer;
-    font-size: 0.8rem;
-    opacity: 0.6;
-
-    &:hover {
-      color: var(--ion-color-danger);
-      opacity: 1;
-    }
-  }
+  // sin botón de borrar a propósito: los trofeos son la lista oficial de PSN,
+  // no una lista editable — se borraban de un click sin querer
 
   // bloqueado: mismo tratamiento B&N que el catálogo (hover recupera color)
   &.locked {

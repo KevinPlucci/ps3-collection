@@ -171,8 +171,6 @@ const CAT_ICON = new Map([...TROPHY_CATS, ...PROGRESS_CATS]);
                 </span>
               }
               <span class="tro-earned">{{ i.done ? '✅' : '❌' }}</span>
-              <button class="del" (click)="$event.stopPropagation(); checklist.remove(i.id)"
-                      title="Borrar">✕</button>
             </div>
           }
           <form class="add" (submit)="$event.preventDefault(); add('trophy', title, cat.value); title.value = ''">
