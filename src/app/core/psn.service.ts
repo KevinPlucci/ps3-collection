@@ -1,12 +1,31 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { CollectionService } from './collection.service';
-import { Game, normalize } from './models';
+import { Game } from './models';
 import { SupabaseService } from './supabase.service';
 
 const LS_KEY = 'ps3_psn_progress_v1';
 const LS_LAST_UID = 'ps3_psn_last_uid';
 const PAGE = 1000;
+
+/**
+ * Normaliza igual que build_seed.py (_normalize): saca puntuación y acentos,
+ * para poder comparar contra Game.k (la norm_key del catálogo). El normalize
+ * de models.ts NO saca puntuación, así que "PES 2010: Pro Evolution Soccer"
+ * no calzaba con la norm_key "pro evolution soccer 2010".
+ */
+function normKey(s: string): string {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[®™©]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ')
+    .replace(/\s+/g, ' ').toLowerCase().trim();
+}
+
+/** Abreviaturas que PSN usa y el catálogo escribe completas (ej. "GTA IV"). */
+function expandAbbr(nk: string): string {
+  return nk
+    .replace(/\bgta\b/g, 'grand theft auto')
+    .replace(/\bcod\b/g, 'call of duty');
+}
 
 export interface PsnProgress {
   /** norm_key del juego (Game.k) */
@@ -84,12 +103,14 @@ export class PsnService {
       };
       if (res.error || !res.games) throw new Error(res.message ?? 'PSN no respondió.');
 
-      // índice del catálogo por título normalizado (título del grupo + los
-      // títulos completos de cada edición, que traen los nombres regionales)
-      const byTitle = new Map<string, Game>();
+      // índice del catálogo por norm_key (lo más confiable: calza los títulos
+      // regionales de PSN como "Pro Evolution Soccer 2010"), más el título del
+      // grupo y los títulos completos de cada edición, todo normalizado igual.
+      const byKey = new Map<string, Game>();
       for (const g of games) {
-        byTitle.set(normalize(g.t), g);
-        for (const e of g.eds) if (e.ft) byTitle.set(normalize(e.ft), g);
+        byKey.set(g.k, g);
+        byKey.set(normKey(g.t), g);
+        for (const e of g.eds) if (e.ft) byKey.set(normKey(e.ft), g);
       }
 
       const serials: string[] = [];
@@ -97,7 +118,8 @@ export class PsnService {
       const unmatched: string[] = [];
       let matched = 0;
       for (const pg of res.games) {
-        const g = byTitle.get(normalize(pg.name));
+        const nk = normKey(pg.name);
+        const g = byKey.get(nk) ?? byKey.get(expandAbbr(nk));
         if (!g) {
           unmatched.push(pg.name);
           continue;

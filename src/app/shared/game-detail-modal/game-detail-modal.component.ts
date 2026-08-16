@@ -318,7 +318,7 @@ export class GameDetailModalComponent implements OnInit {
     this.importing.set(true);
     try {
       const { data, error } = await client.functions.invoke('psn-trophies', {
-        body: { gameTitle: this.game.t },
+        body: { gameTitle: this.game.t, gameKey: this.game.k },
       });
       if (error) throw new Error(error.message);
       const res = data as {

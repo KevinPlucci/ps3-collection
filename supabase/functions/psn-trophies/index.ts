@@ -65,10 +65,12 @@ Deno.serve(async (req) => {
   if (!npsso) return json({ error: 'sin_token', message: 'No hay token PSN configurado (Ajustes → Cuenta PSN).' }, 200);
 
   let gameTitle = '';
+  let gameKey = '';
   let listMode = false;
   try {
     const body = await req.json();
     gameTitle = String(body.gameTitle ?? '').trim();
+    gameKey = String(body.gameKey ?? '').trim(); // norm_key del catálogo
     listMode = body.list === true;
   } catch { /* 400 abajo */ }
   if (!listMode && !gameTitle) return json({ error: 'gameTitle requerido' }, 400);
@@ -115,10 +117,20 @@ Deno.serve(async (req) => {
       return json({ games, totalTitles: titles.length });
     }
 
-    const want = normalize(gameTitle);
+    // PSN nombra distinto que el catálogo: "Pro Evolution Soccer 2010" vs el
+    // título visible "PES 2010: Pro Evolution Soccer" (pero = a la norm_key),
+    // y abrevia "GTA IV" vs "Grand Theft Auto IV". Se prueba contra el título
+    // Y la norm_key, con expansión de abreviaturas.
+    const expand = (s: string) =>
+      s.replace(/\bgta\b/g, 'grand theft auto').replace(/\bcod\b/g, 'call of duty');
+    const wantTitle = normalize(gameTitle);
+    const wantKey = normalize(gameKey);
     const match = titles.find((t) => {
       const have = normalize(t.trophyTitleName);
-      return have === want || have.includes(want) || want.includes(have);
+      const haveX = expand(have);
+      return have === wantTitle || haveX === wantTitle ||
+        (wantKey && (have === wantKey || haveX === wantKey)) ||
+        have.includes(wantTitle) || wantTitle.includes(have);
     });
     if (!match) {
       return json({
