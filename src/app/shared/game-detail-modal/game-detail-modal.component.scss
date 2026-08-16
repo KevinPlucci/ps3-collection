@@ -173,6 +173,129 @@
   margin-top: 8px;
 }
 
+// ---------- filtro por tipo de trofeo ----------
+.tro-filter {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+
+  button {
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    color: var(--ion-color-medium);
+    padding: 5px 11px;
+    font-size: 0.72rem;
+    cursor: pointer;
+
+    &:hover { border-color: var(--ion-color-primary); }
+
+    &.on {
+      border-color: var(--ion-color-primary);
+      background: rgba(79, 142, 247, 0.12);
+      color: var(--ion-text-color);
+    }
+  }
+}
+
+// ---------- fila de trofeo importado: tipo | ícono | nombre | ✅/❌ ----------
+.tro-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--app-border);
+  cursor: pointer;
+
+  &:hover { background: rgba(120, 150, 220, 0.05); }
+
+  .tro-type {
+    flex: 0 0 62px;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    font-size: 1rem;
+    line-height: 1;
+
+    small {
+      font-size: 0.56rem;
+      color: var(--ion-color-medium);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  .tro-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--app-border);
+    background: #11141b;
+    transition: filter 0.25s;
+
+    &.qmark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--ion-color-medium);
+    }
+  }
+
+  .tro-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.84rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow-wrap: anywhere;
+
+    small {
+      font-size: 0.7rem;
+      color: var(--ion-color-medium);
+    }
+
+    &.secret {
+      color: var(--ion-color-medium);
+      font-style: italic;
+    }
+  }
+
+  .tro-earned {
+    flex: 0 0 auto;
+    font-size: 1rem;
+  }
+
+  .del {
+    flex: 0 0 auto;
+    background: none;
+    border: none;
+    color: var(--ion-color-medium);
+    cursor: pointer;
+    font-size: 0.8rem;
+    opacity: 0.6;
+
+    &:hover {
+      color: var(--ion-color-danger);
+      opacity: 1;
+    }
+  }
+
+  // bloqueado: mismo tratamiento B&N que el catálogo (hover recupera color)
+  &.locked {
+    .tro-icon { filter: grayscale(1) brightness(0.85); }
+    .tro-name { color: var(--ion-color-medium); }
+  }
+
+  &.locked:hover .tro-icon { filter: none; }
+}
+
 // ---------- B/C · checklists ----------
 .bar-line {
   display: flex;

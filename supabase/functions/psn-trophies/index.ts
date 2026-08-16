@@ -151,11 +151,14 @@ Deno.serve(async (req) => {
     );
     const trophies = (defs.trophies ?? []).map((t: {
       trophyId: number; trophyName?: string; trophyDetail?: string; trophyType: string;
+      trophyIconUrl?: string; trophyHidden?: boolean;
     }) => ({
       name: t.trophyName ?? `Trofeo ${t.trophyId}`,
       detail: t.trophyDetail ?? '',
       type: t.trophyType, // bronze | silver | gold | platinum
       earned: earnedById.get(t.trophyId) ?? false,
+      icon: t.trophyIconUrl ?? null, // ícono real del trofeo (CDN de PSN)
+      hidden: !!t.trophyHidden,      // trofeo oculto ("?" en la consola)
     }));
 
     return json({ title: match.trophyTitleName, platform: match.trophyTitlePlatform, trophies });

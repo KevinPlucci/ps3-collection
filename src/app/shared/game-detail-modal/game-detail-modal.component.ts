@@ -139,14 +139,41 @@ const CAT_ICON = new Map([...TROPHY_CATS, ...PROGRESS_CATS]);
           </div>
           @if (importMsg()) { <p class="import-ok">{{ importMsg() }}</p> }
           @if (importErr()) { <p class="muted">{{ importErr() }}</p> }
-          @for (i of trophies(); track i.id) {
-            <label class="check" [class.done]="i.done">
-              <input type="checkbox" [checked]="i.done" (change)="checklist.toggle(i.id)" />
-              <span class="cat">{{ icon(i.category) }}</span>
-              <span class="t">{{ i.title }}</span>
-              <button class="del" (click)="$event.preventDefault(); checklist.remove(i.id)"
+
+          <!-- filtro por tipo de trofeo -->
+          @if (trophies().length) {
+            <div class="tro-filter">
+              <button [class.on]="troFilter() === ''" (click)="troFilter.set('')">Todos</button>
+              @for (c of filterCats; track c[0]) {
+                <button [class.on]="troFilter() === c[0]" (click)="troFilter.set(c[0])">
+                  {{ c[1] }} {{ c[0] }} ({{ countByCat(c[0]) }})
+                </button>
+              }
+            </div>
+          }
+
+          @for (i of filteredTrophies(); track i.id) {
+            <div class="tro-row" [class.locked]="!i.done" (click)="checklist.toggle(i.id)"
+                 [title]="i.done ? 'Desbloqueado — tocá para desmarcar' : 'Bloqueado — tocá para marcar'">
+              <span class="tro-type">{{ icon(i.category) }}<small>{{ i.category }}</small></span>
+              @if (i.hidden && !i.done) {
+                <span class="tro-icon qmark">?</span>
+                <span class="tro-name secret">Trofeo oculto</span>
+              } @else {
+                @if (i.iconUrl) {
+                  <img class="tro-icon" [src]="i.iconUrl" loading="lazy" alt="" />
+                } @else {
+                  <span class="tro-icon qmark">{{ icon(i.category) }}</span>
+                }
+                <span class="tro-name">
+                  {{ i.title }}
+                  @if (i.detail) { <small>{{ i.detail }}</small> }
+                </span>
+              }
+              <span class="tro-earned">{{ i.done ? '✅' : '❌' }}</span>
+              <button class="del" (click)="$event.stopPropagation(); checklist.remove(i.id)"
                       title="Borrar">✕</button>
-            </label>
+            </div>
           }
           <form class="add" (submit)="$event.preventDefault(); add('trophy', title, cat.value); title.value = ''">
             <select #cat>
@@ -233,11 +260,25 @@ export class GameDetailModalComponent implements OnInit {
 
   protected readonly trophyCats = TROPHY_CATS;
   protected readonly progressCats = PROGRESS_CATS;
+  /** orden del filtro: platino primero (pedido del usuario) */
+  protected readonly filterCats: [string, string][] = [...TROPHY_CATS].reverse();
+
+  /** filtro por tipo de trofeo ('' = todos) */
+  protected readonly troFilter = signal<string>('');
 
   protected readonly trophies = computed(() => {
     this.checklist.items();
     return this.checklist.forGame(this.game.k, 'trophy');
   });
+
+  protected readonly filteredTrophies = computed(() => {
+    const f = this.troFilter();
+    return f ? this.trophies().filter((t) => t.category === f) : this.trophies();
+  });
+
+  protected countByCat(cat: string): number {
+    return this.trophies().filter((t) => t.category === cat).length;
+  }
 
   protected readonly progress = computed(() => {
     this.checklist.items();
@@ -323,7 +364,8 @@ export class GameDetailModalComponent implements OnInit {
       if (error) throw new Error(error.message);
       const res = data as {
         error?: string; message?: string;
-        trophies?: { name: string; type: string; earned: boolean }[];
+        trophies?: { name: string; detail?: string; type: string; earned: boolean;
+                     icon?: string | null; hidden?: boolean }[];
       };
       if (res.error || !res.trophies) {
         this.importErr.set(res.message ?? 'PSN no respondió — probá más tarde.');
@@ -334,7 +376,11 @@ export class GameDetailModalComponent implements OnInit {
       let added = 0;
       for (const t of res.trophies) {
         if (existing.has(normalize(t.name))) continue;
-        this.checklist.add(this.game.k, 'trophy', t.name, CAT[t.type] ?? 'bronce', t.earned);
+        this.checklist.add(this.game.k, 'trophy', t.name, CAT[t.type] ?? 'bronce', t.earned, {
+          detail: t.detail,
+          iconUrl: t.icon ?? undefined,
+          hidden: t.hidden,
+        });
         added++;
       }
       this.importMsg.set(added

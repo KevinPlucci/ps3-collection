@@ -19,6 +19,12 @@ export interface ChecklistItem {
   category?: string;
   done: boolean;
   position: number;
+  /** descripción del trofeo (importado de PSN) */
+  detail?: string;
+  /** ícono real del trofeo (CDN de PSN) */
+  iconUrl?: string;
+  /** trofeo oculto ("?" en la consola): sin desbloquear no se muestra el nombre */
+  hidden?: boolean;
 }
 
 /**
@@ -61,7 +67,10 @@ export class ChecklistService {
       .sort((a, b) => a.position - b.position || a.title.localeCompare(b.title, 'es'));
   }
 
-  add(gameKey: string, kind: ChecklistKind, title: string, category?: string, done = false): void {
+  add(
+    gameKey: string, kind: ChecklistKind, title: string, category?: string, done = false,
+    meta?: { detail?: string; iconUrl?: string; hidden?: boolean },
+  ): void {
     const t = title.trim();
     if (!t) return;
     const item: ChecklistItem = {
@@ -72,6 +81,9 @@ export class ChecklistService {
       category,
       done,
       position: this.forGame(gameKey, kind).length,
+      detail: meta?.detail || undefined,
+      iconUrl: meta?.iconUrl || undefined,
+      hidden: meta?.hidden || undefined,
     };
     const next = new Map(this._items());
     next.set(item.id, item);
@@ -107,7 +119,7 @@ export class ChecklistService {
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await client
           .from('checklist_items')
-          .select('id, game_key, kind, title, category, done, position')
+          .select('id, game_key, kind, title, category, done, position, detail, icon_url, hidden')
           .eq('user_id', uid)
           .range(from, from + PAGE - 1);
         if (error) throw error;
@@ -120,6 +132,9 @@ export class ChecklistService {
             category: row.category ?? undefined,
             done: !!row.done,
             position: row.position ?? 0,
+            detail: row.detail ?? undefined,
+            iconUrl: row.icon_url ?? undefined,
+            hidden: row.hidden || undefined,
           });
         }
         if (data.length < PAGE) break;
@@ -138,6 +153,9 @@ export class ChecklistService {
         category: i.category ?? null,
         done: i.done,
         position: i.position,
+        detail: i.detail ?? null,
+        icon_url: i.iconUrl ?? null,
+        hidden: i.hidden ?? false,
       }));
       for (let i = 0; i < rows.length; i += 500) {
         const { error } = await client
@@ -166,6 +184,9 @@ export class ChecklistService {
           category: item.category ?? null,
           done: item.done,
           position: item.position,
+          detail: item.detail ?? null,
+          icon_url: item.iconUrl ?? null,
+          hidden: item.hidden ?? false,
         },
         { onConflict: 'user_id,id' },
       );
