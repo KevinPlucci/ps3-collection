@@ -27,6 +27,9 @@ export interface ChecklistItem {
   hidden?: boolean;
 }
 
+/** Datos opcionales al crear un item (ver ChecklistService.add). */
+export type AddOptions = Partial<Pick<ChecklistItem, 'category' | 'done' | 'detail' | 'iconUrl' | 'hidden'>>;
+
 /**
  * Checklists por juego (trofeos y progreso al 100%) de las cards de Míos.
  * Fuente de verdad local con sync a checklist_items, mismo patrón que
@@ -67,10 +70,12 @@ export class ChecklistService {
       .sort((a, b) => a.position - b.position || a.title.localeCompare(b.title, 'es'));
   }
 
-  add(
-    gameKey: string, kind: ChecklistKind, title: string, category?: string, done = false,
-    meta?: { detail?: string; iconUrl?: string; hidden?: boolean },
-  ): void {
+  /**
+   * Agrega un item. Los datos opcionales van en un objeto en vez de una fila
+   * de parámetros sueltos: sumar un campo nuevo no obliga a tocar las llamadas
+   * existentes ni a acordarse del orden de los booleanos.
+   */
+  add(gameKey: string, kind: ChecklistKind, title: string, opts: AddOptions = {}): void {
     const t = title.trim();
     if (!t) return;
     const item: ChecklistItem = {
@@ -78,12 +83,12 @@ export class ChecklistService {
       gameKey,
       kind,
       title: t.slice(0, 300),
-      category,
-      done,
+      category: opts.category,
+      done: opts.done ?? false,
       position: this.forGame(gameKey, kind).length,
-      detail: meta?.detail || undefined,
-      iconUrl: meta?.iconUrl || undefined,
-      hidden: meta?.hidden || undefined,
+      detail: opts.detail || undefined,
+      iconUrl: opts.iconUrl || undefined,
+      hidden: opts.hidden || undefined,
     };
     const next = new Map(this._items());
     next.set(item.id, item);

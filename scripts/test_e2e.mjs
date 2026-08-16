@@ -174,6 +174,35 @@ async function main() {
     else ok('psn_progress: delete');
   }
 
+  // ---------- game_playtime: alta, update, lectura, baja ----------
+  {
+    const row = { user_id: uid, game_key: 'test e2e playtime', minutes: 150 };
+    const { error: e1 } = await supa.from('game_playtime').upsert(row, { onConflict: 'user_id,game_key' });
+    if (e1) fail('playtime: upsert', e1.message);
+    else ok('playtime: upsert');
+
+    const { error: e2 } = await supa.from('game_playtime')
+      .update({ minutes: 90 }).eq('user_id', uid).eq('game_key', 'test e2e playtime');
+    if (e2) fail('playtime: update', e2.message);
+    else ok('playtime: update');
+
+    const { data: d3 } = await supa.from('game_playtime')
+      .select('minutes').eq('user_id', uid).eq('game_key', 'test e2e playtime').single();
+    if (d3?.minutes === 90) ok('playtime: lectura propia');
+    else fail('playtime: lectura propia', `minutes=${d3?.minutes}`);
+
+    // el CHECK de la tabla debe rechazar negativos
+    const { error: eNeg } = await supa.from('game_playtime')
+      .upsert({ user_id: uid, game_key: 'test e2e neg', minutes: -5 }, { onConflict: 'user_id,game_key' });
+    if (eNeg) ok('playtime: CHECK rechaza minutos negativos');
+    else fail('playtime: CHECK negativos', '¡aceptó -5!');
+
+    const { error: e4 } = await supa.from('game_playtime')
+      .delete().eq('user_id', uid).eq('game_key', 'test e2e playtime');
+    if (e4) fail('playtime: delete', e4.message);
+    else ok('playtime: delete');
+  }
+
   // ---------- limpieza de la colección restante ----------
   await supa.from('collection_items').delete().eq('user_id', uid);
   await supa.auth.signOut();

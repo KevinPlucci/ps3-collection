@@ -87,6 +87,9 @@ Deno.serve(async (req) => {
       progress?: number; // % de trofeos de la cuenta en ese juego
       earnedTrophies?: { bronze: number; silver: number; gold: number; platinum: number };
       definedTrophies?: { bronze: number; silver: number; gold: number; platinum: number };
+      // fecha del último trofeo ganado: lo más cercano a "última vez jugado"
+      // que expone PSN para PS3 (no hay tiempo de juego en esta generación)
+      lastUpdatedDateTime?: string;
     }
     const titles: Title[] = [];
     for (let offset = 0; ; offset += 800) {
@@ -113,6 +116,7 @@ Deno.serve(async (req) => {
           progress: t.progress ?? 0,
           earned: sum(t.earnedTrophies),
           total: sum(t.definedTrophies),
+          lastPlayed: t.lastUpdatedDateTime ?? null,
         }));
       return json({ games, totalTitles: titles.length });
     }

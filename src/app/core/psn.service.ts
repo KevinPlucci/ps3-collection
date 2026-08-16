@@ -1,5 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { PSN_TYPE_TO_CATEGORY } from './checklist-categories';
+import { ChecklistService } from './checklist.service';
 import { CollectionService } from './collection.service';
 import { Game } from './models';
 import { SupabaseService } from './supabase.service';
@@ -36,6 +38,8 @@ export interface PsnProgress {
   total: number;
   /** nombre tal cual figura en PSN (puede diferir del título del catálogo) */
   psnTitle: string;
+  /** fecha del último trofeo ganado: lo más cercano a "última vez jugado" */
+  lastPlayed?: string;
 }
 
 export interface ImportResult {
@@ -44,6 +48,15 @@ export interface ImportResult {
   psnGames: number;
   unmatched: string[];
 }
+
+/** Resultado de importar los trofeos de UN juego. */
+export interface TrophyImportResult {
+  added: number;
+  total: number;
+}
+
+/** Error de PSN pensado para mostrarle al usuario tal cual. */
+export class PsnError extends Error {}
 
 /**
  * Juegos de la cuenta PSN vinculados con la colección (#28): importa todos
@@ -55,6 +68,7 @@ export class PsnService {
   private readonly supabase = inject(SupabaseService);
   private readonly auth = inject(AuthService);
   private readonly collection = inject(CollectionService);
+  private readonly checklist = inject(ChecklistService);
 
   private readonly _progress = signal<ReadonlyMap<string, PsnProgress>>(this.restore());
   readonly progress = this._progress.asReadonly();
@@ -82,6 +96,50 @@ export class PsnService {
   }
 
   /**
+   * Importa la lista completa de trofeos de UN juego al checklist del usuario,
+   * con su estado real de PSN. Dedupea por título: re-importar solo agrega los
+   * que falten (así se recupera cualquier trofeo borrado por error).
+   * Lanza PsnError con un mensaje ya listo para mostrar.
+   */
+  async importTrophies(game: Game): Promise<TrophyImportResult> {
+    const client = this.supabase.client;
+    if (!client) throw new PsnError('Sincronización no configurada.');
+    if (!this.auth.psnToken()) {
+      throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+    }
+
+    const { data, error } = await client.functions.invoke('psn-trophies', {
+      body: { gameTitle: game.t, gameKey: game.k },
+    });
+    if (error) throw new PsnError(error.message);
+
+    const res = data as {
+      error?: string; message?: string;
+      trophies?: { name: string; detail?: string; type: string; earned: boolean; icon?: string; hidden?: boolean }[];
+    };
+    if (res.error || !res.trophies) {
+      throw new PsnError(res.message ?? 'PSN no respondió — probá más tarde.');
+    }
+
+    const existing = new Set(
+      this.checklist.forGame(game.k, 'trophy').map((t) => normKey(t.title)),
+    );
+    let added = 0;
+    for (const t of res.trophies) {
+      if (existing.has(normKey(t.name))) continue;
+      this.checklist.add(game.k, 'trophy', t.name, {
+        category: PSN_TYPE_TO_CATEGORY[t.type] ?? 'bronce',
+        done: t.earned,
+        detail: t.detail,
+        iconUrl: t.icon,
+        hidden: t.hidden,
+      });
+      added++;
+    }
+    return { added, total: res.trophies.length };
+  }
+
+  /**
    * Trae todos los juegos PS3 de la cuenta PSN, los marca en Míos y guarda
    * su % de trofeos. Como PSN no dice la región del disco, se marca la
    * primera edición del grupo (orden US → EU → JP → AS → KR); se puede
@@ -99,7 +157,7 @@ export class PsnService {
       if (error) throw new Error(error.message);
       const res = data as {
         error?: string; message?: string;
-        games?: { name: string; progress: number; earned: number; total: number }[];
+        games?: { name: string; progress: number; earned: number; total: number; lastPlayed?: string | null }[];
       };
       if (res.error || !res.games) throw new Error(res.message ?? 'PSN no respondió.');
 
@@ -131,6 +189,7 @@ export class PsnService {
           earned: pg.earned,
           total: pg.total,
           psnTitle: pg.name,
+          lastPlayed: pg.lastPlayed ?? undefined,
         });
         if (this.collection.ownedInGroup(g) === 0) serials.push(g.eds[0].id);
       }
@@ -156,7 +215,7 @@ export class PsnService {
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await client
           .from('psn_progress')
-          .select('game_key, progress, earned, total, psn_title')
+          .select('game_key, progress, earned, total, psn_title, last_trophy_at')
           .eq('user_id', uid)
           .range(from, from + PAGE - 1);
         if (error) throw error;
@@ -167,6 +226,7 @@ export class PsnService {
             earned: row.earned ?? 0,
             total: row.total ?? 0,
             psnTitle: row.psn_title ?? '',
+            lastPlayed: row.last_trophy_at ?? undefined,
           });
         }
         if (data.length < PAGE) break;
@@ -188,6 +248,7 @@ export class PsnService {
       earned: p.earned,
       total: p.total,
       psn_title: p.psnTitle,
+      last_trophy_at: p.lastPlayed ?? null,
     }));
     for (let i = 0; i < rows.length; i += 500) {
       const { error } = await client

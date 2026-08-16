@@ -12,7 +12,7 @@ import { coverUrls } from '../../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!failed()) {
-      <img [src]="urls()[index()]" (load)="loaded.set(true)" (error)="next()"
+      <img [src]="urls()[index()]" (load)="onLoad()" (error)="next()"
            loading="lazy" decoding="async" [class.ready]="loaded()" [alt]="serial()" />
       @if (!loaded()) { <div class="shimmer"></div> }
     } @else {
@@ -56,12 +56,60 @@ export class CoverImgComponent {
     const override = this.overrideUrl();
     // primero la foto real vinculada (si hay), después el idioma principal de
     // cada edición, y por último el resto de la cadena del serial propio
-    return [...new Set([...(override ? [override] : []), primary[0], ...alts, ...primary.slice(1)])];
+    const chain = [...new Set([...(override ? [override] : []), primary[0], ...alts, ...primary.slice(1)])];
+
+    // Ya sabemos de antes cuál funciona (o que ninguna): arrancar directo por
+    // ahí en vez de repetir toda la cadena de 404 en cada render.
+    const known = CoverMemory.get(this.serial());
+    if (known === null) return [];
+    if (known && chain.includes(known)) return [known, ...chain.filter((u) => u !== known)];
+    return chain;
   });
 
   protected readonly failed = computed(() => this.index() >= this.urls().length);
 
+  protected onLoad(): void {
+    this.loaded.set(true);
+    CoverMemory.set(this.serial(), this.urls()[this.index()]);
+  }
+
   protected next(): void {
-    this.index.update((i) => i + 1);
+    const i = this.index() + 1;
+    this.index.set(i);
+    if (i >= this.urls().length) CoverMemory.set(this.serial(), null); // no tiene carátula
+  }
+}
+
+/**
+ * Recuerda por serial qué URL de carátula funcionó, o null si ninguna.
+ * GameTDB no tiene arte para bastantes ediciones asiáticas/japonesas y sin
+ * esto cada una dispara hasta 5 requests 404 cada vez que se dibuja la grilla.
+ */
+class CoverMemory {
+  private static readonly KEY = 'ps3_covers_v1';
+  private static cache: Record<string, string | null> | null = null;
+
+  static get(serial: string): string | null | undefined {
+    return (this.cache ??= this.load())[serial];
+  }
+
+  static set(serial: string, url: string | null): void {
+    const c = (this.cache ??= this.load());
+    if (c[serial] === url) return;
+    c[serial] = url;
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify(c));
+    } catch {
+      // cuota llena: el caché es prescindible
+    }
+  }
+
+  private static load(): Record<string, string | null> {
+    try {
+      const raw = JSON.parse(localStorage.getItem(this.KEY) ?? '{}');
+      return typeof raw === 'object' && raw !== null ? raw : {};
+    } catch {
+      return {};
+    }
   }
 }

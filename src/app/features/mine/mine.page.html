@@ -48,6 +48,9 @@
                   🏆 {{ p.progress }}%
                 </span>
               }
+              @if (playedLabel(row.game.k); as t) {
+                <span class="chip time" title="Horas jugadas">⏱ {{ t }}</span>
+              }
               <span>{{ row.edition.id }}</span>
             </div>
           </div>

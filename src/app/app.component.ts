@@ -6,6 +6,7 @@ import { BarcodeService } from './core/barcode.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
+import { PlaytimeService } from './core/playtime.service';
 import { PricesService } from './core/prices.service';
 import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
@@ -32,6 +33,7 @@ export class AppComponent {
     inject(BarcodeService);
     inject(ChecklistService);
     inject(PsnService);
+    inject(PlaytimeService);
 
     // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
     void prices.load();

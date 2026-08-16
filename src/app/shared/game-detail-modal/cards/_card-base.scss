@@ -1,0 +1,90 @@
+// Estilos comunes a las 3 tarjetas del detalle. Se importan con @use en
+// cada componente: los estilos de Angular son scoped, así que sin esto
+// habría que duplicarlos en cada uno.
+
+// ---------- panel de contenido ----------
+.pane {
+  max-width: 620px;
+  margin: 0 auto;
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  animation: pane-in 0.16s ease-out;
+}
+
+@keyframes pane-in {
+  from { transform: translateY(-3px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.muted {
+  color: var(--ion-color-medium);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--app-chip);
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  color: var(--ion-text-color);
+  padding: 7px 13px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: none;
+
+  &:hover { border-color: var(--ion-color-primary); }
+}
+
+// reproductor embebido (2-A)
+
+.pill.on { border-color: var(--ion-color-primary); color: #9dc2ff; }
+.pill:disabled { opacity: 0.6; cursor: default; }
+.pill ion-spinner { width: 16px; height: 16px; }
+
+.import-ok {
+  color: var(--ion-color-success);
+  font-size: 0.82rem;
+  margin-top: 8px;
+}
+
+// ---------- B/C · checklists ----------
+.bar-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--ion-color-medium);
+  margin-bottom: 10px;
+
+  b { color: var(--ion-color-success); }
+
+  .bar {
+    flex: 1 1 100px;
+    height: 9px;
+    background: var(--app-chip);
+    border: 1px solid var(--app-border);
+    border-radius: 5px;
+    overflow: hidden;
+
+    i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--ion-color-success), #6ee7a8);
+      transition: width 0.3s;
+    }
+
+    &.gold i { background: linear-gradient(90deg, #d9a428, #ffd66e); }
+  }
+}

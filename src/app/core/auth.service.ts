@@ -21,6 +21,12 @@ function friendly(message: string): string {
   if (m.includes('password should be')) return 'La contraseña no cumple los requisitos.';
   if (m.includes('email not confirmed')) return 'Confirmá tu email antes de iniciar sesión (revisá tu correo).';
   if (m.includes('rate limit')) return 'Demasiados intentos, esperá un momento.';
+  // el backend no respondió: pasa si el proyecto de Supabase está pausado
+  // (plan gratuito, se suspende solo tras ~7 días sin uso) o si no hay red.
+  // Sin esto la pantalla mostraba el crudo "Failed to fetch".
+  if (m.includes('failed to fetch') || m.includes('networkerror') || m.includes('load failed')) {
+    return 'No pudimos conectar con el servidor. Revisá tu conexión y probá de nuevo en unos minutos.';
+  }
   if (m.includes('provider is not enabled') || m.includes('unsupported provider')) {
     return 'Ese proveedor todavía no está habilitado en Supabase.';
   }
