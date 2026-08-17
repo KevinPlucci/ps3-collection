@@ -4,13 +4,12 @@ import { IonSpinner } from '@ionic/angular/standalone';
 import { BarcodeService } from '../../../core/barcode.service';
 import { GameInfo, GameInfoService } from '../../../core/game-info.service';
 import { Game, REGION_LABEL } from '../../../core/models';
-import { PlaytimeService } from '../../../core/playtime.service';
 import { PsnError, PsnService } from '../../../core/psn.service';
 import { CatalogService } from '../../../core/catalog.service';
 import { VideoKind, VideoService } from '../../../core/video.service';
 import { CoverImgComponent } from '../../cover-img/cover-img.component';
 
-/** Tarjeta A: ficha del juego, horas jugadas y videos embebidos. */
+/** Tarjeta A: ficha del juego, datos de PSN y videos embebidos. */
 @Component({
   selector: 'app-info-card',
   standalone: true,
@@ -42,18 +41,6 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
                 @else { Actualizar }
               </button>
               @if (refreshMsg()) { <em class="saved">{{ refreshMsg() }}</em> }
-            </span>
-          </div>
-          <div class="fact time">
-            <span>⏱ Jugado</span>
-            <span class="time-edit">
-              <input type="number" min="0" max="9999" [value]="hours()" aria-label="Horas jugadas"
-                     (change)="saveTime($any($event.target).value, mins())" />
-              <small>h</small>
-              <input type="number" min="0" max="59" [value]="mins()" aria-label="Minutos jugados"
-                     (change)="saveTime(hours(), $any($event.target).value)" />
-              <small>min</small>
-              @if (saved()) { <em class="saved">guardado ✓</em> }
             </span>
           </div>
         </div>
@@ -102,7 +89,6 @@ export class InfoCardComponent implements OnInit {
   protected readonly barcodes = inject(BarcodeService);
   private readonly gameInfo = inject(GameInfoService);
   private readonly video = inject(VideoService);
-  private readonly playtime = inject(PlaytimeService);
   private readonly psn = inject(PsnService);
   private readonly catalog = inject(CatalogService);
 
@@ -127,9 +113,6 @@ export class InfoCardComponent implements OnInit {
     return this.psn.forGame(this.game().k) ?? null;
   });
 
-  protected readonly saved = signal(false);
-  private savedTimer: ReturnType<typeof setTimeout> | null = null;
-
   protected readonly allSerials = computed(() => this.game().eds.map((e) => e.id));
 
   protected readonly launch = computed(() => {
@@ -149,23 +132,9 @@ export class InfoCardComponent implements OnInit {
     return isNaN(d.getTime()) ? null : d.toLocaleDateString('es-AR');
   });
 
-  private readonly totalMinutes = computed(() => {
-    this.playtime.minutes();
-    return this.playtime.forGame(this.game().k);
-  });
-  protected readonly hours = computed(() => Math.floor(this.totalMinutes() / 60));
-  protected readonly mins = computed(() => this.totalMinutes() % 60);
-
   async ngOnInit(): Promise<void> {
     this.info.set(await this.gameInfo.lookup(this.game().t));
     this.infoLoading.set(false);
-  }
-
-  protected saveTime(h: number | string, m: number | string): void {
-    this.playtime.set(this.game().k, Number(h) || 0, Number(m) || 0);
-    this.saved.set(true);
-    if (this.savedTimer) clearTimeout(this.savedTimer);
-    this.savedTimer = setTimeout(() => this.saved.set(false), 1800);
   }
 
   /** Vuelve a pedirle a PSN el estado real de la cuenta (progreso y fechas). */

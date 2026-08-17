@@ -4,7 +4,6 @@ import {
 } from '@ionic/angular/standalone';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { PlaytimeService } from '../../core/playtime.service';
 import { PsnService } from '../../core/psn.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
@@ -27,7 +26,6 @@ export class MinePage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
   protected readonly psn = inject(PsnService);
-  private readonly playtime = inject(PlaytimeService);
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly REGION_SHORT = REGION_SHORT;
@@ -92,13 +90,6 @@ export class MinePage implements OnInit {
       }
       this.collection.seedDemo(demo);
     }
-  }
-
-  /** "2 h 30 min" si se cargaron horas para ese juego, o null. */
-  protected playedLabel(gameKey: string): string | null {
-    this.playtime.minutes(); // dependencia reactiva
-    const m = this.playtime.forGame(gameKey);
-    return m ? PlaytimeService.format(m) : null;
   }
 
   /** Vincula los juegos de la cuenta PSN con Míos, con su % de trofeos (#28). */
