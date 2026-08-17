@@ -45,6 +45,13 @@ export class AppComponent {
       swu.versionUpdates.subscribe((ev) => {
         if (ev.type === 'VERSION_READY') document.location.reload();
       });
+      // Buscar versión nueva apenas arranca y al volver a la pestaña: si el
+      // usuario deja la app abierta días, sus chunks quedan viejos y las
+      // pantallas que todavía no abrió fallan al cargar.
+      void swu.checkForUpdate();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void swu.checkForUpdate();
+      });
     }
 
     // ganchos de testing headless:

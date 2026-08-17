@@ -1,5 +1,5 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
+import { RouteReuseStrategy, provideRouter } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
 
 import { routes } from './app/app.routes';
@@ -18,7 +18,12 @@ bootstrapApplication(AppComponent, {
     // recarga sola si un chunk lazy quedó viejo tras un deploy (ver el handler)
     { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
     provideIonicAngular(),
-    provideRouter(routes, withPreloading(PreloadAllModules)), provideServiceWorker('ngsw-worker.js', {
+    // Sin PreloadAllModules a propósito: precargaba las 10 pantallas al arrancar,
+    // así que cuando un deploy dejaba viejos los chunks del index cacheado
+    // fallaban TODAS juntas (15+ errores de MIME en consola de una). Cargando
+    // bajo demanda, como mucho falla la pantalla que se abre y el
+    // ChunkReloadErrorHandler la recupera.
+    provideRouter(routes), provideServiceWorker('ngsw-worker.js', {
             enabled: !isDevMode(),
             registrationStrategy: 'registerWhenStable:30000'
           }),
