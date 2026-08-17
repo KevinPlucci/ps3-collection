@@ -1,0 +1,12 @@
+# Los <link rel="modulepreload"> y <script src> del index.html usan rutas
+# RELATIVAS (href="chunk-XXX.js"). Al entrar directo a una ruta profunda como
+# /tabs/mios el navegador los busca en /tabs/chunk-XXX.js, que no existe, y
+# Cloudflare responde el index.html (fallback de SPA) → el navegador recibe
+# HTML donde espera un módulo JS y tira "Failed to load module script".
+# Estas reglas los mandan al archivo real en la raíz.
+/tabs/chunk-*      /chunk-:splat      200
+/tabs/main-*       /main-:splat       200
+/tabs/polyfills-*  /polyfills-:splat  200
+/tabs/styles-*     /styles-:splat     200
+/tabs/*.js         /:splat.js         200
+/tabs/*.css        /:splat.css        200
