@@ -5,7 +5,8 @@ import { BarcodeService } from '../../../core/barcode.service';
 import { GameInfo, GameInfoService } from '../../../core/game-info.service';
 import { Game, REGION_LABEL } from '../../../core/models';
 import { PlaytimeService } from '../../../core/playtime.service';
-import { PsnService } from '../../../core/psn.service';
+import { PsnError, PsnService } from '../../../core/psn.service';
+import { CatalogService } from '../../../core/catalog.service';
 import { VideoKind, VideoService } from '../../../core/video.service';
 import { CoverImgComponent } from '../../cover-img/cover-img.component';
 
@@ -27,9 +28,22 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
           <div class="fact"><span>🗓 Lanzamiento</span><b>{{ launch() }}</b></div>
           <div class="fact"><span>🌍 Regiones</span><b>{{ regions() }}</b></div>
           <div class="fact"><span>💿 Ediciones</span><b>{{ game().eds.length }}</b></div>
+          @if (psnInfo(); as p) {
+            <div class="fact"><span>🏆 Trofeos PSN</span><b>{{ p.progress }}% ({{ p.earned }}/{{ p.total }})</b></div>
+          }
           @if (lastPlayed(); as lp) {
             <div class="fact"><span>🎮 Último trofeo</span><b>{{ lp }}</b></div>
           }
+          <div class="fact">
+            <span>🔄 Datos de PSN</span>
+            <span class="time-edit">
+              <button class="mini-btn" [disabled]="refreshing()" (click)="refreshPsn()">
+                @if (refreshing()) { <ion-spinner name="dots" /> Actualizando… }
+                @else { Actualizar }
+              </button>
+              @if (refreshMsg()) { <em class="saved">{{ refreshMsg() }}</em> }
+            </span>
+          </div>
           <div class="fact time">
             <span>⏱ Jugado</span>
             <span class="time-edit">
@@ -90,6 +104,7 @@ export class InfoCardComponent implements OnInit {
   private readonly video = inject(VideoService);
   private readonly playtime = inject(PlaytimeService);
   private readonly psn = inject(PsnService);
+  private readonly catalog = inject(CatalogService);
 
   protected readonly info = signal<GameInfo | null>(null);
   protected readonly infoLoading = signal(true);
@@ -101,6 +116,15 @@ export class InfoCardComponent implements OnInit {
   protected readonly videoUrl = computed<SafeResourceUrl | null>(() => {
     const id = this.videoId();
     return id ? this.video.embedUrl(id) : null;
+  });
+
+  protected readonly refreshing = signal(false);
+  protected readonly refreshMsg = signal<string | null>(null);
+
+  /** Progreso de trofeos que PSN sí informa para este juego. */
+  protected readonly psnInfo = computed(() => {
+    this.psn.progress();
+    return this.psn.forGame(this.game().k) ?? null;
   });
 
   protected readonly saved = signal(false);
@@ -142,6 +166,21 @@ export class InfoCardComponent implements OnInit {
     this.saved.set(true);
     if (this.savedTimer) clearTimeout(this.savedTimer);
     this.savedTimer = setTimeout(() => this.saved.set(false), 1800);
+  }
+
+  /** Vuelve a pedirle a PSN el estado real de la cuenta (progreso y fechas). */
+  protected async refreshPsn(): Promise<void> {
+    this.refreshMsg.set(null);
+    this.refreshing.set(true);
+    try {
+      await this.psn.importAll(this.catalog.games());
+      this.refreshMsg.set('actualizado ✓');
+    } catch (e) {
+      this.refreshMsg.set(e instanceof PsnError ? e.message : 'no se pudo actualizar');
+    } finally {
+      this.refreshing.set(false);
+      setTimeout(() => this.refreshMsg.set(null), 4000);
+    }
   }
 
   protected async play(kind: VideoKind): Promise<void> {

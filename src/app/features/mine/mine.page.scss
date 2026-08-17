@@ -146,11 +146,17 @@
 
 .grid {
   display: grid;
+  // minmax(0, ...) y no 1fr a secas: el mínimo implícito de una pista de
+  // grid es min-content, y como .i-title va con nowrap ese min-content es el
+  // título entero — un título largo ensanchaba su columna (164/176/164 en un
+  // contenedor de 470) y la última tarjeta se salía de la pantalla.
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
 
+  > * { min-width: 0; }
+
   @media (max-width: 640px) {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
 }

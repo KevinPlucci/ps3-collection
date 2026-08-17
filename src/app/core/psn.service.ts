@@ -59,6 +59,25 @@ export interface TrophyImportResult {
 export class PsnError extends Error {}
 
 /**
+ * Traduce los errores de invocar la Edge Function. El gateway de Supabase
+ * corta con 504 cuando PSN tarda de más, y por defecto eso llegaba como
+ * "Edge Function returned a non-2xx status code" (o un 504 crudo en consola).
+ */
+function fnError(message: string): PsnError {
+  const m = (message ?? '').toLowerCase();
+  if (m.includes('504') || m.includes('timeout') || m.includes('timed out')) {
+    return new PsnError('PSN tardó demasiado en responder. Probá de nuevo en unos segundos.');
+  }
+  if (m.includes('non-2xx') || m.includes('502') || m.includes('503')) {
+    return new PsnError('El servicio de PSN no respondió bien. Probá de nuevo en unos segundos.');
+  }
+  if (m.includes('failed to fetch') || m.includes('networkerror')) {
+    return new PsnError('Sin conexión con el servidor. Revisá tu internet y reintentá.');
+  }
+  return new PsnError(message);
+}
+
+/**
  * Juegos de la cuenta PSN vinculados con la colección (#28): importa todos
  * los títulos de PS3 con trofeos, los cruza con el catálogo por título
  * normalizado, los marca en Míos y guarda el % de trofeos de cada uno.
@@ -111,7 +130,7 @@ export class PsnService {
     const { data, error } = await client.functions.invoke('psn-trophies', {
       body: { gameTitle: game.t, gameKey: game.k },
     });
-    if (error) throw new PsnError(error.message);
+    if (error) throw fnError(error.message);
 
     const res = data as {
       error?: string; message?: string;
@@ -147,19 +166,19 @@ export class PsnService {
    */
   async importAll(games: Game[]): Promise<ImportResult> {
     const client = this.supabase.client;
-    if (!client) throw new Error('Sincronización no configurada.');
+    if (!client) throw new PsnError('Sincronización no configurada.');
     if (!this.auth.psnToken()) {
-      throw new Error('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+      throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
     }
     this.importing.set(true);
     try {
       const { data, error } = await client.functions.invoke('psn-trophies', { body: { list: true } });
-      if (error) throw new Error(error.message);
+      if (error) throw fnError(error.message);
       const res = data as {
         error?: string; message?: string;
         games?: { name: string; progress: number; earned: number; total: number; lastPlayed?: string | null }[];
       };
-      if (res.error || !res.games) throw new Error(res.message ?? 'PSN no respondió.');
+      if (res.error || !res.games) throw new PsnError(res.message ?? 'PSN no respondió.');
 
       // índice del catálogo por norm_key (lo más confiable: calza los títulos
       // regionales de PSN como "Pro Evolution Soccer 2010"), más el título del

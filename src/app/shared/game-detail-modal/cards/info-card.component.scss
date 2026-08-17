@@ -111,3 +111,21 @@
 @media (max-width: 480px) {
   .info-top .cover { flex-basis: 88px; }
 }
+
+.mini-btn {
+  background: var(--app-chip);
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  color: var(--ion-text-color);
+  font-size: 0.72rem;
+  padding: 3px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  &:hover:not(:disabled) { border-color: var(--ion-color-primary); }
+  &:disabled { opacity: 0.6; cursor: default; }
+
+  ion-spinner { width: 12px; height: 12px; }
+}
