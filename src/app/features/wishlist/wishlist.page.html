@@ -58,7 +58,7 @@
                 </label>
                 <label>
                   Precio máx. ($)
-                  <input type="number" min="0" step="1" placeholder="sin tope"
+                  <input type="number" name="topePrecio" min="0" step="1" placeholder="sin tope"
                          [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
                 </label>
               </div>

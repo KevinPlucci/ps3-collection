@@ -59,7 +59,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
                 <span class="price">{{ pl }}</span>
               }
               <label class="ed-own" [class.on]="isOwned(e.id)">
-                <input type="checkbox" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
+                <input type="checkbox" name="tengoEdicion" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
                 La tengo
               </label>
             </div>

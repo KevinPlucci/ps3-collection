@@ -31,7 +31,7 @@
           </ion-button>
         }
         <form class="manual" (submit)="$event.preventDefault(); manualSubmit(manual)">
-          <input #manual type="text" inputmode="numeric" placeholder="…o escribí el código (EAN/UPC)" />
+          <input #manual name="codigoManual" type="text" inputmode="numeric" placeholder="…o escribí el código (EAN/UPC)" />
           <ion-button type="submit" fill="outline">Buscar</ion-button>
         </form>
       </div>
@@ -58,7 +58,7 @@
             <br />código {{ h.code }} · <a (click)="unlink()">¿vínculo equivocado?</a>
           </div>
           <label class="r-own">
-            <input type="checkbox" [checked]="isOwned(h.serial)"
+            <input type="checkbox" name="tengoEdicion" [checked]="isOwned(h.serial)"
                    (change)="toggleOwned(h.serial, $event)" />
             La tengo
           </label>
@@ -89,7 +89,7 @@
         @if (upcImage(); as img) {
           <img class="upc-preview" [src]="img" alt="Foto del producto según la base de códigos" />
         }
-        <input class="search" type="text" placeholder="Buscar juego por título o serial…"
+        <input class="search" name="buscarJuego" type="text" placeholder="Buscar juego por título o serial…"
                [value]="query()" (input)="query.set($any($event.target).value)" />
         @for (g of results(); track g.k) {
           <div class="link-game">

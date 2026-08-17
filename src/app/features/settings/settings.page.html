@@ -84,7 +84,7 @@
           <p class="ok">✓ Cuenta PSN vinculada (token cargado)</p>
         }
         <form class="psn-form" (submit)="$event.preventDefault(); savePsn(npssoInput)">
-          <input #npssoInput type="password" autocomplete="off"
+          <input #npssoInput name="npsso" type="password" autocomplete="off"
                  [value]="auth.psnToken() ?? ''"
                  placeholder="Pegá acá tu token npsso (64 caracteres)" />
           <ion-button type="submit" size="small" [disabled]="busy()">Guardar</ion-button>
@@ -155,8 +155,8 @@
         El respaldo JSON es compatible con el de la página HTML original — si venís de ahí,
         exportá desde la página con «Respaldar» e importalo acá.
       </p>
-      <input #jsonInput type="file" accept=".json" hidden (change)="importFile($event, 'json')" />
-      <input #csvInput type="file" accept=".csv" hidden (change)="importFile($event, 'csv')" />
+      <input #jsonInput name="respaldoJson" type="file" accept=".json" hidden (change)="importFile($event, 'json')" />
+      <input #csvInput name="respaldoCsv" type="file" accept=".csv" hidden (change)="importFile($event, 'csv')" />
     </section>
 
     <!-- ================= Acerca de ================= -->

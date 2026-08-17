@@ -48,6 +48,23 @@ export class CoverImgComponent {
   protected readonly index = signal(0);
   protected readonly loaded = signal(false);
 
+  /** Lo que el caché sabía de este serial ANTES de que este componente cargara.
+   *  Se lee una sola vez por serial: si `urls` leyera el caché en vivo, guardar
+   *  la URL que acaba de cargar reordenaría la lista, el índice actual pasaría
+   *  a apuntar a otra imagen, esa cargaría y volvería a guardar… un bucle
+   *  infinito (medido: 77.000 cambios de src en 8 s, se veía como parpadeo). */
+  private memoSerial = '';
+  private memoKnown: string | null | undefined;
+
+  private known(): string | null | undefined {
+    const s = this.serial();
+    if (this.memoSerial !== s) {
+      this.memoSerial = s;
+      this.memoKnown = CoverMemory.get(s);
+    }
+    return this.memoKnown;
+  }
+
   protected readonly urls = computed(() => {
     const primary = coverUrls(this.serial());
     const alts = this.fallbackSerials()
@@ -58,10 +75,10 @@ export class CoverImgComponent {
     // cada edición, y por último el resto de la cadena del serial propio
     const chain = [...new Set([...(override ? [override] : []), primary[0], ...alts, ...primary.slice(1)])];
 
-    // Ya sabemos de antes cuál funciona (o que ninguna): arrancar directo por
-    // ahí en vez de repetir toda la cadena de 404 en cada render.
-    const known = CoverMemory.get(this.serial());
-    if (known === null) return [];
+    const known = this.known();
+    // "sin carátula" solo vale si no hay hermanas de las que heredar: con
+    // fallbacks la cadena es otra y puede resolver aunque el serial propio no.
+    if (known === null && !alts.length) return [];
     if (known && chain.includes(known)) return [known, ...chain.filter((u) => u !== known)];
     return chain;
   });
@@ -70,13 +87,21 @@ export class CoverImgComponent {
 
   protected onLoad(): void {
     this.loaded.set(true);
-    CoverMemory.set(this.serial(), this.urls()[this.index()]);
+    // primera resolución gana: reescribir en cada carga es lo que realimentaba
+    // el reordenamiento de la cadena
+    if (this.memoKnown === undefined) {
+      this.memoKnown = this.urls()[this.index()];
+      CoverMemory.set(this.serial(), this.memoKnown ?? null);
+    }
   }
 
   protected next(): void {
     const i = this.index() + 1;
     this.index.set(i);
-    if (i >= this.urls().length) CoverMemory.set(this.serial(), null); // no tiene carátula
+    if (i >= this.urls().length && this.memoKnown === undefined && !this.fallbackSerials().length) {
+      this.memoKnown = null; // este serial no tiene carátula en ningún idioma
+      CoverMemory.set(this.serial(), null);
+    }
   }
 }
 

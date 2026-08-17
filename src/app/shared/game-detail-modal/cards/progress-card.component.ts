@@ -26,7 +26,7 @@ import { Game } from '../../../core/models';
 
       @for (i of items(); track i.id) {
         <label class="check" [class.done]="i.done">
-          <input type="checkbox" [checked]="i.done" (change)="checklist.toggle(i.id)" />
+          <input type="checkbox" name="itemHecho" [checked]="i.done" (change)="checklist.toggle(i.id)" />
           <span class="cat">{{ icon(i.category) }}</span>
           <span class="t">{{ i.title }}</span>
           <button class="del" (click)="$event.preventDefault(); checklist.remove(i.id)"
@@ -35,10 +35,10 @@ import { Game } from '../../../core/models';
       }
 
       <form class="add" (submit)="$event.preventDefault(); add(titulo, cat.value); titulo.value = ''">
-        <select #cat aria-label="Tipo">
+        <select #cat name="tipoItem" aria-label="Tipo">
           @for (c of cats; track c[0]) { <option [value]="c[0]">{{ c[1] }} {{ c[0] }}</option> }
         </select>
-        <input #titulo type="text" maxlength="300" placeholder="Misión, objeto, tarea…"
+        <input #titulo name="descripcionItem" type="text" maxlength="300" placeholder="Misión, objeto, tarea…"
                aria-label="Descripción" />
         <button type="submit" class="pill">＋ Agregar</button>
       </form>

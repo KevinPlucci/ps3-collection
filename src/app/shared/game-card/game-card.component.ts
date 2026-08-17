@@ -40,7 +40,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
         </div>
         <div class="own-row" [class.on]="ownedCount() > 0">
           @if (game().eds.length === 1) {
-            <input type="checkbox" [checked]="ownedCount() > 0"
+            <input type="checkbox" name="loTengo" [checked]="ownedCount() > 0"
                    (click)="$event.stopPropagation()" (change)="toggleSingle($event)" />
             <span>Lo tengo</span>
           } @else {

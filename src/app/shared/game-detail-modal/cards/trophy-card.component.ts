@@ -42,7 +42,7 @@ import { PsnError, PsnService } from '../../../core/psn.service';
         <!-- buscador por nombre: el tipo ya lo cubre el filtro de abajo -->
         <div class="tro-search">
           <span class="ico">🔍</span>
-          <input type="search" [value]="query()" placeholder="Buscar trofeo por nombre…"
+          <input type="search" name="buscarTrofeo" [value]="query()" placeholder="Buscar trofeo por nombre…"
                  aria-label="Buscar trofeo por nombre"
                  (input)="query.set($any($event.target).value)" />
           @if (query()) {

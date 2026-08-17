@@ -70,8 +70,7 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
       @if (videoUrl(); as url) {
         <div class="player">
           <iframe [src]="url" title="Video" frameborder="0"
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowfullscreen></iframe>
+                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
           <button class="player-close" (click)="closeVideo()" title="Cerrar video">✕</button>
         </div>
       } @else if (videoError()) {
