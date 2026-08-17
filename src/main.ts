@@ -25,7 +25,12 @@ bootstrapApplication(AppComponent, {
     // ChunkReloadErrorHandler la recupera.
     provideRouter(routes), provideServiceWorker('ngsw-worker.js', {
             enabled: !isDevMode(),
-            registrationStrategy: 'registerWhenStable:30000'
+            // Inmediato y no a los 30 s: hasta que el SW no toma el control,
+            // cada chunk se le pide a Cloudflare, que de a ratos responde el
+            // index.html en vez del .js (falla de su caché de borde; el archivo
+            // existe y al pedirlo de nuevo llega bien). Con el SW activo los
+            // chunks salen de su caché y ese camino ni se usa.
+            registrationStrategy: 'registerImmediately'
           }),
   ],
 });
