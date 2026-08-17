@@ -16,7 +16,25 @@ import { coverUrls } from '../../core/models';
            loading="lazy" decoding="async" [class.ready]="loaded()" [alt]="serial()" />
       @if (!loaded()) { <div class="shimmer"></div> }
     } @else {
-      <div class="noimg">Sin carátula<br />{{ serial() }}</div>
+      <!-- caja genérica: GameTDB no tiene arte para esta edición -->
+      <div class="noimg" [title]="'Sin carátula disponible · ' + serial()">
+        <svg viewBox="0 0 60 74" aria-hidden="true">
+          <defs>
+            <linearGradient id="ni-g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#2a3142" />
+              <stop offset="1" stop-color="#1b2130" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="2" width="54" height="70" rx="3" fill="url(#ni-g)" stroke="#39415a" />
+          <rect x="3" y="2" width="7" height="70" rx="3" fill="#151a26" />
+          <circle cx="34" cy="30" r="11" fill="none" stroke="#4a5570" stroke-width="2" />
+          <path d="M30 30h8M34 26v8" stroke="#4a5570" stroke-width="2" stroke-linecap="round" />
+          <rect x="20" y="49" width="29" height="3" rx="1.5" fill="#39415a" />
+          <rect x="20" y="56" width="20" height="3" rx="1.5" fill="#2f374d" />
+        </svg>
+        <span class="ni-txt">Sin carátula</span>
+        <span class="ni-ser">{{ serial() }}</span>
+      </div>
     }
   `,
   styles: [`
@@ -35,7 +53,14 @@ import { coverUrls } from '../../core/models';
       to { background-position: -70% 0; }
     }
     @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
-    .noimg { color: var(--ion-color-medium); font-size: .72rem; text-align: center; padding: 8px; }
+    .noimg {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; width: 100%; height: 100%; padding: 8px; text-align: center;
+      color: var(--ion-color-medium);
+    }
+    .noimg svg { width: 46%; max-width: 74px; height: auto; opacity: .85; }
+    .ni-txt { font-size: .68rem; font-weight: 600; }
+    .ni-ser { font-size: .58rem; opacity: .65; letter-spacing: .02em; }
   `],
 })
 export class CoverImgComponent {

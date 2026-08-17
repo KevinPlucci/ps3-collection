@@ -4,7 +4,8 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalo
 
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
-import { isDevMode } from '@angular/core';
+import { ChunkReloadErrorHandler } from './app/core/chunk-reload.handler';
+import { ErrorHandler, isDevMode } from '@angular/core';
 import { provideServiceWorker } from '@angular/service-worker';
 
 // El redirect inicial del router pisa los query params: se preservan acá
@@ -14,6 +15,8 @@ import { provideServiceWorker } from '@angular/service-worker';
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    // recarga sola si un chunk lazy quedó viejo tras un deploy (ver el handler)
+    { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
     provideIonicAngular(),
     provideRouter(routes, withPreloading(PreloadAllModules)), provideServiceWorker('ngsw-worker.js', {
             enabled: !isDevMode(),
