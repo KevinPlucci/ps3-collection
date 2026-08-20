@@ -17,7 +17,7 @@
         @for (r of rows(); track r.wish.k) {
           <div class="row prio-{{ r.wish.priority }}">
             <div class="cover" (click)="openModal(r.game)">
-              <app-cover-img [serial]="r.game.eds[0].id" />
+              <app-cover-img [edition]="r.game.eds[0]" [fallbacks]="r.game.eds" />
             </div>
 
             <div class="info">

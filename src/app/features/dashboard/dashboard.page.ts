@@ -3,7 +3,7 @@ import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/stan
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
-import { REGION_LABEL, Region } from '../../core/models';
+import { REGION_LABEL, Region, Edition } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 
 interface YearBar {
@@ -24,7 +24,7 @@ interface RegionMeter {
 }
 
 interface RecentItem {
-  serial: string;
+  edition: Edition;
   title: string;
 }
 
@@ -132,14 +132,14 @@ export class DashboardPage implements OnInit {
   });
 
   protected readonly recent = computed<RecentItem[]>(() => {
-    const bySerial = new Map<string, string>();
+    const bySerial = new Map<string, RecentItem>();
     for (const g of this.catalog.games()) {
-      for (const e of g.eds) bySerial.set(e.id, e.ft ?? g.t);
+      for (const e of g.eds) bySerial.set(e.id, { edition: e, title: e.ft ?? g.t });
     }
     return this.collection
       .lastAdded(8)
-      .map((serial) => ({ serial, title: bySerial.get(serial) ?? serial }))
-      .filter((r) => bySerial.has(r.serial));
+      .map((serial) => bySerial.get(serial))
+      .filter((r): r is RecentItem => r !== undefined);
   });
 
   async ngOnInit(): Promise<void> {

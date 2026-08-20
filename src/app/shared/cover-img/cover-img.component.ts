@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { coverUrls } from '../../core/models';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Edition, coverUrls } from '../../core/models';
 
 /**
  * Carátula de GameTDB con cadena de fallback de idiomas y placeholder
@@ -12,8 +12,10 @@ import { coverUrls } from '../../core/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!failed()) {
-      <img [src]="urls()[index()]" (load)="onLoad()" (error)="next()"
-           loading="lazy" decoding="async" [class.ready]="loaded()" [alt]="serial()" />
+      @if (src(); as u) {
+        <img [src]="u" (load)="onLoad()" (error)="next()"
+             loading="lazy" decoding="async" [class.ready]="loaded()" [alt]="serial()" />
+      }
       @if (!loaded()) { <div class="shimmer"></div> }
     } @else {
       <!-- caja genérica: GameTDB no tiene arte para esta edición -->
@@ -64,14 +66,38 @@ import { coverUrls } from '../../core/models';
   `],
 })
 export class CoverImgComponent {
-  readonly serial = input.required<string>();
-  /** Seriales alternativos (otras ediciones del grupo) a probar si el principal no tiene carátula. */
-  readonly fallbackSerials = input<string[]>([]);
+  /** Edición a ilustrar: trae el serial y, si el build lo resolvió, el idioma. */
+  readonly edition = input.required<Edition>();
+  /** Otras ediciones del grupo, para heredar su carátula si esta no tiene. */
+  readonly fallbacks = input<Edition[]>([]);
   /** Foto real de esta edición puntual (ej. vinculada por código de barras) — se prueba primero. */
   readonly overrideUrl = input<string | undefined>(undefined);
 
   protected readonly index = signal(0);
   protected readonly loaded = signal(false);
+  /** URL que se está cargando; vacía hasta que la cola da turno. */
+  protected readonly src = signal<string | null>(null);
+  private turnoTomado = false;
+
+  constructor() {
+    // pedir turno cada vez que cambia la URL a mostrar (alta o reintento)
+    effect(() => {
+      const u = this.urls()[this.index()];
+      if (!u) { this.src.set(null); return; }
+      void CoverQueue.tomar().then(() => {
+        this.turnoTomado = true;
+        this.src.set(u);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.liberar());
+  }
+
+  private liberar(): void {
+    if (this.turnoTomado) {
+      this.turnoTomado = false;
+      CoverQueue.liberar();
+    }
+  }
 
   /** Lo que el caché sabía de este serial ANTES de que este componente cargara.
    *  Se lee una sola vez por serial: si `urls` leyera el caché en vivo, guardar
@@ -79,9 +105,13 @@ export class CoverImgComponent {
    *  a apuntar a otra imagen, esa cargaría y volvería a guardar… un bucle
    *  infinito (medido: 77.000 cambios de src en 8 s, se veía como parpadeo). */
   private memoSerial = '';
-  private memoKnown: string | null | undefined;
+  private memoKnown: string | undefined;
 
-  private known(): string | null | undefined {
+  protected serial(): string {
+    return this.edition().id;
+  }
+
+  private known(): string | undefined {
     const s = this.serial();
     if (this.memoSerial !== s) {
       this.memoSerial = s;
@@ -91,19 +121,24 @@ export class CoverImgComponent {
   }
 
   protected readonly urls = computed(() => {
-    const primary = coverUrls(this.serial());
-    const alts = this.fallbackSerials()
-      .filter((s) => s !== this.serial())
-      .map((s) => coverUrls(s)[0]);
+    const ed = this.edition();
+    const primary = coverUrls(ed.id, ed.c);
+    const alts = this.fallbacks()
+      .filter((e) => e.id !== ed.id)
+      .map((e) => coverUrls(e.id, e.c)[0])
+      .filter((u): u is string => !!u);
     const override = this.overrideUrl();
     // primero la foto real vinculada (si hay), después el idioma principal de
-    // cada edición, y por último el resto de la cadena del serial propio
-    const chain = [...new Set([...(override ? [override] : []), primary[0], ...alts, ...primary.slice(1)])];
+    // cada edición, y por último el resto de la cadena del serial propio.
+    // primary puede venir vacío: el build ya sabe que esta edición no tiene arte.
+    const chain = [...new Set([
+      ...(override ? [override] : []),
+      ...primary.slice(0, 1),
+      ...alts,
+      ...primary.slice(1),
+    ])];
 
     const known = this.known();
-    // "sin carátula" solo vale si no hay hermanas de las que heredar: con
-    // fallbacks la cadena es otra y puede resolver aunque el serial propio no.
-    if (known === null && !alts.length) return [];
     if (known && chain.includes(known)) return [known, ...chain.filter((u) => u !== known)];
     return chain;
   });
@@ -112,21 +147,23 @@ export class CoverImgComponent {
 
   protected onLoad(): void {
     this.loaded.set(true);
+    this.liberar();
     // primera resolución gana: reescribir en cada carga es lo que realimentaba
     // el reordenamiento de la cadena
     if (this.memoKnown === undefined) {
-      this.memoKnown = this.urls()[this.index()];
-      CoverMemory.set(this.serial(), this.memoKnown ?? null);
+      const u = this.urls()[this.index()];
+      if (u) { this.memoKnown = u; CoverMemory.set(this.serial(), u); }
     }
   }
 
   protected next(): void {
-    const i = this.index() + 1;
-    this.index.set(i);
-    if (i >= this.urls().length && this.memoKnown === undefined && !this.fallbackSerials().length) {
-      this.memoKnown = null; // este serial no tiene carátula en ningún idioma
-      CoverMemory.set(this.serial(), null);
-    }
+    this.liberar();
+    this.index.update((i) => i + 1);
+    // A propósito NO se guarda "no tiene carátula": el evento error de un <img>
+    // no distingue un 404 real de un servidor caído o una conexión mala, y
+    // persistir eso dejaría el juego sin imagen para siempre aunque sí exista.
+    // Qué ediciones no tienen arte lo decide el build (campo "c"), que lo
+    // verifica con reintentos.
   }
 }
 
@@ -136,14 +173,16 @@ export class CoverImgComponent {
  * esto cada una dispara hasta 5 requests 404 cada vez que se dibuja la grilla.
  */
 class CoverMemory {
-  private static readonly KEY = 'ps3_covers_v1';
-  private static cache: Record<string, string | null> | null = null;
+  // v2: la v1 llegó a guardar "sin carátula" ante fallos de red, lo que dejaba
+  // juegos sin imagen de forma permanente. Al cambiar la clave se descarta.
+  private static readonly KEY = 'ps3_covers_v2';
+  private static cache: Record<string, string> | null = null;
 
-  static get(serial: string): string | null | undefined {
+  static get(serial: string): string | undefined {
     return (this.cache ??= this.load())[serial];
   }
 
-  static set(serial: string, url: string | null): void {
+  static set(serial: string, url: string): void {
     const c = (this.cache ??= this.load());
     if (c[serial] === url) return;
     c[serial] = url;
@@ -154,12 +193,41 @@ class CoverMemory {
     }
   }
 
-  private static load(): Record<string, string | null> {
+  private static load(): Record<string, string> {
     try {
+      localStorage.removeItem('ps3_covers_v1'); // limpiar el caché envenenado
       const raw = JSON.parse(localStorage.getItem(this.KEY) ?? '{}');
       return typeof raw === 'object' && raw !== null ? raw : {};
     } catch {
       return {};
     }
+  }
+}
+
+/**
+ * Limita cuántas carátulas se piden a la vez.
+ *
+ * GameTDB es un servidor comunitario chico: medido, de 90 pedidos simultáneos
+ * (lo que hacía el catálogo al abrirse, con ~120 tarjetas) solo respondía 32 y
+ * el resto daba timeout — de ahí los ERR_CONNECTION_TIMED_OUT y el 504 en
+ * consola. De a pocos responde bien.
+ */
+class CoverQueue {
+  private static readonly MAX = 5;
+  private static activos = 0;
+  private static readonly cola: (() => void)[] = [];
+
+  static tomar(): Promise<void> {
+    if (this.activos < this.MAX) {
+      this.activos++;
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => this.cola.push(resolve));
+  }
+
+  static liberar(): void {
+    const siguiente = this.cola.shift();
+    if (siguiente) siguiente();       // el turno pasa directo al que esperaba
+    else this.activos = Math.max(0, this.activos - 1);
   }
 }

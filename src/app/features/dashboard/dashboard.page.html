@@ -117,11 +117,11 @@
       <h2>Últimos agregados</h2>
       @if (recent().length) {
         <div class="recent">
-          @for (r of recent(); track r.serial) {
+          @for (r of recent(); track r.edition.id) {
             <div class="recent-item" [title]="r.title">
-              <div class="cover"><app-cover-img [serial]="r.serial" /></div>
+              <div class="cover"><app-cover-img [edition]="r.edition" /></div>
               <div class="r-title">{{ r.title }}</div>
-              <div class="r-serial">{{ r.serial }}</div>
+              <div class="r-serial">{{ r.edition.id }}</div>
             </div>
           }
         </div>

@@ -39,7 +39,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
         @for (e of game.eds; track e.id) {
           <div class="ed" [class.owned]="isOwned(e.id)">
             <div class="cover">
-              <app-cover-img [serial]="e.id" [fallbackSerials]="allSerials" [overrideUrl]="barcodes.coverFor(e.id)" />
+              <app-cover-img [edition]="e" [fallbacks]="game.eds" [overrideUrl]="barcodes.coverFor(e.id)" />
             </div>
             <div class="ed-info">
               <div class="ed-title">{{ e.ft ?? game.t }}</div>

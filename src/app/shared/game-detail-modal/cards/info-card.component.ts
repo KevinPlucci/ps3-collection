@@ -19,7 +19,7 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
     <section class="pane">
       <div class="info-top">
         <div class="cover">
-          <app-cover-img [serial]="game().eds[0].id" [fallbackSerials]="allSerials()"
+          <app-cover-img [edition]="game().eds[0]" [fallbacks]="game().eds"
                          [overrideUrl]="barcodes.coverFor(game().eds[0].id)" />
         </div>
         <div class="facts">

@@ -8,6 +8,12 @@ export interface Edition {
   ft?: string;       // título completo de la edición si difiere del juego
   /** tipo de caja de reedición (Platinum, The Best, …); ausente = Black Label */
   v?: string;
+  /**
+   * Idioma en el que GameTDB tiene la carátula de esta edición, resuelto en
+   * el build por scripts/scan_covers.mjs. 0 = no existe en ningún idioma.
+   * Ausente = sin resolver, hay que adivinar probando (lo viejo).
+   */
+  c?: string | 0;
 }
 
 /** Juego lógico: agrupa sus ediciones de todas las regiones. */
@@ -49,9 +55,20 @@ const COVER_LANGS: Record<string, string[]> = {
   H: ['ZH', 'EN', 'JA'],
 };
 
-export function coverUrls(serial: string): string[] {
+export function coverUrl(serial: string, lang: string): string {
+  return `https://art.gametdb.com/ps3/cover/${lang}/${serial}.jpg`;
+}
+
+/**
+ * URLs a probar para un serial. Con `lang` ya resuelto en el build devuelve
+ * UNA sola; sin él cae en la cadena de idiomas a prueba y error — que es lo
+ * que generaba los 404 en consola y la ráfaga de conexiones contra GameTDB.
+ */
+export function coverUrls(serial: string, lang?: string | 0): string[] {
+  if (lang === 0) return [];                    // sabemos que no tiene carátula
+  if (lang) return [coverUrl(serial, lang)];
   const langs = COVER_LANGS[serial[2]] ?? ['US', 'EN', 'JA'];
-  return langs.map((l) => `https://art.gametdb.com/ps3/cover/${l}/${serial}.jpg`);
+  return langs.map((l) => coverUrl(serial, l));
 }
 
 /** Minúsculas y sin acentos, para búsqueda. */

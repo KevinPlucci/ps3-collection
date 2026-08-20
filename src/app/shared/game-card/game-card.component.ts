@@ -15,7 +15,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
   template: `
     <div class="card" [class.owned]="ownedCount() > 0" (click)="open.emit(game())">
       <div class="cover" [class.bw]="ownedCount() === 0 && !wished()">
-        <app-cover-img [serial]="game().eds[0].id" [fallbackSerials]="allSerials()" />
+        <app-cover-img [edition]="game().eds[0]" [fallbacks]="game().eds" />
         <button class="wish" [class.on]="wished()" (click)="toggleWish($event)"
                 [title]="wished() ? 'Sacar de la wishlist' : 'Lo quiero'">
           <ion-icon [name]="wished() ? 'heart' : 'heart-outline'" />
