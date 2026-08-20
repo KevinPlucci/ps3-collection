@@ -35,8 +35,8 @@
   ],
   "dataGroups": [
     {
-      "name": "caratulas-gametdb",
-      "urls": ["https://art.gametdb.com/**"],
+      "name": "caratulas",
+      "urls": ["/cover/**"],
       "cacheConfig": {
         "strategy": "performance",
         "maxSize": 3000,

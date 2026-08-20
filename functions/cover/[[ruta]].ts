@@ -1,0 +1,58 @@
+/**
+ * Proxy con caché de las carátulas de GameTDB.
+ *
+ * Antes cada visitante le pedía las imágenes directo a art.gametdb.com, que es
+ * un servidor comunitario chico: con ~120 tarjetas por pantalla eso son ~120
+ * conexiones de golpe por usuario. Medido, de 90 pedidos en paralelo solo
+ * respondía 32, y un escaneo intensivo terminó con la IP bloqueada por su
+ * protección anti-abuso (timeout en todo el dominio, aunque el sitio seguía
+ * en línea para el resto).
+ *
+ * Con este proxy:
+ *   - la imagen se le pide a GameTDB UNA vez y queda en el caché de Cloudflare
+ *     (30 días); el resto de las visitas la sirve el edge, sin tocar su server.
+ *   - los pedidos salen desde Cloudflare, no desde la IP del usuario, así que
+ *     navegar la app no puede volver a provocarle un bloqueo.
+ *
+ * Ruta: /cover/<IDIOMA>/<SERIAL>.jpg  →  art.gametdb.com/ps3/cover/<IDIOMA>/<SERIAL>.jpg
+ */
+
+const ORIGEN = 'https://art.gametdb.com/ps3/cover';
+const TTL = 60 * 60 * 24 * 30; // 30 días
+/** Solo IDIOMA/SERIAL.jpg: evita que esto quede como proxy abierto. */
+const RUTA_VALIDA = /^[A-Z]{2}\/[A-Z0-9]{9}\.jpg$/;
+
+export const onRequestGet: PagesFunction = async ({ params, request, waitUntil }) => {
+  const ruta = Array.isArray(params.ruta) ? params.ruta.join('/') : String(params.ruta ?? '');
+  if (!RUTA_VALIDA.test(ruta)) {
+    return new Response('ruta inválida', { status: 400 });
+  }
+
+  const cache = caches.default;
+  const clave = new Request(new URL(request.url).toString(), request);
+  const cacheada = await cache.match(clave);
+  if (cacheada) return cacheada;
+
+  let origen: Response;
+  try {
+    origen = await fetch(`${ORIGEN}/${ruta}`, {
+      cf: { cacheTtl: TTL, cacheEverything: true },
+      headers: { 'User-Agent': 'ps3-collection/1.0 (+https://ps3-collection.pages.dev)' },
+    });
+  } catch {
+    return new Response('origen no disponible', { status: 502 });
+  }
+
+  // Un 404 también se cachea (más corto): así una edición sin arte no vuelve a
+  // consultarse en cada visita.
+  const headers = new Headers({
+    'Content-Type': origen.headers.get('Content-Type') ?? 'image/jpeg',
+    'Cache-Control': origen.ok ? `public, max-age=${TTL}, immutable` : 'public, max-age=86400',
+  });
+  const resp = new Response(origen.ok ? origen.body : null, {
+    status: origen.ok ? 200 : 404,
+    headers,
+  });
+  waitUntil(cache.put(clave, resp.clone()));
+  return resp;
+};

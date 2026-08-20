@@ -56,7 +56,10 @@ const COVER_LANGS: Record<string, string[]> = {
 };
 
 export function coverUrl(serial: string, lang: string): string {
-  return `https://art.gametdb.com/ps3/cover/${lang}/${serial}.jpg`;
+  // Mismo origen a propósito: lo sirve nuestra Pages Function, que cachea la
+  // imagen en Cloudflare y le pide a GameTDB una sola vez. Así navegar la app
+  // no golpea su servidor ni expone la IP del usuario a que lo bloqueen.
+  return `/cover/${lang}/${serial}.jpg`;
 }
 
 /**

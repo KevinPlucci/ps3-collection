@@ -173,9 +173,10 @@ export class CoverImgComponent {
  * esto cada una dispara hasta 5 requests 404 cada vez que se dibuja la grilla.
  */
 class CoverMemory {
-  // v2: la v1 llegó a guardar "sin carátula" ante fallos de red, lo que dejaba
-  // juegos sin imagen de forma permanente. Al cambiar la clave se descarta.
-  private static readonly KEY = 'ps3_covers_v2';
+  // v3: la v1 guardaba "sin carátula" ante fallos de red (dejaba juegos sin
+  // imagen para siempre) y la v2 tiene URLs directas a art.gametdb.com, que
+  // ahora se piden por nuestro proxy /cover/. Cambiar la clave descarta ambas.
+  private static readonly KEY = 'ps3_covers_v3';
   private static cache: Record<string, string> | null = null;
 
   static get(serial: string): string | undefined {
@@ -195,7 +196,8 @@ class CoverMemory {
 
   private static load(): Record<string, string> {
     try {
-      localStorage.removeItem('ps3_covers_v1'); // limpiar el caché envenenado
+      localStorage.removeItem('ps3_covers_v1'); // envenenado por fallos de red
+      localStorage.removeItem('ps3_covers_v2'); // apuntaba directo a gametdb
       const raw = JSON.parse(localStorage.getItem(this.KEY) ?? '{}');
       return typeof raw === 'object' && raw !== null ? raw : {};
     } catch {
