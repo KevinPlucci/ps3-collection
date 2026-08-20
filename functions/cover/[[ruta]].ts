@@ -22,7 +22,7 @@ const TTL = 60 * 60 * 24 * 30; // 30 días
 /** Solo IDIOMA/SERIAL.jpg: evita que esto quede como proxy abierto. */
 const RUTA_VALIDA = /^[A-Z]{2}\/[A-Z0-9]{9}\.jpg$/;
 
-export const onRequestGet: PagesFunction = async ({ params, request, waitUntil }) => {
+const manejar: PagesFunction = async ({ params, request, waitUntil }) => {
   const ruta = Array.isArray(params.ruta) ? params.ruta.join('/') : String(params.ruta ?? '');
   if (!RUTA_VALIDA.test(ruta)) {
     return new Response('ruta inválida', { status: 400 });
@@ -55,4 +55,16 @@ export const onRequestGet: PagesFunction = async ({ params, request, waitUntil }
   });
   waitUntil(cache.put(clave, resp.clone()));
   return resp;
+};
+
+export const onRequestGet = manejar;
+/**
+ * HEAD también, y no por prolijidad: sin esto Cloudflare no matchea la función
+ * y devuelve el index.html con 200, así que un chequeo de existencia por HEAD
+ * daría "existe" para CUALQUIER serial. (Se detectó justo antes de correr el
+ * escaneo que puebla el catálogo, que habría quedado todo mal.)
+ */
+export const onRequestHead: PagesFunction = async (ctx) => {
+  const r = await manejar(ctx);
+  return new Response(null, { status: r.status, headers: r.headers });
 };
