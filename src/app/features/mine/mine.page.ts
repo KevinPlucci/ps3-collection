@@ -31,6 +31,8 @@ export class MinePage implements OnInit {
   protected readonly REGION_SHORT = REGION_SHORT;
   protected readonly psnMsg = signal<string | null>(null);
   protected readonly psnErr = signal<string | null>(null);
+  /** títulos de PSN que no se pudieron cruzar con el catálogo */
+  protected readonly psnUnmatched = signal<readonly string[]>([]);
 
   private readonly bySerial = computed(() => {
     const map = new Map<string, OwnedRow>();
@@ -96,6 +98,7 @@ export class MinePage implements OnInit {
   protected async importPsn(): Promise<void> {
     this.psnMsg.set(null);
     this.psnErr.set(null);
+    this.psnUnmatched.set([]);
     try {
       const r = await this.psn.importAll(this.catalog.games());
       this.psnMsg.set(
@@ -103,6 +106,9 @@ export class MinePage implements OnInit {
         (r.added ? ` · ${r.added} agregados a Míos` : ' · ya estaban todos en Míos') +
         (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : ''),
       );
+      // decir CUÁLES no calzaron: un título nuevo que PSN escribe distinto se
+      // ve enseguida en vez de quedar escondido detrás de un número.
+      this.psnUnmatched.set(r.unmatched);
     } catch (e) {
       this.psnErr.set(e instanceof Error ? e.message : String(e));
     }

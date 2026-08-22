@@ -211,3 +211,14 @@
     line-height: 1.6;
   }
 }
+
+/* títulos de PSN sin coincidencia: plegado para no ensuciar, pero visible */
+.psn-unmatched {
+  width: 100%;
+  font-size: .72rem;
+  color: var(--ion-color-medium);
+
+  summary { cursor: pointer; }
+  ul { margin: .35rem 0 0; padding-left: 1.1rem; }
+  li { line-height: 1.5; }
+}

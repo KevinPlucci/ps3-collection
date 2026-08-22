@@ -24,11 +24,6 @@ const json = (body: unknown, status = 200) =>
 const BASIC = 'MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=';
 const REDIRECT = 'com.scee.psxandroid.scecompcall://redirect';
 
-const normalize = (s: string) =>
-  s.normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[®™©]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ')
-    .replace(/\s+/g, ' ').toLowerCase().trim();
-
 async function psnAccessToken(npsso: string): Promise<string> {
   const auth = await fetch(
     'https://ca.account.sony.com/api/authz/v3/oauth/authorize' +
@@ -64,16 +59,26 @@ Deno.serve(async (req) => {
   const npsso = (user.user_metadata as { psn_npsso?: string }).psn_npsso?.trim();
   if (!npsso) return json({ error: 'sin_token', message: 'No hay token PSN configurado (Ajustes → Cuenta PSN).' }, 200);
 
-  let gameTitle = '';
-  let gameKey = '';
+  // El cruce de títulos PSN <-> catálogo vive SOLO en el cliente
+  // (src/app/core/psn-match.ts). Acá llega ya resuelto el npCommunicationId.
+  let npCommId = '';
+  let platform = '';
   let listMode = false;
+  let legacy = false;
   try {
     const body = await req.json();
-    gameTitle = String(body.gameTitle ?? '').trim();
-    gameKey = String(body.gameKey ?? '').trim(); // norm_key del catálogo
+    npCommId = String(body.npCommId ?? '').trim();
+    platform = String(body.platform ?? '').trim();
     listMode = body.list === true;
+    legacy = !listMode && !npCommId && !!body.gameTitle;
   } catch { /* 400 abajo */ }
-  if (!listMode && !gameTitle) return json({ error: 'gameTitle requerido' }, 400);
+  if (legacy) {
+    return json({
+      error: 'cliente_viejo',
+      message: 'Tenés una versión vieja de la app en caché. Recargá la página (Ctrl+F5) y reintentá.',
+    }, 200);
+  }
+  if (!listMode && !npCommId) return json({ error: 'npCommId requerido' }, 400);
 
   try {
     const access = await psnAccessToken(npsso);
@@ -92,7 +97,7 @@ Deno.serve(async (req) => {
       lastUpdatedDateTime?: string;
     }
     const titles: Title[] = [];
-    for (let offset = 0; ; offset += 800) {
+    if (listMode) for (let offset = 0; ; offset += 800) {
       const r = await fetch(
         `https://m.np.playstation.com/api/trophy/v1/users/me/trophyTitles?limit=800&offset=${offset}`,
         { headers: psn },
@@ -112,6 +117,7 @@ Deno.serve(async (req) => {
         .filter((t) => t.trophyTitlePlatform.includes('PS3'))
         .map((t) => ({
           name: t.trophyTitleName,
+          npCommId: t.npCommunicationId,
           platform: t.trophyTitlePlatform,
           progress: t.progress ?? 0,
           earned: sum(t.earnedTrophies),
@@ -121,34 +127,12 @@ Deno.serve(async (req) => {
       return json({ games, totalTitles: titles.length });
     }
 
-    // PSN nombra distinto que el catálogo: "Pro Evolution Soccer 2010" vs el
-    // título visible "PES 2010: Pro Evolution Soccer" (pero = a la norm_key),
-    // y abrevia "GTA IV" vs "Grand Theft Auto IV". Se prueba contra el título
-    // Y la norm_key, con expansión de abreviaturas.
-    const expand = (s: string) =>
-      s.replace(/\bgta\b/g, 'grand theft auto').replace(/\bcod\b/g, 'call of duty');
-    const wantTitle = normalize(gameTitle);
-    const wantKey = normalize(gameKey);
-    const match = titles.find((t) => {
-      const have = normalize(t.trophyTitleName);
-      const haveX = expand(have);
-      return have === wantTitle || haveX === wantTitle ||
-        (wantKey && (have === wantKey || haveX === wantKey)) ||
-        have.includes(wantTitle) || wantTitle.includes(have);
-    });
-    if (!match) {
-      return json({
-        error: 'no_jugado',
-        message: 'Ese juego no aparece entre los títulos con trofeos de tu cuenta PSN (PSN solo expone listas de juegos que jugaste).',
-      });
-    }
-
     // definiciones + estado ganado (PS3 requiere npServiceName=trophy)
-    const svc = match.trophyTitlePlatform.includes('PS5') ? '' : '?npServiceName=trophy';
+    const svc = platform.includes('PS5') ? '' : '?npServiceName=trophy';
     const base = 'https://m.np.playstation.com/api/trophy/v1';
     const [defs, earned] = await Promise.all([
-      fetch(`${base}/npCommunicationIds/${match.npCommunicationId}/trophyGroups/all/trophies${svc}`, { headers: psn }).then((r) => r.json()),
-      fetch(`${base}/users/me/npCommunicationIds/${match.npCommunicationId}/trophyGroups/all/trophies${svc}`, { headers: psn }).then((r) => r.json()),
+      fetch(`${base}/npCommunicationIds/${npCommId}/trophyGroups/all/trophies${svc}`, { headers: psn }).then((r) => r.json()),
+      fetch(`${base}/users/me/npCommunicationIds/${npCommId}/trophyGroups/all/trophies${svc}`, { headers: psn }).then((r) => r.json()),
     ]);
     const earnedById = new Map<number, boolean>(
       (earned.trophies ?? []).map((t: { trophyId: number; earned: boolean }) => [t.trophyId, !!t.earned]),
@@ -165,7 +149,13 @@ Deno.serve(async (req) => {
       hidden: !!t.trophyHidden,      // trofeo oculto ("?" en la consola)
     }));
 
-    return json({ title: match.trophyTitleName, platform: match.trophyTitlePlatform, trophies });
+    if (!trophies.length) {
+      return json({
+        error: 'sin_trofeos',
+        message: 'PSN no devolvió trofeos para ese juego. Probá de nuevo en unos segundos.',
+      }, 200);
+    }
+    return json({ npCommId, platform, trophies });
   } catch (e) {
     return json({ error: 'psn', message: String(e instanceof Error ? e.message : e) }, 200);
   }

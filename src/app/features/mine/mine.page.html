@@ -33,6 +33,12 @@
         </button>
         @if (psnMsg()) { <span class="psn-ok">{{ psnMsg() }}</span> }
         @if (psnErr()) { <span class="psn-err">{{ psnErr() }}</span> }
+        @if (psnUnmatched().length) {
+          <details class="psn-unmatched">
+            <summary>Ver los {{ psnUnmatched().length }} que no coincidieron</summary>
+            <ul>@for (n of psnUnmatched(); track n) { <li>{{ n }}</li> }</ul>
+          </details>
+        }
       </div>
 
       <div class="grid">

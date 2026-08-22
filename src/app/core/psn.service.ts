@@ -4,30 +4,12 @@ import { PSN_TYPE_TO_CATEGORY } from './checklist-categories';
 import { ChecklistService } from './checklist.service';
 import { CollectionService } from './collection.service';
 import { Game } from './models';
+import { PsnTitleIndex, findPsnName, normKey } from './psn-match';
 import { SupabaseService } from './supabase.service';
 
 const LS_KEY = 'ps3_psn_progress_v1';
 const LS_LAST_UID = 'ps3_psn_last_uid';
 const PAGE = 1000;
-
-/**
- * Normaliza igual que build_seed.py (_normalize): saca puntuación y acentos,
- * para poder comparar contra Game.k (la norm_key del catálogo). El normalize
- * de models.ts NO saca puntuación, así que "PES 2010: Pro Evolution Soccer"
- * no calzaba con la norm_key "pro evolution soccer 2010".
- */
-function normKey(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[®™©]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ')
-    .replace(/\s+/g, ' ').toLowerCase().trim();
-}
-
-/** Abreviaturas que PSN usa y el catálogo escribe completas (ej. "GTA IV"). */
-function expandAbbr(nk: string): string {
-  return nk
-    .replace(/\bgta\b/g, 'grand theft auto')
-    .replace(/\bcod\b/g, 'call of duty');
-}
 
 export interface PsnProgress {
   /** norm_key del juego (Game.k) */
@@ -40,6 +22,34 @@ export interface PsnProgress {
   psnTitle: string;
   /** fecha del último trofeo ganado: lo más cercano a "última vez jugado" */
   lastPlayed?: string;
+  /** id del set de trofeos en PSN: con esto el servidor no cruza títulos */
+  npCommId?: string;
+  platform?: string;
+}
+
+/** Un juego de la cuenta, tal cual lo devuelve PSN en modo lista. */
+interface PsnListGame {
+  name: string;
+  platform?: string;
+  npCommId?: string;
+  progress: number;
+  earned: number;
+  total: number;
+  lastPlayed?: string | null;
+}
+
+/** PsnListGame -> PsnProgress (un solo lugar, lo usan importAll y psnRef). */
+function toProgress(gameKey: string, pg: PsnListGame): PsnProgress {
+  return {
+    gameKey,
+    progress: Math.round(pg.progress),
+    earned: pg.earned,
+    total: pg.total,
+    psnTitle: pg.name,
+    lastPlayed: pg.lastPlayed ?? undefined,
+    npCommId: pg.npCommId,
+    platform: pg.platform,
+  };
 }
 
 export interface ImportResult {
@@ -127,8 +137,9 @@ export class PsnService {
       throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
     }
 
+    const ref = await this.psnRef(game);
     const { data, error } = await client.functions.invoke('psn-trophies', {
-      body: { gameTitle: game.t, gameKey: game.k },
+      body: { npCommId: ref.npCommId, platform: ref.platform },
     });
     if (error) throw fnError(error.message);
 
@@ -172,44 +183,21 @@ export class PsnService {
     }
     this.importing.set(true);
     try {
-      const { data, error } = await client.functions.invoke('psn-trophies', { body: { list: true } });
-      if (error) throw fnError(error.message);
-      const res = data as {
-        error?: string; message?: string;
-        games?: { name: string; progress: number; earned: number; total: number; lastPlayed?: string | null }[];
-      };
-      if (res.error || !res.games) throw new PsnError(res.message ?? 'PSN no respondió.');
-
-      // índice del catálogo por norm_key (lo más confiable: calza los títulos
-      // regionales de PSN como "Pro Evolution Soccer 2010"), más el título del
-      // grupo y los títulos completos de cada edición, todo normalizado igual.
-      const byKey = new Map<string, Game>();
-      for (const g of games) {
-        byKey.set(g.k, g);
-        byKey.set(normKey(g.t), g);
-        for (const e of g.eds) if (e.ft) byKey.set(normKey(e.ft), g);
-      }
+      const lista = await this.fetchList();
+      const index = new PsnTitleIndex(games);
 
       const serials: string[] = [];
       const next = new Map(this._progress());
       const unmatched: string[] = [];
       let matched = 0;
-      for (const pg of res.games) {
-        const nk = normKey(pg.name);
-        const g = byKey.get(nk) ?? byKey.get(expandAbbr(nk));
+      for (const pg of lista) {
+        const g = index.find(pg.name);
         if (!g) {
           unmatched.push(pg.name);
           continue;
         }
         matched++;
-        next.set(g.k, {
-          gameKey: g.k,
-          progress: Math.round(pg.progress),
-          earned: pg.earned,
-          total: pg.total,
-          psnTitle: pg.name,
-          lastPlayed: pg.lastPlayed ?? undefined,
-        });
+        next.set(g.k, toProgress(g.k, pg));
         if (this.collection.ownedInGroup(g) === 0) serials.push(g.eds[0].id);
       }
 
@@ -218,10 +206,51 @@ export class PsnService {
       const user = this.auth.user();
       if (user) void this.push(user.id, [...next.values()]);
 
-      return { matched, added: serials.length, psnGames: res.games.length, unmatched };
+      return { matched, added: serials.length, psnGames: lista.length, unmatched };
     } finally {
       this.importing.set(false);
     }
+  }
+
+  /** Trae de PSN los juegos de PS3 de la cuenta (con trofeos). */
+  private async fetchList(): Promise<PsnListGame[]> {
+    const client = this.supabase.client;
+    if (!client) throw new PsnError('Sincronización no configurada.');
+    if (!this.auth.psnToken()) {
+      throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+    }
+    const { data, error } = await client.functions.invoke('psn-trophies', { body: { list: true } });
+    if (error) throw fnError(error.message);
+    const res = data as { error?: string; message?: string; games?: PsnListGame[] };
+    if (res.error || !res.games) throw new PsnError(res.message ?? 'PSN no respondió.');
+    return res.games;
+  }
+
+  /**
+   * Cómo llama PSN a este juego. Lo resuelve el CLIENTE, que es el único lugar
+   * con lógica de cruce de títulos; al servidor solo le va el id del set de
+   * trofeos. Si ya se importó antes sale del mapa y no hay llamada extra.
+   */
+  private async psnRef(game: Game): Promise<{ npCommId: string; platform?: string }> {
+    const known = this._progress().get(game.k);
+    if (known?.npCommId) return { npCommId: known.npCommId, platform: known.platform };
+
+    const lista = await this.fetchList();
+    const name = findPsnName(game, lista.map((g) => g.name));
+    const hit = name ? lista.find((g) => g.name === name) : undefined;
+    if (!hit?.npCommId) {
+      throw new PsnError(
+        'Ese juego no aparece entre los títulos con trofeos de tu cuenta PSN ' +
+        '(PSN solo expone los juegos que jugaste).',
+      );
+    }
+    // guardar el hallazgo: la próxima importación de este juego es una sola llamada
+    const next = new Map(this._progress());
+    next.set(game.k, toProgress(game.k, hit));
+    this.persist(next);
+    const user = this.auth.user();
+    if (user) void this.push(user.id, [next.get(game.k)!]);
+    return { npCommId: hit.npCommId, platform: hit.platform };
   }
 
   // ---------- Sincronización ----------
