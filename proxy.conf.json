@@ -1,0 +1,8 @@
+{
+  "/cover": {
+    "target": "https://ps3-collection.pages.dev",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  }
+}
