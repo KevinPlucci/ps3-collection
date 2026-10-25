@@ -79,40 +79,68 @@ export class ChecklistService {
    * existentes ni a acordarse del orden de los booleanos.
    */
   add(gameKey: string, kind: ChecklistKind, title: string, opts: AddOptions = {}): void {
-    const t = title.trim();
-    if (!t) return;
-    const item: ChecklistItem = {
-      id: crypto.randomUUID(),
-      gameKey,
-      kind,
-      title: t.slice(0, 300),
-      category: opts.category,
-      done: opts.done ?? false,
-      position: this.forGame(gameKey, kind).length,
-      detail: opts.detail || undefined,
-      iconUrl: opts.iconUrl || undefined,
-      hidden: opts.hidden || undefined,
-    };
+    this.addMany(gameKey, kind, [{ title, opts }]);
+  }
+
+  /**
+   * Agrega varios items de una vez (importar los trofeos de un juego): un solo
+   * guardado y una sola subida, en vez de una por trofeo. Devuelve cuántos
+   * agregó (los títulos vacíos se descartan).
+   */
+  addMany(gameKey: string, kind: ChecklistKind, entries: { title: string; opts?: AddOptions }[]): number {
     const next = new Map(this._items());
-    next.set(item.id, item);
+    let position = this.forGame(gameKey, kind).length;
+    const ids: string[] = [];
+    for (const { title, opts = {} } of entries) {
+      const t = title.trim();
+      if (!t) continue;
+      const item: ChecklistItem = {
+        id: crypto.randomUUID(),
+        gameKey,
+        kind,
+        title: t.slice(0, 300),
+        category: opts.category,
+        done: opts.done ?? false,
+        position: position++,
+        detail: opts.detail || undefined,
+        iconUrl: opts.iconUrl || undefined,
+        hidden: opts.hidden || undefined,
+      };
+      next.set(item.id, item);
+      ids.push(item.id);
+    }
+    if (!ids.length) return 0;
     this.persist(next);
-    this.cambio(item.id, 'put');
+    this.cambios(ids, 'put');
+    return ids.length;
+  }
+
+  /** Cambia campos de items existentes de una vez. Devuelve cuántos cambió. */
+  updateMany(patches: { id: string; patch: Partial<Omit<ChecklistItem, 'id' | 'gameKey' | 'kind'>> }[]): number {
+    const next = new Map(this._items());
+    const ids: string[] = [];
+    for (const { id, patch } of patches) {
+      const current = next.get(id);
+      if (!current) continue;
+      next.set(id, { ...current, ...patch });
+      ids.push(id);
+    }
+    if (!ids.length) return 0;
+    this.persist(next);
+    this.cambios(ids, 'put');
+    return ids.length;
   }
 
   toggle(id: string): void {
     const current = this._items().get(id);
-    if (!current) return;
-    const next = new Map(this._items());
-    next.set(id, { ...current, done: !current.done });
-    this.persist(next);
-    this.cambio(id, 'put');
+    if (current) this.updateMany([{ id, patch: { done: !current.done } }]);
   }
 
   remove(id: string): void {
     const next = new Map(this._items());
     if (!next.delete(id)) return;
     this.persist(next);
-    this.cambio(id, 'del');
+    this.cambios([id], 'del');
   }
 
   // ---------- Sincronización ----------
@@ -159,11 +187,11 @@ export class ChecklistService {
     }
   }
 
-  /** Anota el cambio y, si la sesión ya está sincronizada, lo sube. */
-  private cambio(id: string, op: Op): void {
-    this.pending.marcar(id, op);
+  /** Anota los cambios y, si la sesión ya está sincronizada, los sube en un solo pedido. */
+  private cambios(ids: string[], op: Op): void {
+    ids.forEach((id) => this.pending.marcar(id, op));
     const user = this.auth.user();
-    if (user && this.synced()) void this.push(user.id, op === 'put' ? [id] : [], op === 'del' ? [id] : []);
+    if (user && this.synced()) void this.push(user.id, op === 'put' ? ids : [], op === 'del' ? ids : []);
   }
 
   /** Sube altas/cambios y bajas en orden; si falla, quedan pendientes para la próxima sync. */

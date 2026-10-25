@@ -114,7 +114,7 @@ export class MinePage implements OnInit {
       const r = await this.psn.importAll(this.catalog.games());
       this.psnMsg.set(
         `✓ ${r.matched} de ${r.psnGames} juegos de PSN encontrados en el catálogo` +
-        (r.added ? ` · ${r.added} agregados a Míos` : ' · ya estaban todos en Míos') +
+        (r.added ? ` · ${r.added} ${r.added === 1 ? 'agregado' : 'agregados'} a Míos` : ' · ya estaban todos en Míos') +
         (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : ''),
       );
       // decir CUÁLES no calzaron: un título nuevo que PSN escribe distinto se

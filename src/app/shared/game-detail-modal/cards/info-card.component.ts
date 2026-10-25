@@ -33,9 +33,9 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
           @if (lastPlayed(); as lp) {
             <div class="fact"><span>🎮 Último trofeo</span><b>{{ lp }}</b></div>
           }
-          <div class="fact">
+          <div class="fact psn-row">
             <span>🔄 Datos de PSN</span>
-            <span class="time-edit">
+            <span class="psn-actions">
               <button class="mini-btn" [disabled]="refreshing()" (click)="refreshPsn()">
                 @if (refreshing()) { <ion-spinner name="dots" /> Actualizando… }
                 @else { Actualizar }
@@ -139,7 +139,8 @@ export class InfoCardComponent implements OnInit {
     this.refreshMsg.set(null);
     this.refreshing.set(true);
     try {
-      await this.psn.importAll(this.catalog.games());
+      // solo el progreso: actualizar no tiene que volver a poner en Míos un juego quitado
+      await this.psn.importAll(this.catalog.games(), { agregarAMios: false });
       this.refreshMsg.set('actualizado ✓');
     } catch (e) {
       this.refreshMsg.set(e instanceof PsnError ? e.message : 'no se pudo actualizar');

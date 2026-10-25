@@ -138,10 +138,8 @@ export class TrophyCardComponent {
     this.importErr.set(null);
     this.importing.set(true);
     try {
-      const { added } = await this.psn.importTrophies(this.game());
-      this.importMsg.set(added
-        ? `✓ ${added} trofeos importados (con tu progreso real de PSN).`
-        : 'Ya estaban todos los trofeos importados.');
+      const { added, updated } = await this.psn.importTrophies(this.game());
+      this.importMsg.set(TrophyCardComponent.resumen(added, updated));
     } catch (e) {
       this.importErr.set(e instanceof PsnError
         ? e.message
@@ -149,6 +147,18 @@ export class TrophyCardComponent {
     } finally {
       this.importing.set(false);
     }
+  }
+
+  /** Qué pasó al importar, en una línea. */
+  static resumen(added: number, updated: number): string {
+    const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
+    if (added && updated) {
+      return `✓ ${plural(added, 'trofeo')} nuevo${added === 1 ? '' : 's'} y ` +
+        `${plural(updated, 'actualizado')} con tu progreso de PSN.`;
+    }
+    if (added) return `✓ ${plural(added, 'trofeo')} importado${added === 1 ? '' : 's'} con tu progreso real de PSN.`;
+    if (updated) return `✓ ${plural(updated, 'trofeo')} actualizado${updated === 1 ? '' : 's'} con tu progreso de PSN.`;
+    return 'Ya estaba todo al día con tu cuenta PSN.';
   }
 
   /** Un oculto sin desbloquear no revela su nombre, así que tampoco se busca por él. */

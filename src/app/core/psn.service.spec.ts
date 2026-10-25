@@ -1,0 +1,196 @@
+import { TestBed } from '@angular/core/testing';
+import { FakeDb, hasta, provideFakeBackend } from '../testing/fake-supabase';
+import { ChecklistService } from './checklist.service';
+import { CollectionService } from './collection.service';
+import { Edition, Game, Region } from './models';
+import { normKey } from './psn-match';
+import { PsnError, PsnService } from './psn.service';
+
+const UID = 'usuario-psn';
+const LS = [
+  'ps3_coleccion_v1', 'ps3_coleccion_last_uid', 'ps3_coleccion_pendientes_v1',
+  'ps3_checklists_v1', 'ps3_checklists_last_uid', 'ps3_checklists_pendientes_v1',
+  'ps3_psn_progress_v1', 'ps3_psn_last_uid',
+];
+
+function juego(t: string, ...eds: [string, Region][]): Game {
+  const ediciones: Edition[] = eds.map(([id, r]) => ({ id, r, y: 2010 }));
+  return { t, k: normKey(t), eds: ediciones, search: t.toLowerCase(), years: [2010], regions: eds.map((e) => e[1]), minYear: 2010 };
+}
+const GT6 = juego('Gran Turismo 6', ['BCUS99247', 'NTSC-U'], ['BCES01893', 'PAL']);
+const GTA4 = juego('Grand Theft Auto IV', ['BLUS30127', 'NTSC-U']);
+const NIER = juego('Nier', ['BLES00826', 'PAL']);
+const CATALOGO = [GT6, GTA4, NIER];
+
+const LISTA = [
+  { name: 'Gran Turismo®6', npCommId: 'NPWR_GT6', platform: 'PS3', progress: 12, earned: 5, total: 40, lastPlayed: '2026-08-01T10:00:00Z' },
+  { name: 'GTA IV', npCommId: 'NPWR_GTA4', platform: 'PS3', progress: 29, earned: 20, total: 50, lastPlayed: null },
+  { name: 'Juego Raro', npCommId: 'NPWR_X', platform: 'PS3', progress: 3, earned: 1, total: 30, lastPlayed: null },
+];
+const TROFEOS_GT6 = [
+  { name: 'Leyenda de las pistas', detail: 'Todos los trofeos', type: 'platinum', earned: false, icon: 'https://psn/p.png', hidden: false },
+  { name: 'Primera carrera', detail: 'Ganá una carrera', type: 'bronze', earned: true, icon: 'https://psn/b.png', hidden: false },
+  { name: 'Secreto', detail: '', type: 'gold', earned: false, icon: null, hidden: true },
+];
+
+describe('PsnService (importar de PSN)', () => {
+  let db: FakeDb;
+  let psn: PsnService;
+  let collection: CollectionService;
+  let checklist: ChecklistService;
+  let trofeos: typeof TROFEOS_GT6;
+
+  async function arrancar(psnToken: string | null = 'npsso-valido') {
+    db = new FakeDb();
+    db.tablas['editions'] = CATALOGO.flatMap((g) => g.eds).map((e, i) => ({ id: i + 1, serial_code: e.id }));
+    trofeos = TROFEOS_GT6.map((t) => ({ ...t }));
+    db.funciones = (_nombre, body) => {
+      const b = body as { list?: boolean; npCommId?: string };
+      if (b.list) return { data: { games: LISTA, totalTitles: LISTA.length }, error: null };
+      if (b.npCommId === 'NPWR_GT6') return { data: { npCommId: 'NPWR_GT6', platform: 'PS3', trophies: trofeos }, error: null };
+      return { data: { error: 'sin_trofeos', message: 'PSN no tiene trofeos cargados para ese juego.' }, error: null };
+    };
+    TestBed.configureTestingModule({ providers: provideFakeBackend(db, UID, { psnToken: psnToken ?? undefined }) });
+    psn = TestBed.inject(PsnService);
+    collection = TestBed.inject(CollectionService);
+    checklist = TestBed.inject(ChecklistService);
+    TestBed.tick();
+    await hasta(() => collection.synced() && checklist.synced());
+  }
+  const listas = () => db.invocaciones.filter((i) => (i.body as { list?: boolean }).list).length;
+  const trofeosDe = (g: Game) => checklist.forGame(g.k, 'trophy');
+
+  beforeEach(() => LS.forEach((k) => localStorage.removeItem(k)));
+  afterEach(() => LS.forEach((k) => localStorage.removeItem(k)));
+
+  // ---------- importar la lista de juegos ----------
+
+  it('cruza los títulos de PSN con el catálogo y agrega a Míos los que no estaban', async () => {
+    await arrancar();
+    const r = await psn.importAll(CATALOGO);
+    expect(r).toEqual({ matched: 2, added: 2, psnGames: 3, unmatched: ['Juego Raro'] });
+    expect([...collection.owned()].sort()).toEqual(['BCUS99247', 'BLUS30127']);
+    expect(psn.forGame(GT6.k)?.progress).toBe(12);
+    expect(psn.forGame(GTA4.k)?.npCommId).toBe('NPWR_GTA4');
+    await hasta(() => (db.tablas['psn_progress'] ?? []).length === 2);
+    expect(db.tablas['psn_progress'].find((f) => f['game_key'] === GT6.k)?.['last_trophy_at']).toBe('2026-08-01T10:00:00Z');
+  });
+
+  it('no vuelve a agregar un juego que ya tenés en otra edición', async () => {
+    await arrancar();
+    collection.toggle('BCES01893', true); // GT6 europeo
+    const r = await psn.importAll(CATALOGO);
+    expect(r.added).toBe(1); // solo GTA IV
+    expect(collection.isOwned('BCUS99247')).toBeFalse();
+  });
+
+  it('regresión: «Actualizar» de la ficha solo refresca el progreso y no vuelve a poner juegos en Míos', async () => {
+    await arrancar();
+    const r = await psn.importAll(CATALOGO, { agregarAMios: false });
+    expect(r.added).toBe(0);
+    expect(collection.ownedCount()).toBe(0);
+    expect(psn.forGame(GT6.k)?.progress).toBe(12);
+  });
+
+  it('sin token de PSN avisa dónde cargarlo, sin llamar a la función', async () => {
+    await arrancar(null);
+    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /Ajustes → Cuenta PSN/);
+    await expectAsync(psn.importTrophies(GT6)).toBeRejectedWithError(PsnError, /Ajustes → Cuenta PSN/);
+    expect(db.invocaciones.length).toBe(0);
+  });
+
+  it('traduce las fallas de la función a mensajes legibles', async () => {
+    await arrancar();
+    db.funciones = () => ({ data: null, error: { message: 'Edge Function returned a non-2xx status code' } });
+    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /no respondió bien/);
+    db.funciones = () => ({ data: null, error: { message: 'Request failed with status 504' } });
+    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /tardó demasiado/);
+    db.funciones = () => ({ data: { error: 'psn', message: 'Tu token de PSN venció' }, error: null });
+    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, 'Tu token de PSN venció');
+    expect(psn.importing()).toBeFalse(); // el spinner no queda colgado
+  });
+
+  // ---------- importar los trofeos de un juego ----------
+
+  it('primera importación: todos los trofeos con tipo, estado, ícono y ocultos, en UNA sola subida', async () => {
+    await arrancar();
+    await psn.importAll(CATALOGO);
+    const antes = listas();
+    const escriturasAntes = db.escrituras.length;
+
+    const r = await psn.importTrophies(GT6);
+    expect(r).toEqual({ added: 3, updated: 0, total: 3 });
+    expect(listas()).toBe(antes); // ya conocía el npCommId: no pidió la lista otra vez
+
+    const t = trofeosDe(GT6);
+    expect(t.map((x) => [x.title, x.category, x.done, x.hidden ?? false])).toEqual([
+      ['Leyenda de las pistas', 'platino', false, false],
+      ['Primera carrera', 'bronce', true, false],
+      ['Secreto', 'oro', false, true],
+    ]);
+    expect(t[1].iconUrl).toBe('https://psn/b.png');
+    expect(t[1].detail).toBe('Ganá una carrera');
+    expect(t[2].iconUrl).toBeUndefined();
+
+    await hasta(() => (db.tablas['checklist_items'] ?? []).length === 3);
+    const subidas = db.escrituras.slice(escriturasAntes).filter((e) => e.tabla === 'checklist_items');
+    expect(subidas).toEqual([{ tabla: 'checklist_items', op: 'upsert', filas: 3 }]);
+  });
+
+  it('regresión: re-importar marca los trofeos ganados desde la última vez', async () => {
+    await arrancar();
+    await psn.importAll(CATALOGO);
+    await psn.importTrophies(GT6);
+    trofeos[0].earned = true; // sacó el platino
+    trofeos[0].icon = 'https://psn/p2.png';
+
+    const r = await psn.importTrophies(GT6);
+    expect(r).toEqual({ added: 0, updated: 1, total: 3 });
+    const plat = trofeosDe(GT6).find((x) => x.category === 'platino')!;
+    expect(plat.done).toBeTrue();
+    expect(plat.iconUrl).toBe('https://psn/p2.png');
+    expect(trofeosDe(GT6).length).toBe(3); // sin duplicados
+  });
+
+  it('lo marcado a mano se respeta aunque PSN no lo tenga ganado', async () => {
+    await arrancar();
+    await psn.importAll(CATALOGO);
+    await psn.importTrophies(GT6);
+    const secreto = trofeosDe(GT6).find((x) => x.title === 'Secreto')!;
+    checklist.toggle(secreto.id);
+
+    const r = await psn.importTrophies(GT6);
+    expect(r.updated).toBe(0);
+    expect(trofeosDe(GT6).find((x) => x.title === 'Secreto')!.done).toBeTrue();
+  });
+
+  it('un trofeo borrado por error vuelve al re-importar', async () => {
+    await arrancar();
+    await psn.importAll(CATALOGO);
+    await psn.importTrophies(GT6);
+    checklist.remove(trofeosDe(GT6)[0].id);
+    const r = await psn.importTrophies(GT6);
+    expect(r.added).toBe(1);
+    expect(trofeosDe(GT6).length).toBe(3);
+  });
+
+  it('sin haber importado la lista, la busca una vez y recuerda el npCommId', async () => {
+    await arrancar();
+    await psn.importTrophies(GT6);
+    expect(listas()).toBe(1);
+    await psn.importTrophies(GT6);
+    expect(listas()).toBe(1);
+    expect(psn.forGame(GT6.k)?.npCommId).toBe('NPWR_GT6');
+  });
+
+  it('un juego que la cuenta no jugó explica por qué no hay trofeos', async () => {
+    await arrancar();
+    await expectAsync(psn.importTrophies(NIER)).toBeRejectedWithError(PsnError, /no aparece entre los títulos/);
+  });
+
+  it('si PSN no tiene trofeos para ese juego, muestra el mensaje de la función', async () => {
+    await arrancar();
+    await psn.importAll(CATALOGO);
+    await expectAsync(psn.importTrophies(GTA4)).toBeRejectedWithError(PsnError, /no tiene trofeos cargados/);
+  });
+});

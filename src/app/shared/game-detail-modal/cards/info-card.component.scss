@@ -74,37 +74,25 @@
   }
 }
 
-// ---------- horas jugadas (carga manual: PSN no las da en PS3) ----------
-.fact.time {
+// ---------- «Datos de PSN: Actualizar» ----------
+// Antes estas reglas eran de la carga de horas (ya eliminada) y no tocaban esta
+// fila: en el celular el mensaje se salía de la tarjeta, en cursiva y gris.
+.fact.psn-row {
   align-items: center;
+  flex-wrap: wrap;
 
-  .time-edit {
+  .psn-actions {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 4px 8px;
+    min-width: 0;
+  }
 
-    input {
-      width: 52px;
-      background: var(--app-chip);
-      border: 1px solid var(--app-border);
-      border-radius: 6px;
-      color: var(--ion-text-color);
-      font-size: 0.8rem;
-      padding: 3px 6px;
-      outline: none;
-      text-align: right;
-
-      &:focus { border-color: var(--ion-color-primary); }
-    }
-
-    small { color: var(--ion-color-medium); font-size: 0.72rem; }
-
-    .saved {
-      color: var(--ion-color-success);
-      font-size: 0.68rem;
-      font-style: normal;
-      margin-left: 4px;
-    }
+  .saved {
+    color: var(--ion-color-success);
+    font-size: 0.72rem;
+    font-style: normal;
   }
 }
 

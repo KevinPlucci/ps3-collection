@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { PSN_TYPE_TO_CATEGORY } from './checklist-categories';
-import { ChecklistService } from './checklist.service';
+import { AddOptions, ChecklistItem, ChecklistService } from './checklist.service';
 import { CollectionService } from './collection.service';
 import { Game } from './models';
 import { PsnTitleIndex, findPsnName, normKey } from './psn-match';
@@ -61,7 +61,10 @@ export interface ImportResult {
 
 /** Resultado de importar los trofeos de UN juego. */
 export interface TrophyImportResult {
+  /** trofeos nuevos en el checklist */
   added: number;
+  /** trofeos que ya estaban y cambiaron (ganados desde la última vez, ícono, descripción) */
+  updated: number;
   total: number;
 }
 
@@ -120,8 +123,9 @@ export class PsnService {
 
   /**
    * Importa la lista completa de trofeos de UN juego al checklist del usuario,
-   * con su estado real de PSN. Dedupea por título: re-importar solo agrega los
-   * que falten (así se recupera cualquier trofeo borrado por error).
+   * con su estado real de PSN. Re-importar agrega los que falten (así se
+   * recupera cualquier trofeo borrado por error) y actualiza los que ya
+   * estaban: antes los ganados desde la última vez quedaban sin marcar.
    * Lanza PsnError con un mensaje ya listo para mostrar.
    */
   async importTrophies(game: Game): Promise<TrophyImportResult> {
@@ -145,31 +149,49 @@ export class PsnService {
       throw new PsnError(res.message ?? 'PSN no respondió — probá más tarde.');
     }
 
-    const existing = new Set(
-      this.checklist.forGame(game.k, 'trophy').map((t) => normKey(t.title)),
+    const existentes = new Map(
+      this.checklist.forGame(game.k, 'trophy').map((t) => [normKey(t.title), t]),
     );
-    let added = 0;
+    const nuevos: { title: string; opts: AddOptions }[] = [];
+    const cambios: { id: string; patch: Partial<ChecklistItem> }[] = [];
     for (const t of res.trophies) {
-      if (existing.has(normKey(t.name))) continue;
-      this.checklist.add(game.k, 'trophy', t.name, {
-        category: PSN_TYPE_TO_CATEGORY[t.type] ?? 'bronce',
-        done: t.earned,
-        detail: t.detail,
-        iconUrl: t.icon,
-        hidden: t.hidden,
-      });
-      added++;
+      const prev = existentes.get(normKey(t.name));
+      if (!prev) {
+        nuevos.push({
+          title: t.name,
+          opts: {
+            category: PSN_TYPE_TO_CATEGORY[t.type] ?? 'bronce',
+            done: t.earned,
+            detail: t.detail,
+            iconUrl: t.icon,
+            hidden: t.hidden,
+          },
+        });
+        continue;
+      }
+      // un trofeo ganado no se pierde: PSN solo puede sumar; lo marcado a
+      // mano (jugado sin conexión, por ejemplo) se respeta
+      const patch: Partial<ChecklistItem> = {};
+      if (t.earned && !prev.done) patch.done = true;
+      if (t.icon && t.icon !== prev.iconUrl) patch.iconUrl = t.icon;
+      if (t.detail && t.detail !== prev.detail) patch.detail = t.detail;
+      if (Object.keys(patch).length) cambios.push({ id: prev.id, patch });
     }
-    return { added, total: res.trophies.length };
+    const added = this.checklist.addMany(game.k, 'trophy', nuevos);
+    const updated = this.checklist.updateMany(cambios);
+    return { added, updated, total: res.trophies.length };
   }
 
   /**
-   * Trae todos los juegos PS3 de la cuenta PSN, los marca en Míos y guarda
-   * su % de trofeos. Como PSN no dice la región del disco, se marca la
-   * primera edición del grupo (orden US → EU → JP → AS → KR); se puede
-   * corregir a mano desde el modal de ediciones.
+   * Trae todos los juegos PS3 de la cuenta PSN y guarda su % de trofeos.
+   * Con `agregarAMios` (el botón de Míos) además marca en la colección los
+   * que no estaban: como PSN no dice la región del disco, la primera edición
+   * del grupo (orden US → EU → JP → AS → KR), corregible desde el modal de
+   * ediciones. Sin él (el «Actualizar» de la ficha) solo refresca el
+   * progreso: PSN registra lo jugado, no lo que tenés en disco, y antes un
+   * juego quitado de Míos volvía a aparecer al actualizar.
    */
-  async importAll(games: Game[]): Promise<ImportResult> {
+  async importAll(games: Game[], { agregarAMios = true }: { agregarAMios?: boolean } = {}): Promise<ImportResult> {
     const client = this.supabase.client;
     if (!client) throw new PsnError('Sincronización no configurada.');
     if (!this.auth.psnToken()) {
@@ -192,7 +214,7 @@ export class PsnService {
         }
         matched++;
         next.set(g.k, toProgress(g.k, pg));
-        if (this.collection.ownedInGroup(g) === 0) serials.push(g.eds[0].id);
+        if (agregarAMios && this.collection.ownedInGroup(g) === 0) serials.push(g.eds[0].id);
       }
 
       this.persist(next);

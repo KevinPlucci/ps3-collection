@@ -14,9 +14,23 @@ export class FakeDb {
   readonly tablas: Record<string, Fila[]> = {};
   /** si se activa, toda escritura falla (simula estar sin red) */
   sinRed = false;
+  /** cada upsert/delete que llegó, para verificar cuántos pedidos se hicieron */
+  readonly escrituras: { tabla: string; op: 'upsert' | 'delete'; filas: number }[] = [];
+  /** respuesta de las Edge Functions (functions.invoke); por defecto, error */
+  funciones: (nombre: string, body: unknown) => { data: unknown; error: { message: string } | null } =
+    (nombre) => ({ data: null, error: { message: `función ${nombre} no prevista en el test` } });
+  /** cada invoke recibido */
+  readonly invocaciones: { nombre: string; body: unknown }[] = [];
+
+  readonly functions = {
+    invoke: (nombre: string, opts: { body?: unknown } = {}) => {
+      this.invocaciones.push({ nombre, body: opts.body });
+      return Promise.resolve(this.funciones(nombre, opts.body));
+    },
+  };
 
   from(tabla: string): FakeQuery {
-    return new FakeQuery(this, (this.tablas[tabla] ??= []));
+    return new FakeQuery(this, tabla, (this.tablas[tabla] ??= []));
   }
 
   get client(): SupabaseClient {
@@ -31,7 +45,7 @@ class FakeQuery implements PromiseLike<{ data: Fila[] | null; error: unknown }> 
   private nuevas: Fila[] = [];
   private conflicto: string[] = [];
 
-  constructor(private readonly db: FakeDb, private readonly filas: Fila[]) {}
+  constructor(private readonly db: FakeDb, private readonly tabla: string, private readonly filas: Fila[]) {}
 
   select(): this { return this; }
   eq(col: string, v: unknown): this { this.filtros.push((f) => f[col] === v); return this; }
@@ -55,6 +69,11 @@ class FakeQuery implements PromiseLike<{ data: Fila[] | null; error: unknown }> 
   private ejecutar(): { data: Fila[] | null; error: unknown } {
     if (this.op !== 'select' && this.db.sinRed) return { data: null, error: new Error('Failed to fetch') };
     const pasa = (f: Fila) => this.filtros.every((fn) => fn(f));
+    if (this.op !== 'select') {
+      this.db.escrituras.push({
+        tabla: this.tabla, op: this.op, filas: this.op === 'upsert' ? this.nuevas.length : this.filas.filter(pasa).length,
+      });
+    }
     if (this.op === 'delete') {
       for (let i = this.filas.length - 1; i >= 0; i--) if (pasa(this.filas[i])) this.filas.splice(i, 1);
       return { data: null, error: null };
@@ -72,10 +91,17 @@ class FakeQuery implements PromiseLike<{ data: Fila[] | null; error: unknown }> 
   }
 }
 
-export function provideFakeBackend(db: FakeDb, uid: string | null) {
+export function provideFakeBackend(db: FakeDb, uid: string | null, opts: { psnToken?: string } = {}) {
   return [
     { provide: SupabaseService, useValue: { client: db.client, isConfigured: true } },
-    { provide: AuthService, useValue: { ready: signal(true), user: signal(uid ? { id: uid } : null) } },
+    {
+      provide: AuthService,
+      useValue: {
+        ready: signal(true),
+        user: signal(uid ? { id: uid } : null),
+        psnToken: signal(opts.psnToken ?? null),
+      },
+    },
   ];
 }
 
