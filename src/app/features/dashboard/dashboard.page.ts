@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { CatalogService } from '../../core/catalog.service';
@@ -23,6 +24,12 @@ interface RegionMeter {
   pct: number;
 }
 
+/**
+ * Ancho mínimo del relleno de una barra de progreso, en px: con 3 de 1.821
+ * mediría 0,2 % (menos de un píxel) y parecería vacía. Con nada sigue en 0.
+ */
+export const minFillPx = (owned: number) => (owned > 0 ? 4 : 0);
+
 interface RecentItem {
   edition: Edition;
   title: string;
@@ -35,7 +42,7 @@ const CHART_H = 150; // altura máx. de columna en px
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, CoverImgComponent],
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, CoverImgComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
@@ -132,6 +139,8 @@ export class DashboardPage implements OnInit {
     const { done, total } = this.modeProgress();
     return total ? (done / total) * 100 : 0;
   });
+
+  protected readonly minFillPx = minFillPx;
 
   protected readonly recent = computed<RecentItem[]>(() => {
     const bySerial = new Map<string, RecentItem>();

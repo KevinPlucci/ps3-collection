@@ -22,8 +22,8 @@
     <div class="statline">
       <div class="mini-bar"><i [style.width.%]="progress() * 100"></i></div>
       <span>
-        {{ modeProgress().done }}/{{ modeProgress().total }} {{ modeProgress().unit }}
-        · {{ (progress() * 100).toFixed(1) }}% · mostrando {{ filtered().length }}
+        {{ modeProgress().done | number }}/{{ modeProgress().total | number }} {{ modeProgress().unit }}
+        · {{ progress() * 100 | number: '1.1-1' }} % · mostrando {{ filtered().length | number }}
       </span>
     </div>
 

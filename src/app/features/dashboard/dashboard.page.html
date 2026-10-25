@@ -9,28 +9,28 @@
     <div class="kpis">
       <div class="tile">
         <div class="label">Progreso ({{ modeProgress().unit }})</div>
-        <div class="value">{{ modeProgress().done }}<span class="of">/{{ modeProgress().total }}</span></div>
+        <div class="value">{{ modeProgress().done | number }}<span class="of">/{{ modeProgress().total | number }}</span></div>
         <div class="meter">
-          <i [style.width.%]="gamesPct()"></i>
+          <i [style.width.%]="gamesPct()" [style.min-width.px]="minFillPx(modeProgress().done)"></i>
         </div>
-        <div class="delta">{{ gamesPct().toFixed(1) }}% según tu criterio de colección</div>
+        <div class="delta">{{ gamesPct() | number: '1.1-1' }} % según tu criterio de colección</div>
       </div>
       <div class="tile">
         <div class="label">Ediciones que tengo</div>
-        <div class="value">{{ collection.ownedCount() }}<span class="of">/{{ catalog.totalEditions() }}</span></div>
+        <div class="value">{{ collection.ownedCount() | number }}<span class="of">/{{ catalog.totalEditions() | number }}</span></div>
         <div class="delta">contando reediciones y regiones</div>
       </div>
       <div class="tile">
         <div class="label">Región más avanzada</div>
         @if (topRegion(); as top) {
           <div class="value">{{ top.label }}</div>
-          <div class="delta">{{ top.owned }} de {{ top.total }} ediciones ({{ top.pct.toFixed(1) }}%)</div>
+          <div class="delta">{{ top.owned | number }} de {{ top.total | number }} ediciones ({{ top.pct | number: '1.1-1' }} %)</div>
         }
       </div>
       @if (prices.available()) {
         <div class="tile">
           <div class="label">Valor estimado</div>
-          <div class="value">{{ '$' + collectionValue().sum.toLocaleString('es-AR') }}</div>
+          <div class="value">$ {{ collectionValue().sum | number: '1.0-0' }}</div>
           <div class="delta">USD · {{ collectionValue().priced }} de {{ collection.ownedCount() }} ediciones con precio</div>
         </div>
       }
@@ -63,7 +63,7 @@
           @for (b of yearBars(); track b.year) {
             <div class="slot">
               @if (b.year === peakYear().year) {
-                <div class="peak-label">{{ b.total }}</div>
+                <div class="peak-label">{{ b.total | number }}</div>
               }
               <div class="stack">
                 <div class="seg rest" [style.height.px]="b.restPx"></div>
@@ -72,7 +72,7 @@
               <div class="x-label">’{{ b.year % 100 < 10 ? '0' + (b.year % 100) : b.year % 100 }}</div>
               <div class="tip">
                 <b>{{ b.year }}</b><br />
-                {{ b.total }} ediciones<br />
+                {{ b.total | number }} ediciones<br />
                 Tengo {{ b.owned }}
               </div>
             </div>
@@ -85,9 +85,9 @@
             @for (b of yearBars(); track b.year) {
               <tr>
                 <td>{{ b.year }}</td>
-                <td>{{ b.total }}</td>
+                <td>{{ b.total | number }}</td>
                 <td>{{ b.owned }}</td>
-                <td>{{ b.total ? (b.owned / b.total * 100).toFixed(1) : 0 }}%</td>
+                <td>{{ (b.total ? b.owned / b.total * 100 : 0) | number: '1.1-1' }} %</td>
               </tr>
             }
           </tbody>
@@ -104,9 +104,9 @@
           <div class="meter-row">
             <span class="m-label">{{ m.label }} <span class="m-code">{{ m.region }}</span></span>
             <div class="m-bar">
-              <i [style.width.%]="m.pct"></i>
+              <i [style.width.%]="m.pct" [style.min-width.px]="minFillPx(m.owned)"></i>
             </div>
-            <span class="m-value">{{ m.owned }}/{{ m.total }} · {{ m.pct.toFixed(1) }}%</span>
+            <span class="m-value">{{ m.owned | number }}/{{ m.total | number }} · {{ m.pct | number: '1.1-1' }} %</span>
           </div>
         }
       </div>

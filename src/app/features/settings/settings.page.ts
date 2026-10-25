@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -15,7 +16,7 @@ import { WishlistService } from '../../core/wishlist.service';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [FormsModule, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, IonButton, IonSpinner],
+  imports: [FormsModule, DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, IonButton, IonSpinner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],

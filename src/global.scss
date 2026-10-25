@@ -72,6 +72,22 @@ ion-tab-bar {
 
 ion-tab-button {
   --color-selected: #7fb0ff;
+  /* 6 pestañas en un celular: con el padding de Ionic (12 px por lado) no
+     entraban y la barra se desbordaba (se cortaban «Catálogo» y «Ajustes») */
+  --padding-start: 2px;
+  --padding-end: 2px;
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  ion-tab-button ion-label { font-size: 11px; }
+}
+
+/* Botones en minúscula, como las píldoras y títulos del resto de la app:
+   Ionic (modo Material) los ponía en MAYÚSCULAS («CERRAR», «INICIAR CÁMARA») */
+ion-button {
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /* ---- Fondo XMB: gradiente profundo + blobs de color + onda ---- */

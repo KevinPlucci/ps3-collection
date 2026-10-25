@@ -5,8 +5,14 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalo
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { ChunkReloadErrorHandler } from './app/core/chunk-reload.handler';
-import { ErrorHandler, isDevMode } from '@angular/core';
+import { ErrorHandler, LOCALE_ID, isDevMode } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeEsAr from '@angular/common/locales/es-AR';
 import { provideServiceWorker } from '@angular/service-worker';
+
+// números en formato argentino en toda la app (DecimalPipe): «0,2» y «2.142»,
+// no «0.2» y «2142»
+registerLocaleData(localeEsAr);
 
 // El redirect inicial del router pisa los query params: se preservan acá
 // para ganchos de testing (?testModal=1) antes de arrancar.
@@ -15,6 +21,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
+    { provide: LOCALE_ID, useValue: 'es-AR' },
     // recarga sola si un chunk lazy quedó viejo tras un deploy (ver el handler)
     { provide: ErrorHandler, useClass: ChunkReloadErrorHandler },
     provideIonicAngular(),

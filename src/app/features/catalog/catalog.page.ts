@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import {
   IonContent, IonHeader, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
@@ -31,7 +32,7 @@ interface SpeechRecognitionLike {
   standalone: true,
   imports: [
     IonHeader, IonToolbar, IonContent, IonSearchbar, IonSelect, IonSelectOption,
-    IonInfiniteScroll, IonInfiniteScrollContent, GameCardComponent,
+    IonInfiniteScroll, IonInfiniteScrollContent, GameCardComponent, DecimalPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalog.page.html',

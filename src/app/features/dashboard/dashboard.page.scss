@@ -1,8 +1,11 @@
 // Paleta del dashboard, validada con dataviz/validate_palette.js
 // contra la superficie #1e232e (modo oscuro): #16a05f PASA los 4 checks.
-// El track de los meters es un paso oscuro de la misma rampa (no-dato).
+// "Me falta" y el track van en el gris de contexto, no en un verde oscuro:
+// con un progreso de 0,2 % el track verde se leía como una barra llena y
+// las columnas de "me falta" parecían ediciones que ya tenías.
 $viz-own: #16a05f;
-$viz-track: #223c2e;
+$viz-rest: rgba(150, 170, 210, 0.24);
+$viz-track: rgba(150, 170, 210, 0.12);
 
 .wrap {
   max-width: 1100px;
@@ -120,7 +123,7 @@ $viz-track: #223c2e;
     vertical-align: -1px;
 
     &.own { background: $viz-own; }
-    &.rest { background: $viz-track; }
+    &.rest { background: $viz-rest; }
   }
 }
 
@@ -161,7 +164,7 @@ $viz-track: #223c2e;
     width: 100%;
 
     &.own { background: $viz-own; }
-    &.rest { background: $viz-track; }
+    &.rest { background: $viz-rest; }
 
     // extremo de dato redondeado (arriba del stack), base cuadrada
     &:first-child { border-radius: 4px 4px 0 0; }
@@ -241,6 +244,13 @@ $viz-track: #223c2e;
   color: var(--ion-color-medium);
   font-size: 0.68rem;
   margin-left: 4px;
+  white-space: nowrap;
+
+  // en el celular el código va debajo: si no, «NTSC-U» se partía en dos renglones
+  @media (max-width: 560px) {
+    display: block;
+    margin-left: 0;
+  }
 }
 
 .m-bar {
