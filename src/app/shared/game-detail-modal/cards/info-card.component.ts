@@ -112,8 +112,6 @@ export class InfoCardComponent implements OnInit {
     return this.psn.forGame(this.game().k) ?? null;
   });
 
-  protected readonly allSerials = computed(() => this.game().eds.map((e) => e.id));
-
   protected readonly launch = computed(() => {
     const ys = this.game().years;
     if (!ys.length) return 'sin fecha';

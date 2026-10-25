@@ -101,8 +101,6 @@ export class GameCardComponent {
     this.wishlist.toggle(this.game().k);
   }
 
-  protected readonly allSerials = computed(() => this.game().eds.map((e) => e.id));
-
   protected short(r: string): string {
     return REGION_SHORT[r as keyof typeof REGION_SHORT] ?? r;
   }

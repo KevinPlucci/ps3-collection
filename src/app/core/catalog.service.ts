@@ -14,9 +14,23 @@ export class CatalogService {
   readonly allYears = signal<number[]>([]);
   readonly totalEditions = signal(0);
 
-  async load(): Promise<void> {
-    if (this.loaded()) return;
+  private cargando: Promise<void> | null = null;
+
+  /**
+   * Idempotente y compartida: la llaman varias pantallas al iniciarse, y antes
+   * dos llamadas seguidas bajaban y procesaban el JSON (434 KB) dos veces.
+   */
+  load(): Promise<void> {
+    this.cargando ??= this.fetchCatalog().catch((e) => {
+      this.cargando = null; // que el próximo intento vuelva a probar
+      throw e;
+    });
+    return this.cargando;
+  }
+
+  private async fetchCatalog(): Promise<void> {
     const res = await fetch('assets/catalog.json');
+    if (!res.ok) throw new Error(`catalog.json: HTTP ${res.status}`);
     const raw: { t: string; k: string; eds: Edition[] }[] = await res.json();
 
     const years = new Set<number>();

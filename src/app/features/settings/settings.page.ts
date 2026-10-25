@@ -92,7 +92,8 @@ export class SettingsPage {
     // durante la transición, y como los fondos son transparentes (estética
     // XMB) se veían las dos pantallas mezcladas ("pantalla fantasma").
     await this.navCtrl.navigateRoot('/entrar', { animated: false });
-    await this.toast('Sesión cerrada. Tus marcas siguen guardadas en este dispositivo.');
+    // al salir se borra la copia local (aislamiento por cuenta): lo que queda es la nube
+    await this.toast('Sesión cerrada. Tu colección queda guardada en tu cuenta.');
   }
 
   /**

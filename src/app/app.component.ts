@@ -6,7 +6,6 @@ import { BarcodeService } from './core/barcode.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
-import { PlaytimeService } from './core/playtime.service';
 import { PricesService } from './core/prices.service';
 import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
@@ -33,7 +32,6 @@ export class AppComponent {
     inject(BarcodeService);
     inject(ChecklistService);
     inject(PsnService);
-    inject(PlaytimeService);
 
     // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
     void prices.load();
@@ -45,6 +43,10 @@ export class AppComponent {
       swu.versionUpdates.subscribe((ev) => {
         if (ev.type === 'VERSION_READY') document.location.reload();
       });
+      // el SW ya no puede servir archivos de la versión en uso (p. ej. un
+      // chunk que el deploy borró y no estaba en caché): seguir así solo
+      // produce pantallas rotas, recargar toma la versión nueva
+      swu.unrecoverable.subscribe(() => document.location.reload());
       // Buscar versión nueva apenas arranca y al volver a la pestaña: si el
       // usuario deja la app abierta días, sus chunks quedan viejos y las
       // pantallas que todavía no abrió fallan al cargar.

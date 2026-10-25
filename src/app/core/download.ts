@@ -4,5 +4,6 @@ export function downloadFile(name: string, content: string, type: string): void 
   a.href = URL.createObjectURL(new Blob([content], { type }));
   a.download = name;
   a.click();
-  URL.revokeObjectURL(a.href);
+  // revocar en el mismo tick puede cancelar la descarga en Firefox/Safari
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

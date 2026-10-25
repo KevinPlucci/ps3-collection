@@ -80,25 +80,48 @@ el mismo código funciona en el navegador de escritorio con webcam.
 
 ```bash
 npm install          # dependencias
-npx ionic serve      # dev server con recarga en vivo
+npx ionic serve      # dev server con recarga en vivo (/cover/* va al proxy de producción)
 npx ng build         # build de producción (sale en www/)
+npx ng lint
+npx ng test --watch=false --browsers=ChromeHeadless   # tests unitarios
 ```
+
+El test end-to-end del backend usa una cuenta de **prueba** (escribe y borra filas;
+nunca la personal) que se pasa por variables de entorno:
+
+```powershell
+$env:E2E_EMAIL="prueba@..."; $env:E2E_PASSWORD="..."; node scripts/test_e2e.mjs
+```
+
+## Sincronización
+
+Cada dispositivo guarda una copia local (la app responde al instante y funciona sin red).
+Al abrir la app **manda la nube**, y encima se aplica lo que ese dispositivo cambió sin
+llegar a subir (registro de pendientes en `core/pending-ops.ts`). Antes se unía
+local ∪ nube y las bajas hechas en otro dispositivo reaparecían.
+
+## Carátulas
+
+Salen de GameTDB a través de un proxy propio (`functions/cover`, Pages Function con
+caché en Cloudflare). El idioma de cada carátula se resuelve de antemano en el campo
+`c` de `catalog.json`, así el cliente pide una sola URL por edición (o ninguna si no
+tiene arte):
+
+```bash
+node scripts/scan_covers.mjs   # lee el índice de los ZIP de carátulas de GameTDB (~1 min)
+```
+
+Lee solo el índice de los paquetes oficiales por idioma (pedidos Range, ~3 MB en total)
+y confirma con HEAD, despacio, las ediciones asiáticas que esos paquetes no traen
+(~1 h; reanudable). Conviene correrlo cuando se agregan ediciones al catálogo.
 
 ## Regenerar el catálogo maestro
 
 ```bash
 python scripts/build_seed.py   # descarga GameTDB + Redump y regenera supabase/seed.sql
+python scripts/build_assets.py # regenera src/assets/catalog.json (usa scripts/cache/covers.json)
 ```
 
 El cache de descargas queda en `scripts/cache/` (borrarlo para forzar datos frescos).
 Ojo: `seed.sql` es el seed inicial (asume tablas vacías); actualizar una base ya poblada
-con usuarios requiere el upsert por `serial_code` (previsto para una fase posterior).
-
-## Fases siguientes
-
-1. Catálogo con paridad a la página HTML actual (virtual scroll, filtros, modal ediciones)
-2. Cuentas + sincronización + importador del respaldo JSON/CSV
-3. Dashboard de estadísticas
-4. Wishlist
-5. Precios (PriceCharting, ~US$6/mes)
-6. Escáner de código de barras + build Android
+con usuarios requiere el upsert por `serial_code`.

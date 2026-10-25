@@ -73,11 +73,6 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
 export class EditionsModalComponent {
   @Input({ required: true }) game!: Game;
 
-  /** para que las reediciones sin carátula propia hereden la de una hermana */
-  protected get allSerials(): string[] {
-    return this.game.eds.map((e) => e.id);
-  }
-
   private readonly modalCtrl = inject(ModalController);
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
