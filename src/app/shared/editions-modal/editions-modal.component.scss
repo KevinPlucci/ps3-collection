@@ -137,3 +137,8 @@
     cursor: pointer;
   }
 }
+
+// en el celular el título del juego necesita el lugar: el corazón queda solo
+@media (max-width: 480px) {
+  .wish-label { display: none; }
+}

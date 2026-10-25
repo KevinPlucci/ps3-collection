@@ -96,6 +96,61 @@
   }
 }
 
+// buscador de la colección: mismo aspecto que el de trofeos del detalle
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--app-chip);
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  margin-bottom: 12px;
+
+  &:focus-within { border-color: var(--ion-color-primary); }
+
+  .ico { font-size: 0.85rem; opacity: 0.7; }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--ion-text-color);
+    font-size: 0.86rem;
+    padding: 4px 0;
+
+    &::-webkit-search-cancel-button { display: none; }
+  }
+
+  .count {
+    font-size: 0.74rem;
+    color: var(--ion-color-medium);
+    white-space: nowrap;
+  }
+
+  .clear {
+    background: none;
+    border: none;
+    color: var(--ion-color-medium);
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 4px 6px;
+    min-width: 28px;
+    min-height: 28px;
+
+    &:hover { color: var(--ion-text-color); }
+  }
+}
+
+.no-match {
+  color: var(--ion-color-medium);
+  font-size: 0.88rem;
+  text-align: center;
+  padding: 24px 0;
+}
+
 // importar juegos de PSN (#28)
 .psn-line {
   display: flex;

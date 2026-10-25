@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   IonContent, IonHeader, IonSpinner, IonTitle, IonToolbar, ModalController,
@@ -5,7 +6,7 @@ import {
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PsnService } from '../../core/psn.service';
-import { Edition, Game, REGION_LABEL, REGION_SHORT, Region } from '../../core/models';
+import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, normalize } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
 
@@ -17,7 +18,7 @@ interface OwnedRow {
 @Component({
   selector: 'app-mine',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonSpinner, CoverImgComponent],
+  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonSpinner, CoverImgComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mine.page.html',
   styleUrls: ['./mine.page.scss'],
@@ -49,6 +50,16 @@ export class MinePage implements OnInit {
       .reverse()
       .map((s) => bySerial.get(s))
       .filter((r): r is OwnedRow => r !== undefined);
+  });
+
+  /** Buscador de la colección: con un import de PSN puede haber cientos. */
+  protected readonly query = signal('');
+
+  protected readonly shown = computed<OwnedRow[]>(() => {
+    const q = normalize(this.query().trim());
+    if (!q) return this.owned();
+    return this.owned().filter((r) =>
+      normalize(`${r.edition.ft ?? ''} ${r.game.t} ${r.edition.id}`).includes(q));
   });
 
   protected readonly ownedGames = computed(() => {

@@ -16,6 +16,17 @@ ion-content {
     grid-template-columns: minmax(0, 460px);
     gap: 20px;
     padding-top: 20px;
+
+    // En el celular el formulario va arriba, debajo del logo: antes había que
+    // pasar cuatro tarjetas de presentación para llegar a «Entrar», y el botón
+    // de acceso rápido tapaba «¿Olvidaste tu contraseña?». La presentación se
+    // «disuelve» en la grilla para poder intercalar el panel entre sus partes.
+    .present { display: contents; }
+    .present .brand { order: 1; }
+    .present .tag { order: 2; margin: 0; }
+    .panel { order: 3; }
+    .present .features { order: 4; }
+    .present .symbols { order: 5; margin: 0; }
   }
 }
 

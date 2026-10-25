@@ -3,7 +3,7 @@ import {
   IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { heart, heartOutline } from 'ionicons/icons';
+import { close, heart, heartOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
@@ -25,11 +25,14 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
       <ion-toolbar>
         <ion-title>{{ game.t }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="toggleWish()" [color]="wished ? 'danger' : 'medium'">
+          <ion-button (click)="toggleWish()" [color]="wished ? 'danger' : 'medium'"
+                      [attr.aria-label]="wished ? 'Sacar de la wishlist' : 'Agregar a la wishlist'">
             <ion-icon slot="start" [name]="wished ? 'heart' : 'heart-outline'" />
-            {{ wished ? 'En wishlist' : 'Lo quiero' }}
+            <span class="wish-label">{{ wished ? 'En wishlist' : 'Lo quiero' }}</span>
           </ion-button>
-          <ion-button (click)="close()">Cerrar</ion-button>
+          <ion-button (click)="close()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close" />
+          </ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -102,7 +105,7 @@ export class EditionsModalComponent {
   }
 
   constructor() {
-    addIcons({ heart, heartOutline });
+    addIcons({ close, heart, heartOutline });
   }
 
   protected get wished(): boolean {

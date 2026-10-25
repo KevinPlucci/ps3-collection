@@ -65,13 +65,13 @@
           <!-- nombre y apellido (#3), con animación de entrada (#7) -->
           <div class="reg-extra" [class.show]="mode() === 'register'">
             <ion-input label="Nombre" labelPlacement="stacked" type="text" autocomplete="given-name"
-                       [(ngModel)]="firstName" name="firstName" placeholder="Kevin"
+                       [(ngModel)]="firstName" name="firstName" placeholder="Tu nombre"
                        [class.bad]="mode() === 'register' && firstName.length > 0 && !nameOk(firstName)" />
             @if (mode() === 'register' && firstName.length > 0 && !nameOk(firstName)) {
               <p class="field-error">Solo letras (espacios y guiones permitidos).</p>
             }
             <ion-input label="Apellido" labelPlacement="stacked" type="text" autocomplete="family-name"
-                       [(ngModel)]="lastName" name="lastName" placeholder="Plucci"
+                       [(ngModel)]="lastName" name="lastName" placeholder="Tu apellido"
                        [class.bad]="mode() === 'register' && lastName.length > 0 && !nameOk(lastName)" />
             @if (mode() === 'register' && lastName.length > 0 && !nameOk(lastName)) {
               <p class="field-error">Solo letras (espacios y guiones permitidos).</p>

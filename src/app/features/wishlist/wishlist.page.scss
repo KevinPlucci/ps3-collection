@@ -23,7 +23,11 @@
 .row {
   display: grid;
   grid-template-columns: 92px 1fr auto;
-  gap: 14px;
+  grid-template-areas:
+    "cover info side"
+    "cover controls side";
+  align-items: start;
+  gap: 4px 14px;
   background: var(--app-card);
   border: 1px solid var(--app-border);
   border-left-width: 3px;
@@ -37,6 +41,7 @@
 }
 
 .cover {
+  grid-area: cover;
   aspect-ratio: 3 / 3.45;
   border-radius: 8px;
   overflow: hidden;
@@ -45,6 +50,7 @@
 }
 
 .info {
+  grid-area: info;
   min-width: 0;
 }
 
@@ -70,6 +76,7 @@
 }
 
 .controls {
+  grid-area: controls;
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
@@ -102,6 +109,8 @@
 }
 
 .side {
+  grid-area: side;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -149,6 +158,25 @@
   }
 }
 
+// En el celular los tres campos iban uno debajo del otro y cada juego ocupaba
+// media pantalla: pasan a una fila de tres columnas a lo ancho de la tarjeta.
 @media (max-width: 540px) {
-  .row { grid-template-columns: 72px 1fr auto; }
+  .row {
+    grid-template-columns: 64px 1fr auto;
+    grid-template-areas:
+      "cover info side"
+      "controls controls controls";
+    row-gap: 10px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    ion-select, input {
+      min-width: 0;
+      width: 100%;
+    }
+  }
 }

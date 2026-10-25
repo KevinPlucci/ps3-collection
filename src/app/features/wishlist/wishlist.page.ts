@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import {
   IonContent, IonHeader, IonIcon, IonSelect, IonSelectOption, IonTitle, IonToolbar, ModalController,
@@ -23,7 +24,7 @@ interface WishRow {
   standalone: true,
   imports: [
     IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption, IonIcon,
-    CoverImgComponent,
+    CoverImgComponent, DecimalPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wishlist.page.html',

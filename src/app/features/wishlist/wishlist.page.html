@@ -9,7 +9,7 @@
       <div class="summary">
         <span><b>{{ wishlist.count() }}</b> juegos buscados</span>
         @if (wishlist.budget() > 0) {
-          <span>Presupuesto estimado: <b>{{ '$' + wishlist.budget().toFixed(0) }}</b></span>
+          <span>Presupuesto estimado: <b>$ {{ wishlist.budget() | number: '1.0-0' }}</b></span>
         }
       </div>
 
@@ -35,33 +35,33 @@
                   </span>
                 }
               </div>
+            </div>
 
-              <div class="controls">
-                <label>
-                  Prioridad
-                  <ion-select interface="popover" [value]="r.wish.priority"
-                              (ionChange)="setPriority(r.wish.k, $event)">
-                    <ion-select-option [value]="1">Alta</ion-select-option>
-                    <ion-select-option [value]="3">Media</ion-select-option>
-                    <ion-select-option [value]="5">Baja</ion-select-option>
-                  </ion-select>
-                </label>
-                <label>
-                  Región preferida
-                  <ion-select interface="popover" [value]="r.wish.region ?? ''"
-                              (ionChange)="setRegion(r.wish.k, $event)">
-                    <ion-select-option value="">Cualquiera</ion-select-option>
-                    @for (reg of r.game.regions; track reg) {
-                      <ion-select-option [value]="reg">{{ REGION_LABEL[reg] }} ({{ reg }})</ion-select-option>
-                    }
-                  </ion-select>
-                </label>
-                <label>
-                  Precio máx. ($)
-                  <input type="number" name="topePrecio" min="0" step="1" placeholder="sin tope"
-                         [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
-                </label>
-              </div>
+            <div class="controls">
+              <label>
+                Prioridad
+                <ion-select interface="popover" [value]="r.wish.priority"
+                            (ionChange)="setPriority(r.wish.k, $event)">
+                  <ion-select-option [value]="1">Alta</ion-select-option>
+                  <ion-select-option [value]="3">Media</ion-select-option>
+                  <ion-select-option [value]="5">Baja</ion-select-option>
+                </ion-select>
+              </label>
+              <label>
+                Región preferida
+                <ion-select interface="popover" [value]="r.wish.region ?? ''"
+                            (ionChange)="setRegion(r.wish.k, $event)">
+                  <ion-select-option value="">Cualquiera</ion-select-option>
+                  @for (reg of r.game.regions; track reg) {
+                    <ion-select-option [value]="reg">{{ REGION_LABEL[reg] }} ({{ reg }})</ion-select-option>
+                  }
+                </ion-select>
+              </label>
+              <label>
+                Precio máx. ($)
+                <input type="number" name="topePrecio" min="0" step="1" placeholder="sin tope"
+                       [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
+              </label>
             </div>
 
             <div class="side">

@@ -163,10 +163,10 @@
     <section class="card">
       <h2>Acerca de</h2>
       <p class="muted small">
-        Catálogo físico mundial de PS3: {{ catalog.games().length }} juegos ·
-        {{ catalog.totalEditions() }} ediciones · 5 regiones.<br />
-        Datos: GameTDB + Redump (GameDB-PS3). Carátulas: GameTDB.<br />
-        Fase actual: 2 (cuentas y sincronización).
+        Catálogo físico mundial de PS3: {{ catalog.games().length | number }} juegos ·
+        {{ catalog.totalEditions() | number }} ediciones · 5 regiones.<br />
+        Datos: GameTDB + Redump (GameDB-PS3). Carátulas: GameTDB, servidas desde
+        nuestro propio proxy con caché.
       </p>
     </section>
 

@@ -72,3 +72,6 @@ Thumbs.db
 # Datos descargados del pipeline
 scripts/cache/
 scripts/__pycache__/
+
+# Caché local del CLI de Supabase (versión, proyecto vinculado)
+supabase/.temp/

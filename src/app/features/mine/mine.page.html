@@ -7,12 +7,12 @@
 
     @if (owned().length) {
       <div class="summary card">
-        <div class="ring" title="{{ pct() }}% del catálogo">
+        <div class="ring" title="{{ pct() | number: '1.1-1' }} % del catálogo">
           <svg viewBox="0 0 40 40" aria-hidden="true">
             <circle class="track" cx="20" cy="20" r="16.5" />
             <circle class="bar" cx="20" cy="20" r="16.5" [attr.stroke-dasharray]="ringDash()" />
           </svg>
-          <span class="pct">{{ pct() }}<i>%</i></span>
+          <span class="pct">{{ pct() | number: '1.1-1' }}<i>%</i></span>
         </div>
         <div class="stats">
           <span class="stat-pill">🎮 <b>{{ ownedGames() }}</b> juegos</span>
@@ -41,8 +41,23 @@
         }
       </div>
 
+      <div class="search">
+        <span class="ico" aria-hidden="true">🔍</span>
+        <input type="search" name="buscarMios" placeholder="Buscar en tu colección por título o serial…"
+               aria-label="Buscar en tu colección" [value]="query()"
+               (input)="query.set($any($event.target).value)" />
+        @if (query()) {
+          <span class="count">{{ shown().length }} de {{ owned().length }}</span>
+          <button class="clear" type="button" (click)="query.set('')" aria-label="Limpiar búsqueda">✕</button>
+        }
+      </div>
+
+      @if (!shown().length) {
+        <p class="no-match">Ningún juego de tu colección coincide con «{{ query() }}».</p>
+      }
+
       <div class="grid">
-        @for (row of owned(); track row.edition.id) {
+        @for (row of shown(); track row.edition.id) {
           <div class="item" (click)="openModal(row.game)">
             <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
             <div class="i-title">{{ row.edition.ft ?? row.game.t }}</div>

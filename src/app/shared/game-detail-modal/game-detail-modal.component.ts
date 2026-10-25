@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
+  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { close } from 'ionicons/icons';
 import { ChecklistService } from '../../core/checklist.service';
 import { Game } from '../../core/models';
 import { EditionsModalComponent } from '../editions-modal/editions-modal.component';
@@ -23,7 +25,7 @@ type Tab = 'info' | 'trophy' | 'progress';
   selector: 'app-game-detail-modal',
   standalone: true,
   imports: [
-    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent,
+    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent,
     InfoCardComponent, TrophyCardComponent, ProgressCardComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +34,9 @@ type Tab = 'info' | 'trophy' | 'progress';
       <ion-toolbar>
         <ion-title>{{ game.t }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="close()">Cerrar</ion-button>
+          <ion-button (click)="close()" aria-label="Cerrar">
+            <ion-icon slot="icon-only" name="close" />
+          </ion-button>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
@@ -78,6 +82,10 @@ export class GameDetailModalComponent {
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly tab = signal<Tab>('info');
+
+  constructor() {
+    addIcons({ close });
+  }
 
   private readonly trophies = computed(() => {
     this.checklist.items();
