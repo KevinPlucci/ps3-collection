@@ -1,10 +1,12 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
+import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_checklists_v1';
 const LS_LAST_UID = 'ps3_checklists_last_uid';
-const PAGE = 1000;
+const LS_PENDING = 'ps3_checklists_pendientes_v1';
 
 /** trophy = card Trofeos (#24) · progress = card Porcentaje (#25) */
 export type ChecklistKind = 'trophy' | 'progress';
@@ -32,8 +34,9 @@ export type AddOptions = Partial<Pick<ChecklistItem, 'category' | 'done' | 'deta
 
 /**
  * Checklists por juego (trofeos y progreso al 100%) de las cards de Míos.
- * Fuente de verdad local con sync a checklist_items, mismo patrón que
- * wishlist/barcodes: merge por unión al entrar (gana lo local), push después.
+ * Copia local sincronizada con checklist_items, mismo patrón que colección
+ * y wishlist: al entrar manda la nube más lo pendiente de este dispositivo
+ * (ver PendingOps); después cada cambio se sube, en orden.
  */
 @Injectable({ providedIn: 'root' })
 export class ChecklistService {
@@ -46,20 +49,20 @@ export class ChecklistService {
   readonly synced = signal(false);
   readonly syncError = signal<string | null>(null);
 
+  private readonly pending = new PendingOps(LS_PENDING);
+  private readonly cola = new SerialQueue();
+
   constructor() {
-    effect(() => {
-      if (!this.auth.ready()) return; // ver nota en CollectionService
-      const user = this.auth.user();
-      const uid = user?.id ?? null;
-      if (localStorage.getItem(LS_LAST_UID) !== uid) {
+    watchAccount(this.auth, LS_LAST_UID, {
+      cambioDeCuenta: () => {
         this.persist(new Map());
-        localStorage.setItem(LS_LAST_UID, uid ?? '');
-      }
-      if (user) void this.syncOnLogin(user.id);
-      else {
+        this.pending.vaciar();
+      },
+      conUsuario: (uid) => void this.syncOnLogin(uid),
+      sinUsuario: () => {
         this.synced.set(false);
         this.syncError.set(null);
-      }
+      },
     });
   }
 
@@ -93,24 +96,23 @@ export class ChecklistService {
     const next = new Map(this._items());
     next.set(item.id, item);
     this.persist(next);
-    this.pushUpsert(item);
+    this.cambio(item.id, 'put');
   }
 
   toggle(id: string): void {
     const current = this._items().get(id);
     if (!current) return;
-    const item = { ...current, done: !current.done };
     const next = new Map(this._items());
-    next.set(id, item);
+    next.set(id, { ...current, done: !current.done });
     this.persist(next);
-    this.pushUpsert(item);
+    this.cambio(id, 'put');
   }
 
   remove(id: string): void {
     const next = new Map(this._items());
     if (!next.delete(id)) return;
     this.persist(next);
-    this.pushRemove(id);
+    this.cambio(id, 'del');
   }
 
   // ---------- Sincronización ----------
@@ -120,97 +122,83 @@ export class ChecklistService {
     if (!client) return;
     this.syncError.set(null);
     try {
+      const rows = await selectAll<{
+        id: string; game_key: string; kind: string; title: string; category: string | null;
+        done: boolean | null; position: number | null; detail: string | null;
+        icon_url: string | null; hidden: boolean | null;
+      }>((desde, hasta) => client
+        .from('checklist_items')
+        .select('id, game_key, kind, title, category, done, position, detail, icon_url, hidden')
+        .eq('user_id', uid)
+        .range(desde, hasta));
+
       const cloud = new Map<string, ChecklistItem>();
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await client
-          .from('checklist_items')
-          .select('id, game_key, kind, title, category, done, position, detail, icon_url, hidden')
-          .eq('user_id', uid)
-          .range(from, from + PAGE - 1);
-        if (error) throw error;
-        for (const row of data) {
-          cloud.set(row.id, {
-            id: row.id,
-            gameKey: row.game_key,
-            kind: row.kind as ChecklistKind,
-            title: row.title,
-            category: row.category ?? undefined,
-            done: !!row.done,
-            position: row.position ?? 0,
-            detail: row.detail ?? undefined,
-            iconUrl: row.icon_url ?? undefined,
-            hidden: row.hidden || undefined,
-          });
-        }
-        if (data.length < PAGE) break;
+      for (const row of rows) {
+        cloud.set(row.id, {
+          id: row.id,
+          gameKey: row.game_key,
+          kind: row.kind as ChecklistKind,
+          title: row.title,
+          category: row.category ?? undefined,
+          done: !!row.done,
+          position: row.position ?? 0,
+          detail: row.detail ?? undefined,
+          iconUrl: row.icon_url ?? undefined,
+          hidden: row.hidden || undefined,
+        });
       }
 
-      // unión: en conflicto por id gana lo local (este dispositivo)
-      const merged = new Map([...cloud, ...this._items()]);
-      this.persist(merged);
-
-      const rows = [...merged.values()].map((i) => ({
-        user_id: uid,
-        id: i.id,
-        game_key: i.gameKey,
-        kind: i.kind,
-        title: i.title,
-        category: i.category ?? null,
-        done: i.done,
-        position: i.position,
-        detail: i.detail ?? null,
-        icon_url: i.iconUrl ?? null,
-        hidden: i.hidden ?? false,
-      }));
-      for (let i = 0; i < rows.length; i += 500) {
-        const { error } = await client
-          .from('checklist_items')
-          .upsert(rows.slice(i, i + 500), { onConflict: 'user_id,id' });
-        if (error) throw error;
-      }
+      // de acá hasta synced=true no hay awaits: ningún cambio se cuela en el medio
+      const r = reconciliar(cloud, this._items(), this.pending);
+      this.persist(r.estado);
+      this.pending.anotar(r);
       this.synced.set(true);
+      await this.push(uid, r.subir, r.borrar);
     } catch (e) {
       this.syncError.set('Checklists sin sincronizar: ' + (e instanceof Error ? e.message : String(e)));
     }
   }
 
-  private pushUpsert(item: ChecklistItem): void {
+  /** Anota el cambio y, si la sesión ya está sincronizada, lo sube. */
+  private cambio(id: string, op: Op): void {
+    this.pending.marcar(id, op);
     const user = this.auth.user();
-    const client = this.supabase.client;
-    if (!user || !client || !this.synced()) return;
-    void (async () => {
-      const { error } = await client.from('checklist_items').upsert(
-        {
-          user_id: user.id,
-          id: item.id,
-          game_key: item.gameKey,
-          kind: item.kind,
-          title: item.title,
-          category: item.category ?? null,
-          done: item.done,
-          position: item.position,
-          detail: item.detail ?? null,
-          icon_url: item.iconUrl ?? null,
-          hidden: item.hidden ?? false,
-        },
-        { onConflict: 'user_id,id' },
-      );
-      if (error) this.syncError.set('El último cambio del checklist no llegó a la nube.');
-    })();
+    if (user && this.synced()) void this.push(user.id, op === 'put' ? [id] : [], op === 'del' ? [id] : []);
   }
 
-  private pushRemove(id: string): void {
-    const user = this.auth.user();
-    const client = this.supabase.client;
-    if (!user || !client || !this.synced()) return;
-    void (async () => {
-      const { error } = await client
-        .from('checklist_items')
-        .delete()
-        .eq('user_id', user.id)
-        .eq('id', id);
-      if (error) this.syncError.set('El último cambio del checklist no llegó a la nube.');
-    })();
+  /** Sube altas/cambios y bajas en orden; si falla, quedan pendientes para la próxima sync. */
+  private push(uid: string, subir: string[], borrar: string[]): Promise<void> {
+    return this.cola.run(async () => {
+      const client = this.supabase.client;
+      if (!client || (!subir.length && !borrar.length)) return;
+      try {
+        const items = this._items(); // valores al momento de subir: el último cambio gana
+        const filas = subir.flatMap((id) => {
+          const i = items.get(id);
+          return i
+            ? [{
+                user_id: uid,
+                id: i.id,
+                game_key: i.gameKey,
+                kind: i.kind,
+                title: i.title,
+                category: i.category ?? null,
+                done: i.done,
+                position: i.position,
+                detail: i.detail ?? null,
+                icon_url: i.iconUrl ?? null,
+                hidden: i.hidden ?? false,
+              }]
+            : [];
+        });
+        await upsertAll(client, 'checklist_items', filas, { onConflict: 'user_id,id' });
+        await deleteAll(client, 'checklist_items', uid, 'id', borrar);
+        subir.forEach((id) => this.pending.confirmar(id, 'put'));
+        borrar.forEach((id) => this.pending.confirmar(id, 'del'));
+      } catch {
+        this.syncError.set('El último cambio del checklist no llegó a la nube.');
+      }
+    });
   }
 
   // ---------- Internos ----------

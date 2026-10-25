@@ -1,15 +1,17 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { DbMapsService } from './db-maps.service';
 import { downloadFile } from './download';
 import { Game, coverUrls } from './models';
+import { PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
+import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_coleccion_v1'; // misma clave que la página HTML original
 const LS_MODE = 'ps3_criterio_v1';
 const LS_LAST_UID = 'ps3_coleccion_last_uid';
+const LS_PENDING = 'ps3_coleccion_pendientes_v1';
 const SERIAL_RE = /^B[CL][A-Z][SMD]\d{5}$/;
-const PAGE = 1000; // límite de filas por request de Supabase
 
 /**
  * Criterio de completitud de la colección:
@@ -26,10 +28,12 @@ export const MODE_LABEL: Record<CollectionMode, string> = {
 };
 
 /**
- * Colección del usuario. Fuente de verdad local (signals + localStorage),
- * con sincronización a Supabase cuando hay sesión:
- *  - al iniciar sesión: merge por UNIÓN local∪nube (nunca se pierden marcas)
- *  - después: cada toggle se propaga a la nube
+ * Colección del usuario. Copia local (signals + localStorage) para que la app
+ * responda al instante y funcione sin red, sincronizada con Supabase:
+ *  - al abrir la app: manda la nube, más lo que este dispositivo cambió y no
+ *    llegó a subir (ver PendingOps: antes se unía local∪nube y las bajas
+ *    hechas en otro dispositivo resucitaban)
+ *  - después: cada toggle se sube, en orden
  */
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
@@ -41,32 +45,24 @@ export class CollectionService {
   readonly ownedCount = computed(() => this._owned().size);
 
   readonly syncing = signal(false);
-  readonly synced = signal(false); // true tras el merge inicial de la sesión
+  readonly synced = signal(false); // true tras la reconciliación inicial de la sesión
   readonly syncError = signal<string | null>(null);
 
   private readonly maps = inject(DbMapsService);
+  private readonly pending = new PendingOps(LS_PENDING);
+  private readonly cola = new SerialQueue();
 
   constructor() {
-    effect(() => {
-      // esperar a que se resuelva la sesión inicial: sin este guard, el
-      // primer ciclo ve "sin usuario" (el signal arranca null hasta que
-      // getSession() resuelve) y dispara una limpieza espuria en cada
-      // refresco de página aunque la sesión siga siendo la misma
-      if (!this.auth.ready()) return;
-      const user = this.auth.user();
-      const uid = user?.id ?? null;
-      // distinta cuenta a la última vista en este dispositivo (login, logout,
-      // o cambio de usuario sin reload): se descarta el caché local para no
-      // mezclar ni filtrar la colección de un usuario a otro
-      if (localStorage.getItem(LS_LAST_UID) !== uid) {
+    watchAccount(this.auth, LS_LAST_UID, {
+      cambioDeCuenta: () => {
         this.persist(new Set());
-        localStorage.setItem(LS_LAST_UID, uid ?? '');
-      }
-      if (user) void this.syncOnLogin(user.id);
-      else {
+        this.pending.vaciar();
+      },
+      conUsuario: (uid) => void this.syncOnLogin(uid),
+      sinUsuario: () => {
         this.synced.set(false);
         this.syncError.set(null);
-      }
+      },
     });
   }
 
@@ -151,9 +147,10 @@ export class CollectionService {
     if (target) next.add(serial);
     else next.delete(serial);
     this.persist(next);
+    this.pending.marcar(serial, target ? 'put' : 'del');
 
     const user = this.auth.user();
-    if (user && this.synced()) void this.pushToggle(user.id, serial, target);
+    if (user && this.synced()) void this.push(user.id, target ? [serial] : [], target ? [] : [serial]);
   }
 
   // ---------- Respaldos ----------
@@ -176,9 +173,12 @@ export class CollectionService {
     const rows = ['Juego;Edición;Serial;Región;Año;La tengo;URL Carátula'];
     for (const g of games) {
       for (const e of g.eds) {
+        // absoluta (en un CSV una ruta relativa no lleva a ningún lado) y con
+        // el idioma resuelto; vacía si GameTDB no tiene arte para la edición
+        const cover = coverUrls(e.id, e.c)[0];
         rows.push([
           esc(g.t), esc(e.ft ?? g.t), e.id, e.r, e.y || '',
-          this.isOwned(e.id) ? 'SÍ' : 'NO', coverUrls(e.id)[0],
+          this.isOwned(e.id) ? 'SÍ' : 'NO', cover ? location.origin + cover : '',
         ].join(';'));
       }
     }
@@ -194,11 +194,15 @@ export class CollectionService {
     this.syncError.set(null);
     try {
       const cloud = await this.fetchCloudSerials(uid);
+      // de acá hasta synced=true no hay awaits: ningún toggle se cuela en el medio
       const local = this._owned();
-      const missing = [...local].filter((s) => !cloud.has(s));
-      if (missing.length) await this.pushSerials(uid, missing);
-      this.persist(new Set([...local, ...cloud]));
+      const r = reconciliar(asMap(cloud), asMap(local), this.pending);
+      // el orden del Set es el de marcado (Míos y "Últimos agregados" lo usan):
+      // se respeta el local y lo que llega de otro dispositivo va al final
+      this.persist(new Set([...[...local].filter((s) => r.estado.has(s)), ...r.estado.keys()]));
+      this.pending.anotar(r);
       this.synced.set(true);
+      await this.push(uid, r.subir, r.borrar);
     } catch (e) {
       this.syncError.set('No se pudo sincronizar: ' + (e instanceof Error ? e.message : String(e)));
     } finally {
@@ -206,67 +210,51 @@ export class CollectionService {
     }
   }
 
-  private async pushToggle(uid: string, serial: string, owned: boolean): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
-    try {
-      const editionId = (await this.maps.editionIdBySerial()).get(serial);
-      if (!editionId) return; // serial fuera del catálogo de la base
-      if (owned) {
-        const { error } = await client.from('collection_items').upsert(
-          { user_id: uid, edition_id: editionId },
-          { onConflict: 'user_id,edition_id', ignoreDuplicates: true },
-        );
-        if (error) throw error;
-      } else {
-        const { error } = await client.from('collection_items')
-          .delete().eq('user_id', uid).eq('edition_id', editionId);
-        if (error) throw error;
+  /** Sube altas y bajas en orden; si falla, quedan pendientes para la próxima sync. */
+  private push(uid: string, subir: string[], borrar: string[]): Promise<void> {
+    return this.cola.run(async () => {
+      const client = this.supabase.client;
+      if (!client || (!subir.length && !borrar.length)) return;
+      try {
+        const edMap = await this.maps.editionIdBySerial();
+        // un serial fuera del catálogo de la base no tiene fila que tocar
+        const ids = (serials: string[]) =>
+          serials.map((s) => edMap.get(s)).filter((id): id is number => id !== undefined);
+        await upsertAll(client, 'collection_items',
+          ids(subir).map((edition_id) => ({ user_id: uid, edition_id })),
+          { onConflict: 'user_id,edition_id', ignoreDuplicates: true });
+        await deleteAll(client, 'collection_items', uid, 'edition_id', ids(borrar));
+        subir.forEach((s) => this.pending.confirmar(s, 'put'));
+        borrar.forEach((s) => this.pending.confirmar(s, 'del'));
+      } catch {
+        this.syncError.set('El último cambio no llegó a la nube (se reintenta al volver a abrir la app).');
       }
-    } catch {
-      this.syncError.set('El último cambio no llegó a la nube (se reintenta al reiniciar sesión).');
-    }
-  }
-
-  private async pushSerials(uid: string, serials: string[]): Promise<void> {
-    const client = this.supabase.client!;
-    const edMap = await this.maps.editionIdBySerial();
-    const rows = serials
-      .map((s) => edMap.get(s))
-      .filter((id): id is number => id !== undefined)
-      .map((edition_id) => ({ user_id: uid, edition_id }));
-    for (let i = 0; i < rows.length; i += 500) {
-      const { error } = await client.from('collection_items').upsert(
-        rows.slice(i, i + 500),
-        { onConflict: 'user_id,edition_id', ignoreDuplicates: true },
-      );
-      if (error) throw error;
-    }
+    });
   }
 
   private async fetchCloudSerials(uid: string): Promise<Set<string>> {
     const client = this.supabase.client!;
     const editionToSerial = DbMapsService.invert(await this.maps.editionIdBySerial());
+    const rows = await selectAll<{ edition_id: number }>((desde, hasta) =>
+      client.from('collection_items').select('edition_id').eq('user_id', uid).range(desde, hasta));
     const result = new Set<string>();
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await client.from('collection_items')
-        .select('edition_id').eq('user_id', uid).range(from, from + PAGE - 1);
-      if (error) throw error;
-      for (const row of data) {
-        const serial = editionToSerial.get(row.edition_id);
-        if (serial) result.add(serial);
-      }
-      if (data.length < PAGE) break;
+    for (const row of rows) {
+      const serial = editionToSerial.get(row.edition_id);
+      if (serial) result.add(serial);
     }
     return result;
   }
 
-  /** Une serials a la colección; si hay sesión re-sincroniza. Devuelve el total. */
+  /** Une serials a la colección (respaldo, PSN) y sube los nuevos. Devuelve el total. */
   mergeSerials(serials: string[]): number {
-    const next = new Set([...this._owned(), ...serials]);
+    const prev = this._owned();
+    const nuevos = [...new Set(serials)].filter((s) => !prev.has(s));
+    const next = new Set([...prev, ...nuevos]);
     this.persist(next);
+    nuevos.forEach((s) => this.pending.marcar(s, 'put'));
     const user = this.auth.user();
-    if (user) void this.syncOnLogin(user.id);
+    // sin sync terminada, la reconciliación en curso (o la próxima) los sube
+    if (user && this.synced()) void this.push(user.id, nuevos, []);
     return next.size;
   }
 
@@ -285,5 +273,9 @@ export class CollectionService {
       return new Set();
     }
   }
+}
 
+/** Un Set como Map con valor de relleno, para reconciliar con la misma función que el resto. */
+function asMap(set: ReadonlySet<string>): Map<string, true> {
+  return new Map([...set].map((s) => [s, true]));
 }

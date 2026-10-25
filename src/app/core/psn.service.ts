@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { PSN_TYPE_TO_CATEGORY } from './checklist-categories';
 import { ChecklistService } from './checklist.service';
@@ -6,10 +6,10 @@ import { CollectionService } from './collection.service';
 import { Game } from './models';
 import { PsnTitleIndex, findPsnName, normKey } from './psn-match';
 import { SupabaseService } from './supabase.service';
+import { selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_psn_progress_v1';
 const LS_LAST_UID = 'ps3_psn_last_uid';
-const PAGE = 1000;
 
 export interface PsnProgress {
   /** norm_key del juego (Game.k) */
@@ -107,15 +107,9 @@ export class PsnService {
   readonly syncError = signal<string | null>(null);
 
   constructor() {
-    effect(() => {
-      if (!this.auth.ready()) return; // ver nota en CollectionService
-      const user = this.auth.user();
-      const uid = user?.id ?? null;
-      if (localStorage.getItem(LS_LAST_UID) !== uid) {
-        this.persist(new Map());
-        localStorage.setItem(LS_LAST_UID, uid ?? '');
-      }
-      if (user) void this.pull(user.id);
+    watchAccount(this.auth, LS_LAST_UID, {
+      cambioDeCuenta: () => this.persist(new Map()),
+      conUsuario: (uid) => void this.pull(uid),
     });
   }
 
@@ -259,27 +253,27 @@ export class PsnService {
     const client = this.supabase.client;
     if (!client) return;
     try {
+      const rows = await selectAll<{
+        game_key: string; progress: number | null; earned: number | null; total: number | null;
+        psn_title: string | null; last_trophy_at: string | null;
+      }>((desde, hasta) => client
+        .from('psn_progress')
+        .select('game_key, progress, earned, total, psn_title, last_trophy_at')
+        .eq('user_id', uid)
+        .range(desde, hasta));
       const cloud = new Map<string, PsnProgress>();
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await client
-          .from('psn_progress')
-          .select('game_key, progress, earned, total, psn_title, last_trophy_at')
-          .eq('user_id', uid)
-          .range(from, from + PAGE - 1);
-        if (error) throw error;
-        for (const row of data) {
-          cloud.set(row.game_key, {
-            gameKey: row.game_key,
-            progress: row.progress ?? 0,
-            earned: row.earned ?? 0,
-            total: row.total ?? 0,
-            psnTitle: row.psn_title ?? '',
-            lastPlayed: row.last_trophy_at ?? undefined,
-          });
-        }
-        if (data.length < PAGE) break;
+      for (const row of rows) {
+        cloud.set(row.game_key, {
+          gameKey: row.game_key,
+          progress: row.progress ?? 0,
+          earned: row.earned ?? 0,
+          total: row.total ?? 0,
+          psnTitle: row.psn_title ?? '',
+          lastPlayed: row.last_trophy_at ?? undefined,
+        });
       }
-      // unión: en conflicto gana lo local (recién importado en este dispositivo)
+      // unión: en conflicto gana lo local (recién importado en este dispositivo).
+      // Acá no hay bajas que se puedan resucitar: el progreso solo se agrega.
       this.persist(new Map([...cloud, ...this._progress()]));
     } catch (e) {
       this.syncError.set('Progreso PSN sin sincronizar: ' + (e instanceof Error ? e.message : String(e)));
@@ -298,14 +292,10 @@ export class PsnService {
       psn_title: p.psnTitle,
       last_trophy_at: p.lastPlayed ?? null,
     }));
-    for (let i = 0; i < rows.length; i += 500) {
-      const { error } = await client
-        .from('psn_progress')
-        .upsert(rows.slice(i, i + 500), { onConflict: 'user_id,game_key' });
-      if (error) {
-        this.syncError.set('El progreso de PSN no llegó a la nube.');
-        return;
-      }
+    try {
+      await upsertAll(client, 'psn_progress', rows, { onConflict: 'user_id,game_key' });
+    } catch {
+      this.syncError.set('El progreso de PSN no llegó a la nube.');
     }
   }
 
