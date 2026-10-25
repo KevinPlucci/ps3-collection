@@ -1,0 +1,11 @@
+{
+  "compilerOptions": {
+    "lib": ["deno.window"],
+    "strict": true
+  },
+  "nodeModulesDir": "none",
+  "tasks": {
+    "check": "deno check psn-trophies/index.ts yt-search/index.ts refresh-prices/index.ts",
+    "test": "deno test --allow-env psn-trophies/"
+  }
+}
