@@ -5,9 +5,9 @@ import {
 import { Edition, coverUrls } from '../../core/models';
 
 /**
- * Carátula de GameTDB con cadena de fallback de idiomas y placeholder
- * shimmer mientras carga (#12: sin esto, en móvil quedaba un hueco oscuro
- * y parecía colgado).
+ * Carátula de GameTDB con cadena de fallback de idiomas y una silueta de
+ * caja con brillo mientras carga (#12: sin esto, en móvil quedaba un hueco
+ * oscuro y parecía colgado).
  */
 @Component({
   selector: 'app-cover-img',
@@ -24,7 +24,18 @@ import { Edition, coverUrls } from '../../core/models';
         <img [src]="u" (load)="onLoad()" (error)="next()"
              decoding="async" [class.ready]="loaded()" [alt]="serial()" />
       }
-      @if (!loaded()) { <div class="shimmer"></div> }
+      @if (!loaded()) {
+        <!-- cargando: silueta de caja con brillo; el shimmer solo, sobre el
+             fondo oscuro, no se veía y la tarjeta parecía una caja negra rota -->
+        <div class="loading" aria-hidden="true">
+          <svg viewBox="0 0 60 74">
+            <rect x="3" y="2" width="54" height="70" rx="3" fill="#1d2333" stroke="#2c3550" />
+            <rect x="3" y="2" width="7" height="70" rx="3" fill="#171c29" />
+            <rect x="18" y="49" width="29" height="3" rx="1.5" fill="#2c3550" />
+            <rect x="18" y="56" width="20" height="3" rx="1.5" fill="#262e44" />
+          </svg>
+        </div>
+      }
     } @else {
       <!-- caja genérica: GameTDB no tiene arte para esta edición -->
       <div class="noimg" [title]="'Sin carátula disponible · ' + serial()">
@@ -52,17 +63,19 @@ import { Edition, coverUrls } from '../../core/models';
             width: 100%; height: 100%; background: #11141b; overflow: hidden; }
     img { width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
     img.ready { opacity: 1; }
-    .shimmer {
+    .loading {
       position: absolute; inset: 0;
-      background: linear-gradient(100deg, transparent 30%, rgba(120,150,220,.10) 50%, transparent 70%);
-      background-size: 200% 100%;
-      animation: shimmer 1.2s linear infinite;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(100deg, transparent 25%, rgba(120,150,220,.16) 50%, transparent 75%);
+      background-size: 220% 100%;
+      animation: shimmer 1.1s linear infinite;
     }
+    .loading svg { width: 44%; max-width: 70px; height: auto; opacity: .9; }
     @keyframes shimmer {
       from { background-position: 130% 0; }
-      to { background-position: -70% 0; }
+      to { background-position: -90% 0; }
     }
-    @media (prefers-reduced-motion: reduce) { .shimmer { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .loading { animation: none; } }
     .noimg {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 3px; width: 100%; height: 100%; padding: 8px; text-align: center;
@@ -91,16 +104,26 @@ export class CoverImgComponent {
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    // scrollMargin: dentro de ion-content el que recorta es su contenedor con
-    // scroll, y ahí rootMargin no llega; sin soporte se ignora y la carátula
-    // se pide recién al asomar
-    const io = typeof IntersectionObserver === 'undefined'
-      ? null
+    let io: IntersectionObserver | null = null;
+    let destruido = false;
+    const observar = (root: Element | null) => {
+      if (destruido) return;
       // si llegan varias entradas juntas (apareció y se ocultó), vale la última
-      : new IntersectionObserver((es) => this.visible.set(es[es.length - 1].isIntersecting),
-          { rootMargin: '300px', scrollMargin: '300px' } as IntersectionObserverInit);
-    if (io) io.observe(host);
-    else this.visible.set(true); // sin IntersectionObserver: comportamiento de siempre
+      io = new IntersectionObserver((es) => this.visible.set(es[es.length - 1].isIntersecting),
+        { root, rootMargin: '600px 0px' });
+      io.observe(host);
+    };
+    if (typeof IntersectionObserver === 'undefined') {
+      this.visible.set(true); // sin IntersectionObserver: comportamiento de siempre
+    } else {
+      // Dentro de ion-content lo que recorta es su contenedor con scroll (en su
+      // shadow DOM), y contra la ventana el margen no aplica: la carátula se
+      // pedía recién al asomar y al bajar se veían filas de cajas vacías.
+      // Observando ese contenedor, se piden 600 px antes de que aparezcan.
+      const content = host.closest('ion-content') as (HTMLElement & { getScrollElement?: () => Promise<HTMLElement> }) | null;
+      if (content?.getScrollElement) content.getScrollElement().then(observar, () => observar(null));
+      else observar(null);
+    }
 
     // pedir turno cuando hay URL nueva (alta o reintento) y la carátula se ve;
     // si deja de verse antes de que le toque, sale de la fila
@@ -115,7 +138,8 @@ export class CoverImgComponent {
       onCleanup(() => { if (turno.esperando) turno.liberar(); });
     });
     inject(DestroyRef).onDestroy(() => {
-      io?.disconnect();
+      destruido = true;
+      (io as IntersectionObserver | null)?.disconnect();
       this.liberar();
     });
   }
