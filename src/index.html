@@ -15,9 +15,8 @@
 
   <link rel="icon" type="image/png" href="assets/icon/favicon.png"/>
 
-  <!-- las carátulas vienen de GameTDB: adelantar el handshake TLS (#12) -->
-  <link rel="preconnect" href="https://art.gametdb.com" crossorigin/>
-  <link rel="dns-prefetch" href="https://art.gametdb.com"/>
+  <!-- las carátulas salen del mismo origen (/cover/, proxy en Cloudflare):
+       no hace falta preconectar con GameTDB -->
   <link rel="preconnect" href="https://obnvzyvtxmpyvflpyxic.supabase.co" crossorigin/>
 
   <!-- add to homescreen for ios -->

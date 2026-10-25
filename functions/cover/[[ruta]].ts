@@ -29,7 +29,9 @@ const manejar: PagesFunction = async ({ params, request, waitUntil }) => {
   }
 
   const cache = caches.default;
-  const clave = new Request(new URL(request.url).toString(), request);
+  // Clave siempre GET: la Cache API solo guarda y encuentra GET, así que con
+  // la del pedido un HEAD nunca pegaba en caché y bajaba la imagen entera.
+  const clave = new Request(new URL(request.url).toString(), { method: 'GET' });
   const cacheada = await cache.match(clave);
   if (cacheada) return cacheada;
 
@@ -41,6 +43,13 @@ const manejar: PagesFunction = async ({ params, request, waitUntil }) => {
     });
   } catch {
     return new Response('origen no disponible', { status: 502 });
+  }
+
+  // Cualquier otra cosa (5xx, 429 por exceso de pedidos, 403) es un problema
+  // pasajero de GameTDB, no "esta edición no tiene arte": no se cachea, o la
+  // carátula desaparecería un día entero por un error momentáneo.
+  if (!origen.ok && origen.status !== 404) {
+    return new Response('origen con error', { status: 502, headers: { 'Cache-Control': 'no-store' } });
   }
 
   // Un 404 también se cachea (más corto): así una edición sin arte no vuelve a

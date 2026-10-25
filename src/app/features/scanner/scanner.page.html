@@ -47,7 +47,7 @@
     <!-- ================= Resultado ================= -->
     @if (hit(); as h) {
       <section class="card result" [class.owned]="isOwned(h.serial)">
-        <div class="r-cover"><app-cover-img [edition]="h.edition" [overrideUrl]="barcodes.coverFor(h.serial)" /></div>
+        <div class="r-cover"><app-cover-img [edition]="h.edition" [fallbacks]="h.game.eds" [overrideUrl]="barcodes.coverFor(h.serial)" /></div>
         <div class="r-info">
           <div class="verdict">
             {{ isOwned(h.serial) ? '✔ ¡Ya la tenés!' : '✘ No la tenés' }}

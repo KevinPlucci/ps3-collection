@@ -26,6 +26,8 @@ interface RegionMeter {
 interface RecentItem {
   edition: Edition;
   title: string;
+  /** ediciones del mismo juego, para heredar carátula si esta no tiene */
+  siblings: Edition[];
 }
 
 const CHART_H = 150; // altura máx. de columna en px
@@ -134,7 +136,7 @@ export class DashboardPage implements OnInit {
   protected readonly recent = computed<RecentItem[]>(() => {
     const bySerial = new Map<string, RecentItem>();
     for (const g of this.catalog.games()) {
-      for (const e of g.eds) bySerial.set(e.id, { edition: e, title: e.ft ?? g.t });
+      for (const e of g.eds) bySerial.set(e.id, { edition: e, title: e.ft ?? g.t, siblings: g.eds });
     }
     return this.collection
       .lastAdded(8)

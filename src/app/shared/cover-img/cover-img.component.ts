@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, input, signal,
+  untracked,
+} from '@angular/core';
 import { Edition, coverUrls } from '../../core/models';
 
 /**
@@ -10,11 +13,16 @@ import { Edition, coverUrls } from '../../core/models';
   selector: 'app-cover-img',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Sin loading="lazy" a propósito: la URL se asigna recién cuando la carátula
+  // está a la vista y le toca turno. Con lazy, una tarjeta que se ocultaba
+  // (otra pestaña de Ionic queda en display:none) nunca disparaba load ni
+  // error, retenía su turno para siempre y trababa la cola: Míos quedaba con
+  // las cajas vacías detrás del catálogo.
   template: `
     @if (!failed()) {
       @if (src(); as u) {
         <img [src]="u" (load)="onLoad()" (error)="next()"
-             loading="lazy" decoding="async" [class.ready]="loaded()" [alt]="serial()" />
+             decoding="async" [class.ready]="loaded()" [alt]="serial()" />
       }
       @if (!loaded()) { <div class="shimmer"></div> }
     } @else {
@@ -77,26 +85,44 @@ export class CoverImgComponent {
   protected readonly loaded = signal(false);
   /** URL que se está cargando; vacía hasta que la cola da turno. */
   protected readonly src = signal<string | null>(null);
-  private turnoTomado = false;
+  /** El host está en pantalla (o cerca): solo así se pide turno. */
+  private readonly visible = signal(false);
+  private turno: CoverTicket | null = null;
 
   constructor() {
-    // pedir turno cada vez que cambia la URL a mostrar (alta o reintento)
-    effect(() => {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // scrollMargin: dentro de ion-content el que recorta es su contenedor con
+    // scroll, y ahí rootMargin no llega; sin soporte se ignora y la carátula
+    // se pide recién al asomar
+    const io = typeof IntersectionObserver === 'undefined'
+      ? null
+      // si llegan varias entradas juntas (apareció y se ocultó), vale la última
+      : new IntersectionObserver((es) => this.visible.set(es[es.length - 1].isIntersecting),
+          { rootMargin: '300px', scrollMargin: '300px' } as IntersectionObserverInit);
+    if (io) io.observe(host);
+    else this.visible.set(true); // sin IntersectionObserver: comportamiento de siempre
+
+    // pedir turno cuando hay URL nueva (alta o reintento) y la carátula se ve;
+    // si deja de verse antes de que le toque, sale de la fila
+    effect((onCleanup) => {
       const u = this.urls()[this.index()];
+      const visible = this.visible();
       if (!u) { this.src.set(null); return; }
-      void CoverQueue.tomar().then(() => {
-        this.turnoTomado = true;
-        this.src.set(u);
-      });
+      if (!visible || untracked(this.src) === u) return;
+      this.liberar(); // un turno de otra URL (cambió la edición) ya no sirve
+      const turno = CoverQueue.pedir(() => this.src.set(u));
+      this.turno = turno;
+      onCleanup(() => { if (turno.esperando) turno.liberar(); });
     });
-    inject(DestroyRef).onDestroy(() => this.liberar());
+    inject(DestroyRef).onDestroy(() => {
+      io?.disconnect();
+      this.liberar();
+    });
   }
 
   private liberar(): void {
-    if (this.turnoTomado) {
-      this.turnoTomado = false;
-      CoverQueue.liberar();
-    }
+    this.turno?.liberar();
+    this.turno = null;
   }
 
   /** Lo que el caché sabía de este serial ANTES de que este componente cargara.
@@ -206,30 +232,78 @@ class CoverMemory {
   }
 }
 
+/** Un lugar en la cola de carátulas: esperando, con turno, o terminado. */
+export class CoverTicket {
+  private estado: 'esperando' | 'activo' | 'listo' = 'esperando';
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor(
+    private readonly darTurno: () => void,
+    private readonly alTerminar: (t: CoverTicket, eraActivo: boolean) => void,
+  ) {}
+
+  get esperando(): boolean {
+    return this.estado === 'esperando';
+  }
+
+  /** @internal lo llama la cola cuando hay lugar */
+  activar(timeoutMs: number): void {
+    this.estado = 'activo';
+    // red de seguridad: si la imagen nunca dispara load ni error, el turno
+    // se devuelve igual y la cola sigue (antes eso la trababa para siempre)
+    this.timer = setTimeout(() => this.liberar(), timeoutMs);
+    this.darTurno();
+  }
+
+  /** Devuelve el turno (o deja la fila). Llamarlo de más no hace nada. */
+  liberar(): void {
+    if (this.estado === 'listo') return;
+    const eraActivo = this.estado === 'activo';
+    this.estado = 'listo';
+    if (this.timer) clearTimeout(this.timer);
+    this.alTerminar(this, eraActivo);
+  }
+}
+
 /**
  * Limita cuántas carátulas se piden a la vez.
  *
  * GameTDB es un servidor comunitario chico: medido, de 90 pedidos simultáneos
  * (lo que hacía el catálogo al abrirse, con ~120 tarjetas) solo respondía 32 y
- * el resto daba timeout — de ahí los ERR_CONNECTION_TIMED_OUT y el 504 en
- * consola. De a pocos responde bien.
+ * el resto daba timeout. Hoy las imágenes salen de nuestro proxy en
+ * Cloudflare, pero un caché frío igual termina en GameTDB, así que se sigue
+ * pidiendo de a pocos. Solo entran a la fila las carátulas visibles.
  */
-class CoverQueue {
-  private static readonly MAX = 5;
+export class CoverQueue {
+  static readonly MAX = 6;
+  static readonly TIMEOUT_MS = 12_000;
   private static activos = 0;
-  private static readonly cola: (() => void)[] = [];
+  private static readonly fila: CoverTicket[] = [];
 
-  static tomar(): Promise<void> {
-    if (this.activos < this.MAX) {
-      this.activos++;
-      return Promise.resolve();
-    }
-    return new Promise<void>((resolve) => this.cola.push(resolve));
+  /** Pide turno; `darTurno` se ejecuta cuando hay lugar (puede ser ya). */
+  static pedir(darTurno: () => void): CoverTicket {
+    const t = new CoverTicket(darTurno, (ticket, eraActivo) => {
+      if (eraActivo) this.activos--;
+      else {
+        const i = this.fila.indexOf(ticket);
+        if (i >= 0) this.fila.splice(i, 1);
+      }
+      this.avanzar();
+    });
+    this.fila.push(t);
+    this.avanzar();
+    return t;
   }
 
-  static liberar(): void {
-    const siguiente = this.cola.shift();
-    if (siguiente) siguiente();       // el turno pasa directo al que esperaba
-    else this.activos = Math.max(0, this.activos - 1);
+  /** Para tests: cuántos turnos hay en uso y cuántos esperan. */
+  static estado(): { activos: number; esperando: number } {
+    return { activos: this.activos, esperando: this.fila.length };
+  }
+
+  private static avanzar(): void {
+    while (this.activos < this.MAX && this.fila.length) {
+      this.activos++;
+      this.fila.shift()!.activar(this.TIMEOUT_MS);
+    }
   }
 }

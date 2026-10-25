@@ -44,7 +44,7 @@
       <div class="grid">
         @for (row of owned(); track row.edition.id) {
           <div class="item" (click)="openModal(row.game)">
-            <div class="cover"><app-cover-img [edition]="row.edition" /></div>
+            <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
             <div class="i-title">{{ row.edition.ft ?? row.game.t }}</div>
             <div class="i-meta">
               <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>

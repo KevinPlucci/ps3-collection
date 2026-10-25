@@ -119,7 +119,7 @@
         <div class="recent">
           @for (r of recent(); track r.edition.id) {
             <div class="recent-item" [title]="r.title">
-              <div class="cover"><app-cover-img [edition]="r.edition" /></div>
+              <div class="cover"><app-cover-img [edition]="r.edition" [fallbacks]="r.siblings" /></div>
               <div class="r-title">{{ r.title }}</div>
               <div class="r-serial">{{ r.edition.id }}</div>
             </div>
