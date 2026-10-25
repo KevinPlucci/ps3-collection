@@ -8,6 +8,8 @@
 // Deploy: vía Management API (scripts en scratchpad) o
 //         supabase functions deploy yt-search
 
+import { createClient } from 'jsr:@supabase/supabase-js@2';
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -15,6 +17,17 @@ const CORS = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+
+  // Solo usuarios de la app: la anon key es pública (viaja en el bundle) y sin
+  // esto cualquiera podía usar el proyecto como proxy de búsquedas de YouTube.
+  const supa = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+  });
+  const { data: { user } } = await supa.auth.getUser();
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'sin sesión' }),
+      { status: 401, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  }
 
   let q = '';
   try {

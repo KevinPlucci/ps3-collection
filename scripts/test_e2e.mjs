@@ -1,20 +1,27 @@
 // Test end-to-end del backend con la misma librería que usa la app.
 // Ejercita: registro/login, lectura del catálogo, RLS (negativo),
-// colección, wishlist y barcode_links con un usuario de prueba.
+// colección, wishlist, barcode_links, checklist y psn_progress.
 //
-// Uso:  node scripts/test_e2e.mjs
-// Requiere que "Confirm email" esté desactivado en Supabase Auth
-// (o que el usuario de prueba ya exista confirmado).
+// Uso (PowerShell):
+//   $env:E2E_EMAIL="prueba@..."; $env:E2E_PASSWORD="..."; node scripts/test_e2e.mjs
+// Usar una cuenta de PRUEBA, nunca la personal: el test escribe y borra filas.
+// Igual solo deshace lo que agrega (antes borraba la colección entera de la
+// cuenta al terminar). Requiere que el usuario de prueba exista confirmado
+// (o "Confirm email" desactivado en Supabase Auth).
 
 import { createClient } from '@supabase/supabase-js';
 
 const URL = 'https://obnvzyvtxmpyvflpyxic.supabase.co';
-const KEY = 'sb_publishable_nooQEpgT_bf2kfDdz_0XEQ_BTgoxxYm';
+const KEY = 'sb_publishable_nooQEpgT_bf2kfDdz_0XEQ_BTgoxxYm'; // clave pública (va en la app)
 
-// Cuenta real del usuario (opción B: confirmación por email activada).
-// Cambiá la contraseña desde la app cuando quieras.
-const EMAIL = 'kmplucci9911@gmail.com';
-const PASSWORD = 'PS3coleccion!2026';
+// Antes la contraseña real estaba escrita acá y quedó en el historial de git:
+// si no la cambiaste, cambiala.
+const EMAIL = process.env.E2E_EMAIL;
+const PASSWORD = process.env.E2E_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error('Faltan E2E_EMAIL y E2E_PASSWORD (variables de entorno) de una cuenta de prueba.');
+  process.exit(1);
+}
 
 let failures = 0;
 const ok = (name) => console.log(`  [OK]   ${name}`);
@@ -67,6 +74,8 @@ async function main() {
   const uid = session.user.id;
 
   // ---------- colección: alta, lectura, baja ----------
+  // lo que la cuenta ya tenía no se toca: al final se borra solo lo agregado acá
+  const agregadas = [];
   const serials = ['BLUS30443', 'BLES00826'];
   const { data: eds, error: edErr } = await supa
     .from('editions').select('id, serial_code').in('serial_code', serials);
@@ -74,6 +83,11 @@ async function main() {
     fail('mapeo serial->edition_id', edErr?.message ?? `encontradas=${eds?.length}`);
   } else {
     ok('mapeo serial->edition_id');
+    const { data: previas } = await supa.from('collection_items')
+      .select('edition_id').eq('user_id', uid).in('edition_id', eds.map((e) => e.id));
+    const yaEstaban = new Set((previas ?? []).map((p) => p.edition_id));
+    const nuevas = eds.filter((e) => !yaEstaban.has(e.id));
+    agregadas.push(...nuevas.map((e) => e.id));
     const rows = eds.map((e) => ({ user_id: uid, edition_id: e.id }));
     const { error: upErr } = await supa.from('collection_items')
       .upsert(rows, { onConflict: 'user_id,edition_id', ignoreDuplicates: true });
@@ -85,15 +99,20 @@ async function main() {
     if (count >= 2) ok(`colección: lectura propia (${count} filas)`);
     else fail('colección: lectura propia', `count=${count}`);
 
-    const { error: delErr } = await supa.from('collection_items')
-      .delete().eq('user_id', uid).eq('edition_id', eds[0].id);
-    if (delErr) fail('colección: delete', delErr.message);
-    else ok('colección: delete');
+    if (nuevas.length) {
+      const { error: delErr } = await supa.from('collection_items')
+        .delete().eq('user_id', uid).eq('edition_id', nuevas[0].id);
+      if (delErr) fail('colección: delete', delErr.message);
+      else ok('colección: delete');
+    } else ok('colección: delete (omitido: la cuenta ya tenía ambas ediciones)');
   }
 
   // ---------- wishlist: alta, update, baja ----------
   {
     const { data: g } = await supa.from('games').select('id').limit(1).single();
+    // si la cuenta ya lo tenía en la wishlist, se restaura tal cual al final
+    const { data: previo } = await supa.from('wishlist_items')
+      .select('*').eq('user_id', uid).eq('game_id', g.id).maybeSingle();
     const row = { user_id: uid, game_id: g.id, priority: 1, preferred_region: 'PAL', max_price: 25 };
     const { error: e1 } = await supa.from('wishlist_items').upsert(row, { onConflict: 'user_id,game_id' });
     if (e1) fail('wishlist: upsert', e1.message);
@@ -108,6 +127,7 @@ async function main() {
       .delete().eq('user_id', uid).eq('game_id', g.id);
     if (e3) fail('wishlist: delete', e3.message);
     else ok('wishlist: delete');
+    if (previo) await supa.from('wishlist_items').upsert(previo, { onConflict: 'user_id,game_id' });
   }
 
   // ---------- barcode_links: alta, lectura, baja ----------
@@ -174,37 +194,12 @@ async function main() {
     else ok('psn_progress: delete');
   }
 
-  // ---------- game_playtime: alta, update, lectura, baja ----------
-  {
-    const row = { user_id: uid, game_key: 'test e2e playtime', minutes: 150 };
-    const { error: e1 } = await supa.from('game_playtime').upsert(row, { onConflict: 'user_id,game_key' });
-    if (e1) fail('playtime: upsert', e1.message);
-    else ok('playtime: upsert');
+  // (game_playtime ya no se prueba: la app dejó de usar esa tabla)
 
-    const { error: e2 } = await supa.from('game_playtime')
-      .update({ minutes: 90 }).eq('user_id', uid).eq('game_key', 'test e2e playtime');
-    if (e2) fail('playtime: update', e2.message);
-    else ok('playtime: update');
-
-    const { data: d3 } = await supa.from('game_playtime')
-      .select('minutes').eq('user_id', uid).eq('game_key', 'test e2e playtime').single();
-    if (d3?.minutes === 90) ok('playtime: lectura propia');
-    else fail('playtime: lectura propia', `minutes=${d3?.minutes}`);
-
-    // el CHECK de la tabla debe rechazar negativos
-    const { error: eNeg } = await supa.from('game_playtime')
-      .upsert({ user_id: uid, game_key: 'test e2e neg', minutes: -5 }, { onConflict: 'user_id,game_key' });
-    if (eNeg) ok('playtime: CHECK rechaza minutos negativos');
-    else fail('playtime: CHECK negativos', '¡aceptó -5!');
-
-    const { error: e4 } = await supa.from('game_playtime')
-      .delete().eq('user_id', uid).eq('game_key', 'test e2e playtime');
-    if (e4) fail('playtime: delete', e4.message);
-    else ok('playtime: delete');
+  // ---------- limpieza: solo lo que agregó este test ----------
+  if (agregadas.length) {
+    await supa.from('collection_items').delete().eq('user_id', uid).in('edition_id', agregadas);
   }
-
-  // ---------- limpieza de la colección restante ----------
-  await supa.from('collection_items').delete().eq('user_id', uid);
   await supa.auth.signOut();
   report();
 }

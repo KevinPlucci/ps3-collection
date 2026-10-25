@@ -9,7 +9,11 @@
 //
 // Deploy:    supabase functions deploy refresh-prices
 // Cron:      en el dashboard, Integrations → Cron → cada hora →
-//            select net.http_post('https://<ref>.supabase.co/functions/v1/refresh-prices', ...)
+//            select net.http_post(
+//              url := 'https://<ref>.supabase.co/functions/v1/refresh-prices',
+//              headers := jsonb_build_object('Authorization', 'Bearer <SERVICE_ROLE_KEY>'))
+//            La función rechaza cualquier otra llamada: con la anon key (pública)
+//            cualquiera podía dispararla y gastar la cuota paga de PriceCharting.
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
@@ -36,11 +40,12 @@ interface PcProduct {
 const cents = (v: number | undefined): number | null =>
   v === undefined || v === null ? null : Math.round(v) / 100;
 
-Deno.serve(async () => {
-  const supa = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-  );
+Deno.serve(async (req) => {
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+    return new Response('no autorizado', { status: 401 });
+  }
+  const supa = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey);
   const token = Deno.env.get('PRICECHARTING_TOKEN');
   if (!token) {
     return new Response('Falta el secret PRICECHARTING_TOKEN', { status: 500 });
