@@ -9,11 +9,12 @@ import { CollectionService } from './core/collection.service';
 import { PricesService } from './core/prices.service';
 import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
+import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
 
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
-  imports: [IonApp, IonRouterOutlet],
+  imports: [IonApp, IonRouterOutlet, XmbWaveComponent],
 })
 export class AppComponent {
   constructor() {

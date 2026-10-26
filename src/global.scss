@@ -35,155 +35,309 @@
 /* Tema oscuro siempre: es la estética de la app (coleccionista / vitrina). */
 @import "@ionic/angular/css/palettes/dark.always.css";
 
-/* ---- Tema "XMB" (estilo PS3): superficies glass sobre fondo con onda ---- */
+/* M PLUS 1p: gótica japonesa de la familia de la Rodin que usaba el XMB.
+   Solo el subconjunto latino (~18 KB por peso, con tildes y ñ). */
+@import "@fontsource/m-plus-1p/latin-300.css";
+@import "@fontsource/m-plus-1p/latin-400.css";
+@import "@fontsource/m-plus-1p/latin-500.css";
+@import "@fontsource/m-plus-1p/latin-700.css";
+
+/* ================= Tema PS3 =================
+   Fondo: el XMB (color del mes + onda). Superficies: piano black, el negro
+   brillante de la consola, con su reflejo arriba. Detalles en cromo. */
 :root {
-  --app-card: rgba(24, 30, 46, 0.72);
-  --app-card-owned: rgba(19, 44, 31, 0.72);
-  --app-border: rgba(112, 146, 220, 0.16);
-  --app-chip: rgba(56, 68, 100, 0.45);
+  /* el componente de la onda los recalcula según el mes y la hora */
+  --xmb-claro: #2d63c8;
+  --xmb-medio: #163a80;
+  --xmb-oscuro: #040d26;
 
-  --ion-background-color: #0a0d16;
-  --ion-toolbar-background: rgba(13, 17, 28, 0.82);
-  --ion-tab-bar-background: rgba(13, 17, 28, 0.85);
-  --ion-color-primary: #4f8ef7;
+  --app-card:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.018) 40%, rgba(0, 0, 0, 0.1) 100%),
+    rgba(6, 7, 10, 0.7);
+  --app-card-owned:
+    linear-gradient(180deg, rgba(120, 255, 175, 0.1) 0%, rgba(255, 255, 255, 0.015) 40%, rgba(0, 0, 0, 0.1) 100%),
+    rgba(4, 20, 12, 0.74);
+  --app-border: rgba(255, 255, 255, 0.11);
+  --app-chip: rgba(255, 255, 255, 0.075);
+  /* el filo de luz arriba de cada panel, como el canto de la tapa */
+  --ps3-brillo: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --ps3-sombra: 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+  --ps3-cromo: linear-gradient(180deg, #ffffff 0%, #dfe4ec 44%, #8b94a4 56%, #eef1f6 100%);
+  --ps3-texto-suave: rgba(236, 240, 248, 0.66);
+
+  /* los símbolos del mando */
+  --ps-cruz: #8ab8ff;
+  --ps-circulo: #ff6f6f;
+  --ps-triangulo: #43e0aa;
+  --ps-cuadrado: #ff8fd6;
+
+  /* azul PlayStation para la acción principal */
+  --ion-color-primary: #2b80f5;
+  --ion-color-primary-rgb: 43, 128, 245;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #2671d8;
+  --ion-color-primary-tint: #408df6;
+
   --ion-color-success: #34c77b;
+  --ion-color-success-rgb: 52, 199, 123;
+  --ion-color-success-contrast: #000000;
+  --ion-color-success-contrast-rgb: 0, 0, 0;
+  --ion-color-success-shade: #2eaf6c;
+  --ion-color-success-tint: #48cd88;
 
-  /* Fuente de interfaz de cada sistema (Segoe UI, San Francisco, Roboto),
-     sin descargar nada: Ionic pide Roboto y en Windows, que no la trae, toda
-     la app se veía en Arial. */
-  --ion-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ion-color-medium: #aeb6c4;
+  --ion-color-medium-rgb: 174, 182, 196;
+  --ion-color-medium-contrast: #000000;
+  --ion-color-medium-contrast-rgb: 0, 0, 0;
+  --ion-color-medium-shade: #99a0ac;
+  --ion-color-medium-tint: #b6bdca;
+
+  --ion-font-family: "M PLUS 1p", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-/* Títulos de pantalla con presencia, como las categorías del XMB */
-ion-title {
-  font-weight: 700;
-  letter-spacing: -0.01em;
+/* La paleta oscura de Ionic define estas bajo :root.md / :root.ios, que pesan
+   más que :root solo: sin repetir la clase no se aplicaban. */
+:root.md,
+:root.ios {
+  --ion-background-color: #030406;
+  --ion-background-color-rgb: 3, 4, 6;
+  --ion-text-color: #f3f5f9;
+  --ion-text-color-rgb: 243, 245, 249;
+  --ion-toolbar-background: transparent;
+  --ion-tab-bar-background: transparent;
+  --ion-item-background: transparent;
+  --ion-card-background: rgba(6, 7, 10, 0.7);
 }
 
-/* Línea de luz bajo la barra superior, en el azul de la marca */
-ion-header {
-  box-shadow: 0 1px 0 rgba(112, 146, 220, 0.22), 0 10px 28px -16px rgba(79, 142, 247, 0.55);
+body {
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* el contenido deja ver el fondo XMB */
+ion-app {
+  position: relative;
+  z-index: 1;
+}
+
+/* el contenido deja ver el XMB */
 ion-content {
   --background: transparent;
 }
 
-/* los modales sí necesitan fondo propio */
-ion-modal {
-  --background: #131826;
+/* ---- barras de las páginas: sin caja, flotan sobre la onda ---- */
+ion-header {
+  box-shadow: none;
 }
 
-/* toolbar y tab bar con desenfoque (glass) */
-ion-toolbar,
-ion-tab-bar {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+ion-toolbar {
+  --background: transparent;
+  --border-width: 0;
 }
 
-ion-tab-bar {
-  border-top: 1px solid var(--app-border);
+ion-title {
+  font-weight: 300;
+  letter-spacing: 0.01em;
 }
 
-ion-tab-button {
-  --color-selected: #7fb0ff;
-  /* 6 pestañas en un celular: con el padding de Ionic (12 px por lado) no
-     entraban y la barra se desbordaba (se cortaban «Catálogo» y «Ajustes») */
-  --padding-start: 2px;
-  --padding-end: 2px;
-  min-width: 0;
-}
-
-@media (max-width: 420px) {
-  ion-tab-button ion-label { font-size: 11px; }
-}
-
-/* la categoría elegida brilla, como los íconos del XMB */
-ion-tab-button.tab-selected ion-icon {
-  filter: drop-shadow(0 0 6px rgba(127, 176, 255, 0.7));
-}
-
-ion-tab-button.tab-selected ion-label {
-  font-weight: 600;
-}
-
-/* Botones en minúscula, como las píldoras y títulos del resto de la app:
-   Ionic (modo Material) los ponía en MAYÚSCULAS («CERRAR», «INICIAR CÁMARA») */
+/* ---- botones con el brillo de la época ---- */
 ion-button {
+  --border-radius: 6px;
   text-transform: none;
-  letter-spacing: normal;
+  letter-spacing: 0.01em;
+  font-weight: 500;
 }
 
-/* ---- Fondo XMB: gradiente profundo + blobs de color + onda ---- */
-.xmb-bg {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-  background:
-    radial-gradient(120% 90% at 15% 0%, #101b3a 0%, transparent 55%),
-    radial-gradient(120% 100% at 90% 100%, #1a1030 0%, transparent 55%),
-    linear-gradient(165deg, #0b1020 0%, #0a0d16 55%, #06070c 100%);
+ion-button.button-solid:not(.ion-color) {
+  --background: linear-gradient(180deg, #5ca3ff 0%, #2b80f5 47%, #1a69d9 53%, #2275ea 100%);
+  --background-hover: #ffffff;
+  --background-hover-opacity: 0.1;
+  --box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 6px 18px -8px rgba(43, 128, 245, 0.85);
+  --color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
 
-  .blob {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: 0.35;
-    animation: drift 26s ease-in-out infinite alternate;
-  }
+ion-button.button-outline {
+  --border-width: 1px;
+  --border-color: rgba(255, 255, 255, 0.26);
+  --background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  --background-hover: #ffffff;
+  --background-hover-opacity: 0.08;
+  --box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
 
-  .b1 {
-    width: 46vw;
-    height: 46vw;
-    left: -8vw;
-    top: 8vh;
-    background: radial-gradient(circle, #2050c8 0%, transparent 70%);
-  }
+ion-button.button-outline:not(.ion-color) {
+  --color: #f3f5f9;
+}
 
-  .b2 {
-    width: 40vw;
-    height: 40vw;
-    right: -6vw;
-    bottom: -4vh;
-    background: radial-gradient(circle, #6a2fb8 0%, transparent 70%);
-    animation-delay: -13s;
-  }
+/* el símbolo del mando dentro de un botón (✕ Entrar, ○ Volver) */
+ion-button app-ps-btn {
+  margin-inline-end: 0.45em;
+  font-size: 1.05em;
+}
 
-  /* la onda del XMB, en SVG inline */
-  .wave {
-    position: absolute;
-    left: -10%;
-    right: -10%;
-    top: 34%;
-    height: 46%;
-    opacity: 0.5;
-    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='0'><stop offset='0' stop-color='%233a6fe0' stop-opacity='0'/><stop offset='.5' stop-color='%235e8cf0' stop-opacity='.55'/><stop offset='1' stop-color='%238a5cf0' stop-opacity='0'/></linearGradient></defs><path d='M0,220 C200,120 380,300 600,210 C820,120 1000,290 1200,180 L1200,240 C1000,350 820,180 600,270 C380,360 200,180 0,280 Z' fill='url(%23g)'/></svg>") center / 100% 100% no-repeat;
-    animation: sway 18s ease-in-out infinite alternate;
+/* ---- campos de texto: vidrio hundido, se ilumina al enfocar ---- */
+ion-input {
+  --background: rgba(0, 0, 0, 0.36);
+  --color: #f3f5f9;
+  --placeholder-color: rgba(255, 255, 255, 0.42);
+  --padding-start: 12px;
+  --padding-end: 12px;
+  --highlight-color-focused: #ffffff;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.18s, box-shadow 0.18s;
+
+  &.has-focus {
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(255, 255, 255, 0.1), 0 0 16px rgba(255, 255, 255, 0.16);
   }
 }
 
-@keyframes drift {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(6vw, -5vh, 0) scale(1.15); }
+/* foco visible de teclado: halo blanco, como la selección del XMB */
+:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: 2px;
 }
 
-@keyframes sway {
-  from { transform: translateY(-4%) scaleX(1); }
-  to { transform: translateY(5%) scaleX(1.06); }
+/* ---- menús desplegables (selects) ---- */
+ion-popover {
+  --background: rgba(12, 14, 19, 0.97);
+  --box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+
+  &::part(content) {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+  }
+
+  ion-item {
+    --background-hover: #ffffff;
+    --background-hover-opacity: 0.08;
+  }
+}
+
+/* ---- diálogos: panel negro translúcido con filo de luz ---- */
+ion-modal {
+  --background: rgba(8, 9, 13, 0.9);
+  --backdrop-opacity: 0.6;
+  --box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7);
+
+  &::part(content) {
+    backdrop-filter: blur(24px) saturate(1.2);
+    -webkit-backdrop-filter: blur(24px) saturate(1.2);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top-color: rgba(255, 255, 255, 0.24);
+  }
+
+  ion-toolbar {
+    --background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
+    --border-width: 0 0 1px 0;
+    --border-color: rgba(255, 255, 255, 0.09);
+  }
+
+  ion-title {
+    font-size: 1.12rem;
+  }
+}
+
+@media (min-width: 768px) {
+  ion-modal {
+    --width: min(780px, 92vw);
+    --height: min(700px, 88vh);
+    --border-radius: 12px;
+  }
+
+  ion-modal.ps3-dialogo-chico {
+    --width: 440px;
+    --height: 420px;
+  }
+}
+
+/* «○ Volver» de los diálogos */
+ion-button.volver {
+  --color: #f3f5f9;
+  font-size: 0.86rem;
+}
+
+/* ---- avisos: como las notificaciones de la PS3, arriba a la derecha ---- */
+ion-toast.ps3-aviso {
+  --background: linear-gradient(180deg, rgba(44, 48, 57, 0.97), rgba(15, 17, 22, 0.97));
+  --color: #f3f5f9;
+  --border-radius: 6px;
+  --box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --max-width: 420px;
+
+  &::part(container) {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+  }
+
+  &::part(icon) {
+    color: var(--ion-color-success);
+  }
+}
+
+ion-toast.ps3-aviso-error::part(icon) {
+  color: var(--ps-circulo);
+}
+
+@media (min-width: 768px) {
+  ion-toast.ps3-aviso {
+    --start: auto;
+    --end: 18px;
+    --width: 380px;
+  }
+}
+
+/* ---- la entrada de cada categoría: el contenido sube y aparece ---- */
+@keyframes xmb-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.xmb-entrada {
+  animation: xmb-entrada 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .xmb-bg .blob,
-  .xmb-bg .wave {
+  .xmb-entrada {
     animation: none;
   }
 }
 
-/* las tarjetas de toda la app pasan a glass */
-ion-app {
-  position: relative;
-  z-index: 1;
+/* títulos de sección de las páginas, con el ícono de categoría al costado */
+.ps3-titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+
+  app-xmb-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    opacity: 0.9;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

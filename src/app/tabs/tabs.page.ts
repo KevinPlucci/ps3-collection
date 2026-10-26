@@ -1,18 +1,14 @@
 import { Component, EnvironmentInjector, inject } from '@angular/core';
-import { IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/angular/standalone';
-import { addIcons } from 'ionicons';
-import { albums, barcode, gameController, statsChart, heart, settings } from 'ionicons/icons';
+import { IonTabs, IonTabBar, IonTabButton, IonLabel } from '@ionic/angular/standalone';
+import { XmbClockComponent } from '../shared/ps3/xmb-clock.component';
+import { XmbIconComponent } from '../shared/ps3/xmb-icon.component';
 
 @Component({
   selector: 'app-tabs',
   templateUrl: 'tabs.page.html',
   styleUrls: ['tabs.page.scss'],
-  imports: [IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel],
+  imports: [IonTabs, IonTabBar, IonTabButton, IonLabel, XmbIconComponent, XmbClockComponent],
 })
 export class TabsPage {
   public environmentInjector = inject(EnvironmentInjector);
-
-  constructor() {
-    addIcons({ albums, barcode, gameController, statsChart, heart, settings });
-  }
 }

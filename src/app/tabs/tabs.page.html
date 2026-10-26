@@ -1,33 +1,36 @@
+<!-- Las categorías del XMB: fila de íconos arriba, el nombre solo bajo la elegida -->
 <ion-tabs>
-  <ion-tab-bar slot="bottom">
-    <ion-tab-button tab="catalogo" href="/tabs/catalogo">
-      <ion-icon aria-hidden="true" name="game-controller"></ion-icon>
+  <ion-tab-bar slot="top" class="xmb-barra">
+    <ion-tab-button tab="catalogo" href="/tabs/catalogo" title="Catálogo">
+      <app-xmb-icon nombre="catalogo" />
       <ion-label>Catálogo</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="mios" href="/tabs/mios">
-      <ion-icon aria-hidden="true" name="albums"></ion-icon>
+    <ion-tab-button tab="mios" href="/tabs/mios" title="Míos">
+      <app-xmb-icon nombre="mios" />
       <ion-label>Míos</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="dashboard" href="/tabs/dashboard">
-      <ion-icon aria-hidden="true" name="stats-chart"></ion-icon>
+    <ion-tab-button tab="dashboard" href="/tabs/dashboard" title="Dashboard">
+      <app-xmb-icon nombre="dashboard" />
       <ion-label>Dashboard</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="wishlist" href="/tabs/wishlist">
-      <ion-icon aria-hidden="true" name="heart"></ion-icon>
+    <ion-tab-button tab="wishlist" href="/tabs/wishlist" title="Wishlist">
+      <app-xmb-icon nombre="wishlist" />
       <ion-label>Wishlist</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="escanear" href="/tabs/escanear">
-      <ion-icon aria-hidden="true" name="barcode"></ion-icon>
+    <ion-tab-button tab="escanear" href="/tabs/escanear" title="Escanear">
+      <app-xmb-icon nombre="escanear" />
       <ion-label>Escanear</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="ajustes" href="/tabs/ajustes">
-      <ion-icon aria-hidden="true" name="settings"></ion-icon>
+    <ion-tab-button tab="ajustes" href="/tabs/ajustes" title="Ajustes">
+      <app-xmb-icon nombre="ajustes" />
       <ion-label>Ajustes</ion-label>
     </ion-tab-button>
   </ion-tab-bar>
 </ion-tabs>
+
+<app-xmb-clock class="reloj" />
