@@ -1,20 +1,27 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { IonSpinner } from '@ionic/angular/standalone';
-import { TROPHY_FILTER_ORDER, categoryIcon } from '../../../core/checklist-categories';
+import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { searchOutline } from 'ionicons/icons';
+import { TROPHY_FILTER_ORDER } from '../../../core/checklist-categories';
 import { ChecklistItem, ChecklistService } from '../../../core/checklist.service';
 import { Game, normalize } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
+import { PsBtnComponent } from '../../ps3/ps-btn.component';
+import { TrofeoCopaComponent } from '../../ps3/trofeo-copa.component';
+import { XmbIconComponent } from '../../ps3/xmb-icon.component';
 
 /** Tarjeta B: trofeos del juego con su estado real de PSN. */
 @Component({
   selector: 'app-trophy-card',
   standalone: true,
-  imports: [IonSpinner],
+  imports: [IonIcon, IonSpinner, PsBtnComponent, TrofeoCopaComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pane">
       @if (psn.forGame(game().k); as p) {
-        <p class="import-ok">🏆 En tu cuenta PSN: {{ p.progress }}% ({{ p.earned }}/{{ p.total }} trofeos)</p>
+        <p class="import-ok psn-total">
+          <app-trofeo-copa tipo="oro" /> En tu cuenta PSN: {{ p.progress }}% ({{ p.earned }}/{{ p.total }} trofeos)
+        </p>
       }
 
       @if (trophies().length) {
@@ -32,7 +39,7 @@ import { PsnError, PsnService } from '../../../core/psn.service';
       <div class="row">
         <button class="pill" [disabled]="importing()" (click)="importPsn()">
           @if (importing()) { <ion-spinner name="dots" /> Importando… }
-          @else { 🎮 Importar de PSN }
+          @else { <app-xmb-icon nombre="trofeos" /> Importar de PSN }
         </button>
       </div>
       @if (importMsg()) { <p class="import-ok">{{ importMsg() }}</p> }
@@ -41,12 +48,14 @@ import { PsnError, PsnService } from '../../../core/psn.service';
       @if (trophies().length) {
         <!-- buscador por nombre: el tipo ya lo cubre el filtro de abajo -->
         <div class="tro-search">
-          <span class="ico">🔍</span>
+          <ion-icon class="ico" name="search-outline" aria-hidden="true" />
           <input type="search" name="buscarTrofeo" [value]="query()" placeholder="Buscar trofeo por nombre…"
                  aria-label="Buscar trofeo por nombre"
                  (input)="query.set($any($event.target).value)" />
           @if (query()) {
-            <button class="clear" (click)="query.set('')" title="Limpiar búsqueda">✕</button>
+            <button class="clear" (click)="query.set('')" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+              <app-ps-btn tipo="cuadrado" />
+            </button>
           }
         </div>
 
@@ -54,7 +63,7 @@ import { PsnError, PsnService } from '../../../core/psn.service';
           <button [class.on]="filter() === ''" (click)="filter.set('')">Todos</button>
           @for (c of filterCats; track c[0]) {
             <button [class.on]="filter() === c[0]" (click)="filter.set(c[0])">
-              {{ c[1] }} {{ c[0] }} ({{ countByCat(c[0]) }})
+              <app-trofeo-copa [tipo]="c[0]" /> {{ c[0] }} ({{ countByCat(c[0]) }})
             </button>
           }
         </div>
@@ -63,7 +72,7 @@ import { PsnError, PsnService } from '../../../core/psn.service';
       @for (i of visible(); track i.id) {
         <div class="tro-row" [class.locked]="!i.done" (click)="checklist.toggle(i.id)"
              [title]="i.done ? 'Desbloqueado — tocá para desmarcar' : 'Bloqueado — tocá para marcar'">
-          <span class="tro-type">{{ icon(i.category) }}<small>{{ i.category }}</small></span>
+          <span class="tro-type"><app-trofeo-copa [tipo]="i.category ?? ''" /><small>{{ i.category }}</small></span>
           @if (i.hidden && !i.done) {
             <span class="tro-icon qmark">?</span>
             <span class="tro-name secret">Trofeo oculto</span>
@@ -71,7 +80,7 @@ import { PsnError, PsnService } from '../../../core/psn.service';
             @if (i.iconUrl) {
               <img class="tro-icon" [src]="i.iconUrl" loading="lazy" alt="" />
             } @else {
-              <span class="tro-icon qmark">{{ icon(i.category) }}</span>
+              <span class="tro-icon qmark"><app-trofeo-copa [tipo]="i.category ?? ''" /></span>
             }
             <span class="tro-name">
               {{ i.title }}
@@ -105,6 +114,10 @@ export class TrophyCardComponent {
   protected readonly importMsg = signal<string | null>(null);
   protected readonly importErr = signal<string | null>(null);
 
+  constructor() {
+    addIcons({ searchOutline });
+  }
+
   protected readonly trophies = computed(() => {
     this.checklist.items();
     return this.checklist.forGame(this.game().k, 'trophy');
@@ -127,10 +140,6 @@ export class TrophyCardComponent {
 
   protected countByCat(cat: string): number {
     return this.trophies().filter((t) => t.category === cat).length;
-  }
-
-  protected icon(category?: string): string {
-    return categoryIcon(category);
   }
 
   protected async importPsn(): Promise<void> {

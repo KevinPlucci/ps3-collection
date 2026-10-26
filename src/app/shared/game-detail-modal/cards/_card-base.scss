@@ -8,9 +8,10 @@
   margin: 0 auto;
   background: var(--app-card);
   border: 1px solid var(--app-border);
-  border-radius: 12px;
+  border-radius: 10px;
+  box-shadow: var(--ps3-brillo), var(--ps3-sombra);
   padding: 14px 16px;
-  animation: pane-in 0.16s ease-out;
+  animation: pane-in 0.2s ease-out;
 }
 
 @keyframes pane-in {
@@ -19,7 +20,7 @@
 }
 
 .muted {
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
   font-size: 0.82rem;
   line-height: 1.6;
 }
@@ -34,22 +35,31 @@
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: var(--app-chip);
-  border: 1px solid var(--app-border);
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
+  box-shadow: var(--ps3-brillo);
   color: var(--ion-text-color);
-  padding: 7px 13px;
-  font-size: 0.78rem;
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.8rem;
   cursor: pointer;
   text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 
-  &:hover { border-color: var(--ion-color-primary); }
+  ion-icon { font-size: 1rem; }
+  app-xmb-icon { width: 18px; height: 18px; }
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: var(--ps3-brillo), 0 0 14px rgba(255, 255, 255, 0.18);
+  }
 }
 
 // reproductor embebido (2-A)
 
-.pill.on { border-color: var(--ion-color-primary); color: #9dc2ff; }
+.pill.on { border-color: rgba(255, 255, 255, 0.7); box-shadow: var(--ps3-brillo), 0 0 16px rgba(255, 255, 255, 0.25); }
 .pill:disabled { opacity: 0.6; cursor: default; }
 .pill ion-spinner { width: 16px; height: 16px; }
 
@@ -65,26 +75,31 @@
   align-items: center;
   gap: 10px;
   font-size: 0.78rem;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
   margin-bottom: 10px;
 
   b { color: var(--ion-color-success); }
 
+  // la barra de progreso de la PS3: canal hundido y relleno con brillo
   .bar {
     flex: 1 1 100px;
     height: 9px;
-    background: var(--app-chip);
-    border: 1px solid var(--app-border);
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 5px;
     overflow: hidden;
 
     i {
       display: block;
       height: 100%;
-      background: linear-gradient(90deg, var(--ion-color-success), #6ee7a8);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%), var(--ion-color-success);
+      box-shadow: 0 0 8px rgba(52, 199, 123, 0.7);
       transition: width 0.3s;
     }
 
-    &.gold i { background: linear-gradient(90deg, #d9a428, #ffd66e); }
+    &.gold i {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%), #e0ad2e;
+      box-shadow: 0 0 8px rgba(224, 173, 46, 0.7);
+    }
   }
 }

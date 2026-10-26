@@ -2,26 +2,27 @@ ion-content {
   --background: transparent;
 }
 
-// ============ layout landing + panel (#6) ============
+// ============ portada + panel (#6) ============
 .hero {
   min-height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 520px) minmax(0, 440px);
+  grid-template-columns: minmax(0, 560px) minmax(0, 420px);
   justify-content: center;
   align-items: center;
-  gap: 48px;
-  padding: 32px 20px 90px;
+  gap: 56px;
+  padding: 28px 20px 90px;
 
   @media (max-width: 920px) {
     grid-template-columns: minmax(0, 460px);
-    gap: 20px;
-    padding-top: 20px;
+    gap: 18px;
+    padding-top: 8px;
 
-    // En el celular el formulario va arriba, debajo del logo: antes había que
-    // pasar cuatro tarjetas de presentación para llegar a «Entrar», y el botón
-    // de acceso rápido tapaba «¿Olvidaste tu contraseña?». La presentación se
-    // «disuelve» en la grilla para poder intercalar el panel entre sus partes.
+    // En el celular el formulario va arriba, debajo de la marca: antes había
+    // que pasar las tarjetas de presentación para llegar a «Entrar», y el
+    // botón de acceso rápido tapaba «¿Olvidaste tu contraseña?». La
+    // presentación se «disuelve» en la grilla para intercalar el panel.
     .present { display: contents; }
+    .present .consola { order: 0; }
     .present .brand { order: 1; }
     .present .tag { order: 2; margin: 0; }
     .panel { order: 3; }
@@ -32,109 +33,154 @@ ion-content {
 
 // ============ presentación ============
 .present {
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+  .consola {
+    width: 100%;
+    margin: 0 auto 6px;
+    animation: consola-entra 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
-    .logo {
-      width: 58px;
-      height: 58px;
-      border-radius: 13px;
+    @media (max-width: 920px) {
+      max-width: 360px;
+      margin-bottom: -6px;
+    }
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 2.1rem;
+    line-height: 1.15;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+
+    .mi {
+      font-weight: 300;
+      letter-spacing: 0.01em;
     }
 
-    h1 {
-      font-size: 1.7rem;
+    // «PS3» en cromo, como el logo de la tapa (el margen reemplaza al
+    // espacio entre los span, que Angular quita al compilar)
+    .ps3 {
+      margin-left: 0.3em;
       font-weight: 700;
-      margin: 0;
+      letter-spacing: 0.06em;
+      background: var(--ps3-cromo);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+    }
 
-      span {
-        background: linear-gradient(90deg, #4f8ef7, #9d6bff);
-        -webkit-background-clip: text;
-        background-clip: text;
-        color: transparent;
-      }
+    @media (max-width: 920px) {
+      font-size: 1.75rem;
+      text-align: center;
     }
   }
 
   .tag {
-    color: #b9c2d8;
-    font-size: 0.92rem;
-    line-height: 1.6;
-    margin: 14px 0 18px;
+    color: var(--ps3-texto-suave);
+    font-size: 0.93rem;
+    line-height: 1.65;
+    margin: 10px 0 18px;
+
+    @media (max-width: 920px) {
+      text-align: center;
+      font-size: 0.86rem;
+    }
   }
 
+  // columna de ítems del XMB: ícono blanco + título + descripción
   .features {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 16px 22px;
 
     @media (max-width: 560px) {
       grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 4px 6px;
     }
   }
 
   .feat {
     display: flex;
-    gap: 10px;
-    background: var(--app-card);
-    border: 1px solid var(--app-border);
-    border-radius: 12px;
-    padding: 12px;
+    gap: 13px;
+    align-items: flex-start;
 
-    .f-ico { font-size: 1.3rem; }
+    app-xmb-icon {
+      width: 34px;
+      height: 34px;
+      margin-top: 2px;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.35));
+    }
 
     b {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.9rem;
+      font-weight: 500;
     }
 
     span {
       display: block;
-      font-size: 0.72rem;
-      color: var(--ion-color-medium);
-      line-height: 1.45;
+      font-size: 0.76rem;
+      color: var(--ps3-texto-suave);
+      line-height: 1.5;
       margin-top: 2px;
     }
   }
 
   .symbols {
-    margin: 18px 0 0;
-    font-size: 1rem;
-    letter-spacing: 12px;
+    display: flex;
+    gap: 12px;
+    margin: 22px 0 0;
+    font-size: 1.15rem;
 
-    .s-tri { color: #3fbf7f; }
-    .s-cir { color: #ff5b5b; }
-    .s-x   { color: #5b8cff; }
-    .s-sq  { color: #ff7bd5; }
+    @media (max-width: 920px) {
+      justify-content: center;
+    }
   }
 }
 
-// ============ panel ============
+@keyframes consola-entra {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// ============ panel: un diálogo de la PS3 ============
 .panel {
   width: 100%;
   background: var(--app-card);
   border: 1px solid var(--app-border);
-  border-radius: 18px;
+  border-top-color: rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
   padding: 26px 24px;
-  backdrop-filter: blur(14px);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--ps3-brillo), 0 24px 70px rgba(0, 0, 0, 0.55);
 }
 
 .p-title {
   font-size: 1.1rem;
+  font-weight: 400;
   margin: 0 0 14px;
 }
 
-// ============ switch animado (#7) ============
+// ============ switch animado (#7): la barra brillante del XMB ============
 .tabs-switch {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--app-chip);
-  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   padding: 4px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 
   .indicator {
     position: absolute;
@@ -142,8 +188,10 @@ ion-content {
     bottom: 4px;
     left: 4px;
     width: calc(50% - 4px);
-    border-radius: 8px;
-    background: linear-gradient(120deg, #2b62c4, #5b3fb8);
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.05) 51%, rgba(255, 255, 255, 0.14) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 16px rgba(255, 255, 255, 0.18);
     transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -156,15 +204,17 @@ ion-content {
     z-index: 1;
     border: none;
     background: transparent;
-    color: var(--ion-color-medium);
+    color: var(--ps3-texto-suave);
     padding: 9px 0;
-    font-size: 0.85rem;
+    font-family: inherit;
+    font-size: 0.86rem;
     cursor: pointer;
     transition: color 0.2s;
 
     &.on {
       color: #fff;
-      font-weight: 600;
+      font-weight: 500;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
     }
   }
 }
@@ -184,22 +234,15 @@ ion-content {
 
 @media (prefers-reduced-motion: reduce) {
   .tabs-switch .indicator,
-  .reg-extra {
+  .reg-extra,
+  .present .consola {
     transition: none;
+    animation: none;
   }
 }
 
-ion-input {
-  margin-bottom: 10px;
-  --background: var(--app-chip);
-  --padding-start: 12px;
-  --padding-end: 12px;
-  border: 1px solid var(--app-border);
-  border-radius: 10px;
-
-  &.bad {
-    border-color: var(--ion-color-danger);
-  }
+ion-input.bad {
+  border-color: var(--ion-color-danger);
 }
 
 .field-error {
@@ -211,11 +254,11 @@ ion-input {
 // ayuda del token PSN opcional (#24)
 .psn-help {
   font-size: 0.7rem;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
   line-height: 1.5;
   margin: 2px 0 8px 4px;
 
-  a { color: var(--ion-color-primary); }
+  a { color: var(--ps-cruz); }
 }
 
 // checklist de reglas de contraseña (#5)
@@ -229,11 +272,10 @@ ion-input {
 
   li {
     font-size: 0.7rem;
-    color: var(--ion-color-medium);
+    color: var(--ps3-texto-suave);
 
     &::before {
       content: '○ ';
-      color: var(--ion-color-medium);
     }
 
     &.ok {
@@ -241,7 +283,6 @@ ion-input {
 
       &::before {
         content: '● ';
-        color: var(--ion-color-success);
       }
     }
   }
@@ -250,14 +291,15 @@ ion-input {
 .forgot {
   background: none;
   border: none;
-  color: var(--ion-color-primary);
+  color: var(--ps-cruz);
+  font-family: inherit;
   font-size: 0.78rem;
   cursor: pointer;
-  padding: 0 0 8px;
+  padding: 0 0 10px;
 }
 
 .error {
-  color: var(--ion-color-danger);
+  color: #ff8a8a;
   font-size: 0.82rem;
 }
 
@@ -266,14 +308,20 @@ ion-input {
   font-size: 0.82rem;
 }
 
+ion-button[type='submit'] {
+  margin-top: 4px;
+  height: 46px;
+  font-size: 0.98rem;
+}
+
 // ============ proveedores (#1, #8) ============
 .providers {
-  margin-top: 14px;
+  margin-top: 16px;
   text-align: center;
 
   .or {
     font-size: 0.72rem;
-    color: var(--ion-color-medium);
+    color: var(--ps3-texto-suave);
   }
 
   .prov-row {
@@ -287,19 +335,20 @@ ion-input {
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: var(--app-chip);
-    border: 1px solid var(--app-border);
-    color: var(--ion-text-color);
-    font-size: 1.25rem;
+    background: radial-gradient(circle at 50% 30%, #3a3f49 0%, #15171c 70%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 12px rgba(0, 0, 0, 0.45);
+    color: #f3f5f9;
+    font-size: 1.2rem;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.12s, border-color 0.12s;
+    transition: transform 0.12s, box-shadow 0.12s;
 
     &:hover {
       transform: translateY(-2px);
-      border-color: var(--ion-color-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 16px rgba(255, 255, 255, 0.25);
     }
 
     &.off {
@@ -307,7 +356,7 @@ ion-input {
 
       &:hover {
         transform: none;
-        border-color: var(--app-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
       }
     }
   }
@@ -315,7 +364,7 @@ ion-input {
   .prov-hint {
     margin: 8px 0 0;
     font-size: 0.68rem;
-    color: var(--ion-color-medium);
+    color: var(--ps3-texto-suave);
   }
 }
 
@@ -330,30 +379,40 @@ ion-input {
   align-items: flex-start;
   gap: 10px;
 
+  // un botón redondo y brillante, como el botón PS del mando
   .fab {
-    width: 52px;
-    height: 52px;
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
-    border: 1px solid var(--app-border);
-    background: linear-gradient(120deg, #2b62c4, #5b3fb8);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: radial-gradient(circle at 50% 28%, #4a505c 0%, #1b1e24 62%, #0c0d10 100%);
     color: #fff;
     font-size: 1.7rem;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 255, 255, 0.12);
+    transition: box-shadow 0.15s;
+
+    &:hover {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 255, 255, 0.35);
+    }
   }
 
+  // el menú de opciones del XMB: panel negro, la fila bajo el puntero brilla
   .quick-menu {
-    background: var(--app-card);
-    border: 1px solid var(--app-border);
-    border-radius: 14px;
-    padding: 8px;
-    backdrop-filter: blur(14px);
+    background: rgba(8, 9, 13, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 2px solid rgba(255, 255, 255, 0.5);
+    border-radius: 6px;
+    padding: 6px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 2px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
     animation: pop-in 0.16s ease-out;
   }
 
@@ -362,20 +421,31 @@ ion-input {
     align-items: center;
     gap: 10px;
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: var(--ion-text-color);
-    font-size: 0.82rem;
-    padding: 9px 12px;
-    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.84rem;
+    padding: 8px 14px 8px 10px;
+    border-radius: 4px;
     cursor: pointer;
 
-    &:hover { background: var(--app-chip); }
+    app-xmb-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 51%, rgba(255, 255, 255, 0.1) 100%);
+      border-color: rgba(255, 255, 255, 0.22);
+      outline: none;
+    }
 
     .avatar {
       width: 26px;
       height: 26px;
       border-radius: 50%;
-      background: linear-gradient(120deg, #2b62c4, #5b3fb8);
+      background: radial-gradient(circle at 50% 30%, #5ca3ff 0%, #1a69d9 100%);
       color: #fff;
       font-size: 0.78rem;
       font-weight: 700;

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import {
-  IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ModalController,
+  IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
-import { addIcons } from 'ionicons';
-import { close } from 'ionicons/icons';
 import { ChecklistService } from '../../core/checklist.service';
 import { Game } from '../../core/models';
 import { EditionsModalComponent } from '../editions-modal/editions-modal.component';
+import { PsBtnComponent } from '../ps3/ps-btn.component';
+import { XmbIconComponent } from '../ps3/xmb-icon.component';
 import { InfoCardComponent } from './cards/info-card.component';
 import { ProgressCardComponent } from './cards/progress-card.component';
 import { TrophyCardComponent } from './cards/trophy-card.component';
@@ -25,8 +25,8 @@ type Tab = 'info' | 'trophy' | 'progress';
   selector: 'app-game-detail-modal',
   standalone: true,
   imports: [
-    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonIcon, IonContent,
-    InfoCardComponent, TrophyCardComponent, ProgressCardComponent,
+    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent,
+    InfoCardComponent, TrophyCardComponent, ProgressCardComponent, PsBtnComponent, XmbIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -34,8 +34,9 @@ type Tab = 'info' | 'trophy' | 'progress';
       <ion-toolbar>
         <ion-title>{{ game.t }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button (click)="close()" aria-label="Cerrar">
-            <ion-icon slot="icon-only" name="close" />
+          <!-- como en la PS3: ○ vuelve -->
+          <ion-button class="volver" (click)="close()" aria-label="Volver">
+            <app-ps-btn tipo="circulo" /><span class="volver-txt">Volver</span>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -44,16 +45,16 @@ type Tab = 'info' | 'trophy' | 'progress';
 
       <div class="cards">
         <button class="sel-card" [class.on]="tab() === 'info'" (click)="tab.set('info')">
-          <span class="ico">📖</span>
+          <app-xmb-icon class="ico" nombre="info" />
           <span class="lbl">Información</span>
         </button>
         <button class="sel-card" [class.on]="tab() === 'trophy'" (click)="tab.set('trophy')">
-          <span class="ico">🏆</span>
+          <app-xmb-icon class="ico" nombre="trofeos" />
           <span class="lbl">Trofeos</span>
           @if (trophyTotal()) { <span class="mini">{{ trophyDone() }}/{{ trophyTotal() }}</span> }
         </button>
         <button class="sel-card" [class.on]="tab() === 'progress'" (click)="tab.set('progress')">
-          <span class="ico">💯</span>
+          <app-xmb-icon class="ico" nombre="progreso" />
           <span class="lbl">Porcentaje</span>
           @if (progressTotal()) { <span class="mini">{{ progressPct() }}%</span> }
         </button>
@@ -82,10 +83,6 @@ export class GameDetailModalComponent {
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly tab = signal<Tab>('info');
-
-  constructor() {
-    addIcons({ close });
-  }
 
   private readonly trophies = computed(() => {
     this.checklist.items();

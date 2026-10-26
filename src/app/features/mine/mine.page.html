@@ -1,9 +1,5 @@
-<ion-header>
-  <ion-toolbar><ion-title>Míos</ion-title></ion-toolbar>
-</ion-header>
-
 <ion-content class="ion-padding">
-  <div class="wrap">
+  <div class="wrap xmb-entrada">
 
     @if (owned().length) {
       <div class="summary card">
@@ -15,8 +11,8 @@
           <span class="pct">{{ pct() | number: '1.1-1' }}<i>%</i></span>
         </div>
         <div class="stats">
-          <span class="stat-pill">🎮 <b>{{ ownedGames() }}</b> juegos</span>
-          <span class="stat-pill">💿 <b>{{ collection.ownedCount() }}</b> ediciones</span>
+          <span class="stat-pill"><app-xmb-icon nombre="catalogo" /><b>{{ ownedGames() }}</b> juegos</span>
+          <span class="stat-pill"><app-xmb-icon nombre="mios" /><b>{{ collection.ownedCount() }}</b> ediciones</span>
         </div>
         <div class="regions">
           @for (r of byRegion(); track r.region) {
@@ -29,7 +25,7 @@
       <div class="psn-line">
         <button class="pill" [disabled]="psn.importing()" (click)="importPsn()">
           @if (psn.importing()) { <ion-spinner name="dots" /> Importando de PSN… }
-          @else { 🎮 Importar juegos de mi PSN }
+          @else { <app-xmb-icon nombre="trofeos" /> Importar juegos de mi PSN }
         </button>
         @if (psnMsg()) { <span class="psn-ok">{{ psnMsg() }}</span> }
         @if (psnErr()) { <span class="psn-err">{{ psnErr() }}</span> }
@@ -42,13 +38,15 @@
       </div>
 
       <div class="search">
-        <span class="ico" aria-hidden="true">🔍</span>
+        <ion-icon class="ico" name="search-outline" aria-hidden="true" />
         <input type="search" name="buscarMios" placeholder="Buscar en tu colección por título o serial…"
                aria-label="Buscar en tu colección" [value]="query()"
                (input)="query.set($any($event.target).value)" />
         @if (query()) {
           <span class="count">{{ shown().length }} de {{ owned().length }}</span>
-          <button class="clear" type="button" (click)="query.set('')" aria-label="Limpiar búsqueda">✕</button>
+          <button class="clear" type="button" (click)="query.set('')" aria-label="Limpiar búsqueda">
+            <app-ps-btn tipo="cuadrado" />
+          </button>
         }
       </div>
 
@@ -66,7 +64,7 @@
               @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
               @if (psn.forGame(row.game.k); as p) {
                 <span class="chip trophy" [title]="p.earned + '/' + p.total + ' trofeos en PSN'">
-                  🏆 {{ p.progress }}%
+                  <app-trofeo-copa tipo="oro" /> {{ p.progress }}%
                 </span>
               }
               <span>{{ row.edition.id }}</span>
@@ -75,8 +73,10 @@
         }
       </div>
     } @else {
+      <!-- como la PS3 sin disco: la consola en espera -->
       <div class="empty">
-        <p>📀 Todavía no marcaste ningún juego.</p>
+        <app-ps3-console class="consola" led="rojo" etiqueta="Consola PlayStation 3 en espera" />
+        <p class="e-title">No hay juegos en tu colección</p>
         <p class="muted">
           En el Catálogo, marcá «Lo tengo» en los juegos de tu colección —
           acá vas a ver el informe de todo lo obtenido.

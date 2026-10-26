@@ -68,12 +68,12 @@ describe('GameDetailModalComponent (las 3 tarjetas)', () => {
     expect(selectores()[1].textContent).toContain('2/3');
   });
 
-  it('el botón de cerrar tiene nombre accesible y cierra el modal', async () => {
-    const cerrar = el().querySelector('ion-header ion-icon[name="close"]')!.closest('ion-button') as HTMLElement;
+  it('el botón «○ Volver» tiene nombre accesible y cierra el modal', async () => {
+    const cerrar = el().querySelector('ion-header ion-button.volver') as HTMLElement;
     await f.whenStable();
     // Ionic pasa el aria-label del host al botón nativo de su shadow DOM
     const etiqueta = cerrar.getAttribute('aria-label') ?? cerrar.shadowRoot?.querySelector('button')?.getAttribute('aria-label');
-    expect(etiqueta).toBe('Cerrar');
+    expect(etiqueta).toBe('Volver');
     cerrar.click();
     expect(modal.dismiss).toHaveBeenCalled();
   });

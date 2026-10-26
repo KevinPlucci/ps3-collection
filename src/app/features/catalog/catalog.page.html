@@ -2,18 +2,18 @@
   <ion-toolbar>
     <!-- barra única compacta (#11) -->
     <div class="bar">
-      <img class="mini-logo" src="assets/icon/favicon.png" alt="PS3" />
       <ion-searchbar placeholder="Buscar por título o serial…" [debounce]="150"
                      [value]="query()" (ionInput)="onSearch($event)" />
       @if (voiceSupported) {
         <button class="ctl mic" [class.on]="listening()" (click)="toggleVoice()"
-                [title]="listening() ? 'Escuchando… tocá para frenar' : 'Buscar por voz'">
-          🎤
+                [title]="listening() ? 'Escuchando… tocá para frenar' : 'Buscar por voz'"
+                [attr.aria-label]="listening() ? 'Dejar de escuchar' : 'Buscar por voz'">
+          <ion-icon name="mic-outline" aria-hidden="true" />
         </button>
       }
       <button class="ctl filters-btn" [class.open]="filtersOpen()"
               (click)="filtersOpen.set(!filtersOpen())" title="Filtros y orden">
-        ☰ Filtros
+        <ion-icon name="options-outline" aria-hidden="true" /><span class="lbl">Filtros</span>
         @if (activeFilters() > 0) { <span class="badge">{{ activeFilters() }}</span> }
       </button>
     </div>
@@ -31,7 +31,7 @@
     @if (filtersOpen()) {
       <div class="filters-panel">
         <div class="chip region" [class.active]="!!region()" title="Región">
-          <span class="chip-icon">🌍</span>
+          <ion-icon class="chip-icon" name="earth-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="region()" (ionChange)="setRegion($event)"
                       aria-label="Región">
             <ion-select-option value="">Todas</ion-select-option>
@@ -41,7 +41,7 @@
           </ion-select>
         </div>
         <div class="chip year" [class.active]="!!year()" title="Año">
-          <span class="chip-icon">📅</span>
+          <ion-icon class="chip-icon" name="calendar-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="year()" (ionChange)="setYear($event)"
                       aria-label="Año">
             <ion-select-option value="">Todos</ion-select-option>
@@ -51,7 +51,7 @@
           </ion-select>
         </div>
         <div class="chip status" [class.active]="!!status()" title="Estado">
-          <span class="chip-icon">🏆</span>
+          <ion-icon class="chip-icon" name="checkmark-done-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="status()" (ionChange)="setStatus($event)"
                       aria-label="Estado">
             <ion-select-option value="">Todos</ion-select-option>
@@ -60,7 +60,7 @@
           </ion-select>
         </div>
         <div class="chip sort" [class.active]="sortBy() !== 'title'" title="Orden">
-          <span class="chip-icon">↕️</span>
+          <ion-icon class="chip-icon" name="swap-vertical-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="sortBy()" (ionChange)="setSort($event)"
                       aria-label="Orden">
             <ion-select-option value="title">Título A–Z</ion-select-option>
@@ -70,7 +70,7 @@
           </ion-select>
         </div>
         @if (activeFilters() > 0) {
-          <button class="ctl clear" (click)="clearFilters()">✕ Limpiar</button>
+          <button class="ctl clear" (click)="clearFilters()"><app-ps-btn tipo="cuadrado" /> Limpiar</button>
         }
       </div>
     }
@@ -83,7 +83,7 @@
   } @else if (!filtered().length) {
     <div class="empty">No se encontraron juegos con esos filtros.</div>
   } @else {
-    <div class="grid">
+    <div class="grid xmb-entrada">
       @for (g of visible(); track g.t) {
         <app-game-card [game]="g" (open)="openModal($event)" />
       }

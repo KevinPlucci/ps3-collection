@@ -1,9 +1,5 @@
-<ion-header>
-  <ion-toolbar><ion-title>Escanear</ion-title></ion-toolbar>
-</ion-header>
-
 <ion-content class="ion-padding">
-  <div class="wrap">
+  <div class="wrap xmb-entrada">
 
     <p class="muted intro">
       Escaneá el código de barras de la caja para saber al instante si ya tenés ese
@@ -14,9 +10,13 @@
     <section class="card">
       <div class="cam-box" [class.active]="scanning()">
         <video #video autoplay playsinline muted></video>
+        <!-- visor: las cuatro esquinas y, con la cámara andando, la línea que barre -->
+        <div class="visor" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        @if (scanning()) { <div class="barrido" aria-hidden="true"></div> }
         @if (!scanning()) {
           <div class="cam-off">
-            <p>📷 Cámara apagada</p>
+            <app-xmb-icon nombre="escanear" />
+            <p>Cámara apagada</p>
           </div>
         }
       </div>
@@ -68,7 +68,7 @@
                         (click)="wishlist.toggle(h.game.k)">
               {{ wished(h.game.k) ? '💔 Sacar de wishlist' : '💙 Lo quiero' }}
             </ion-button>
-            <ion-button size="small" (click)="scanNext()">Escanear otro</ion-button>
+            <ion-button size="small" (click)="scanNext()"><app-ps-btn tipo="cruz" /> Escanear otro</ion-button>
           </div>
         </div>
       </section>
@@ -104,7 +104,7 @@
           </div>
         }
         <div class="row">
-          <ion-button size="small" fill="outline" color="medium" (click)="scanNext()">Cancelar</ion-button>
+          <ion-button size="small" fill="outline" (click)="scanNext()"><app-ps-btn tipo="circulo" /> Cancelar</ion-button>
         </div>
       </section>
     }

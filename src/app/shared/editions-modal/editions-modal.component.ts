@@ -3,13 +3,14 @@ import {
   IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { close, heart, heartOutline } from 'ionicons/icons';
+import { heart, heartOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
 import { PricesService } from '../../core/prices.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
+import { PsBtnComponent } from '../ps3/ps-btn.component';
 
 /**
  * Nota: @Input clásico a propósito — ModalController inyecta componentProps
@@ -18,7 +19,9 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
 @Component({
   selector: 'app-editions-modal',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonIcon, CoverImgComponent],
+  imports: [
+    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonIcon, CoverImgComponent, PsBtnComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-header>
@@ -30,8 +33,8 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
             <ion-icon slot="start" [name]="wished ? 'heart' : 'heart-outline'" />
             <span class="wish-label">{{ wished ? 'En wishlist' : 'Lo quiero' }}</span>
           </ion-button>
-          <ion-button (click)="close()" aria-label="Cerrar">
-            <ion-icon slot="icon-only" name="close" />
+          <ion-button class="volver" (click)="close()" aria-label="Volver">
+            <app-ps-btn tipo="circulo" /><span class="volver-txt">Volver</span>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -54,9 +57,9 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
               <span class="serial-code">{{ e.id }}</span>
               <span class="links">
                 <a class="pill" [href]="'https://www.gametdb.com/PS3/' + e.id" target="_blank"
-                   (click)="$event.stopPropagation()">📄 Ficha</a>
+                   (click)="$event.stopPropagation()">Ficha</a>
                 <a class="pill" [href]="priceUrl(e)" target="_blank"
-                   (click)="$event.stopPropagation()" title="Precio de mercado en PriceCharting">💰 Precio</a>
+                   (click)="$event.stopPropagation()" title="Precio de mercado en PriceCharting">Precio</a>
               </span>
               @if (priceLine(e.id); as pl) {
                 <span class="price">{{ pl }}</span>
@@ -105,7 +108,7 @@ export class EditionsModalComponent {
   }
 
   constructor() {
-    addIcons({ close, heart, heartOutline });
+    addIcons({ heart, heartOutline });
   }
 
   protected get wished(): boolean {

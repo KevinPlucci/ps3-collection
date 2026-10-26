@@ -3,34 +3,37 @@
 
     <!-- ============ Presentación (#6) ============ -->
     <div class="present">
+      <app-ps3-console class="consola" etiqueta="Consola PlayStation 3 encendida" />
       <div class="brand">
-        <img src="assets/icon/favicon.png" alt="" class="logo" />
-        <h1>Mi Colección <span>PS3</span></h1>
+        <h1><span class="mi">Mi Colección</span> <span class="ps3">PS3</span></h1>
       </div>
       <p class="tag">
         El catálogo físico mundial de PlayStation 3 — 2.142 juegos y 5.632
         ediciones de las 5 regiones — para registrar, completar y valorar
         tu colección.
       </p>
-      <div class="features">
-        <div class="feat">
-          <span class="f-ico">🎮</span>
+      <!-- lo que trae, como una columna de ítems del XMB -->
+      <ul class="features">
+        <li class="feat">
+          <app-xmb-icon nombre="catalogo" />
           <div><b>Catálogo mundial</b><span>América, Europa, Japón, Asia y Corea con carátulas reales.</span></div>
-        </div>
-        <div class="feat">
-          <span class="f-ico">☁️</span>
+        </li>
+        <li class="feat">
+          <app-xmb-icon nombre="mios" />
           <div><b>Colección en la nube</b><span>Marcá lo que tenés y te sigue en todos tus dispositivos.</span></div>
-        </div>
-        <div class="feat">
-          <span class="f-ico">📷</span>
+        </li>
+        <li class="feat">
+          <app-xmb-icon nombre="escanear" />
           <div><b>Escáner de códigos</b><span>Apuntá a la caja en una tienda y sabé al instante si ya lo tenés.</span></div>
-        </div>
-        <div class="feat">
-          <span class="f-ico">📊</span>
-          <div><b>Dashboard y wishlist</b><span>Progreso por región, precios de mercado y tu lista de buscados.</span></div>
-        </div>
-      </div>
-      <p class="symbols"><span class="s-tri">△</span><span class="s-cir">○</span><span class="s-x">✕</span><span class="s-sq">□</span></p>
+        </li>
+        <li class="feat">
+          <app-xmb-icon nombre="trofeos" />
+          <div><b>Trofeos, dashboard y wishlist</b><span>Tus trofeos de PSN, el progreso por región y tu lista de buscados.</span></div>
+        </li>
+      </ul>
+      <p class="symbols" aria-hidden="true">
+        <app-ps-btn tipo="triangulo" /><app-ps-btn tipo="circulo" /><app-ps-btn tipo="cruz" /><app-ps-btn tipo="cuadrado" />
+      </p>
     </div>
 
     <!-- ============ Panel de acceso ============ -->
@@ -51,7 +54,7 @@
           </ul>
           @if (error()) { <p class="error">{{ error() }}</p> }
           <ion-button expand="block" type="submit" [disabled]="busy()">
-            @if (busy()) { <ion-spinner name="dots" /> } @else { Guardar contraseña }
+            @if (busy()) { <ion-spinner name="dots" /> } @else { <app-ps-btn tipo="cruz" /> Guardar contraseña }
           </ion-button>
         </form>
       } @else {
@@ -118,7 +121,7 @@
 
           <ion-button expand="block" type="submit" [disabled]="busy() || !formOk">
             @if (busy()) { <ion-spinner name="dots" /> }
-            @else { {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
+            @else { <app-ps-btn tipo="cruz" /> {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
           </ion-button>
 
           <!-- proveedores sociales (#1, #8) -->
@@ -155,7 +158,7 @@
     @if (fabOpen()) {
       <div class="quick-menu">
         <button type="button" class="q-item" (click)="demo()">
-          🎮 <span>Probar con cuenta demo</span>
+          <app-xmb-icon nombre="catalogo" /> <span>Probar con cuenta demo</span>
         </button>
         @for (u of recent(); track u.email) {
           <button type="button" class="q-item" (click)="useRecent(u)">

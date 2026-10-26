@@ -2,21 +2,26 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
-  IonButton, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar,
-  NavController, ToastController,
+  IonButton, IonContent, IonIcon, IonInput, IonSpinner, NavController, ToastController,
 } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { documentTextOutline, downloadOutline, folderOpenOutline, gridOutline } from 'ionicons/icons';
 import { AuthService } from '../../core/auth.service';
 import { BackupService } from '../../core/backup.service';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { SupabaseService } from '../../core/supabase.service';
+import { ThemeService } from '../../core/theme.service';
 import { WishlistService } from '../../core/wishlist.service';
+import { XMB_AZUL, XMB_MESES, XmbColor, colorXmb } from '../../core/xmb-palette';
+import { avisar } from '../../shared/ps3/aviso';
+import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, IonHeader, IonToolbar, IonTitle, IonContent, IonInput, IonButton, IonSpinner],
+  imports: [FormsModule, DecimalPipe, IonContent, IonInput, IonButton, IonIcon, IonSpinner, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
@@ -28,6 +33,20 @@ export class SettingsPage {
   protected readonly catalog = inject(CatalogService);
   protected readonly backup = inject(BackupService);
   protected readonly wishlist = inject(WishlistService);
+  protected readonly theme = inject(ThemeService);
+
+  // ---------- tema del XMB ----------
+  protected readonly meses = XMB_MESES;
+  protected readonly azul = XMB_AZUL;
+  protected readonly mesActual = colorXmb('mes', new Date());
+  protected readonly nombresMes = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  ];
+
+  protected muestra(c: XmbColor): string {
+    return `radial-gradient(circle at 50% 28%, ${c.claro} 0%, ${c.oscuro} 100%)`;
+  }
   protected readonly barcodes = inject(BarcodeService);
   private readonly toastCtrl = inject(ToastController);
   private readonly navCtrl = inject(NavController);
@@ -41,6 +60,7 @@ export class SettingsPage {
   protected readonly psnErr = signal<string | null>(null);
 
   constructor() {
+    addIcons({ documentTextOutline, downloadOutline, folderOpenOutline, gridOutline });
     void this.catalog.load(); // para exportar CSV desde esta vista
   }
 
@@ -153,10 +173,7 @@ export class SettingsPage {
     this.collection.exportCsv(this.catalog.games());
   }
 
-  private async toast(message: string, error = false): Promise<void> {
-    const t = await this.toastCtrl.create({
-      message, duration: 3500, position: 'bottom', color: error ? 'danger' : 'success',
-    });
-    await t.present();
+  private toast(message: string, error = false): Promise<void> {
+    return avisar(this.toastCtrl, message, { duracion: 3500, error });
   }
 }

@@ -2,9 +2,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { ViewWillLeave } from '@ionic/angular';
-import {
-  IonButton, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ToastController,
-} from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonIcon, ToastController } from '@ionic/angular/standalone';
 import type { IonContent as IonContentEl } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
@@ -14,6 +12,9 @@ import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, normalize } from '../../core/models';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+import { avisar } from '../../shared/ps3/aviso';
+import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
+import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
 /** API nativa del navegador (Chrome/Edge/WebView Android). */
 interface Detector {
@@ -35,7 +36,7 @@ interface ScanHit {
 @Component({
   selector: 'app-scanner',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonButton, IonIcon, CoverImgComponent],
+  imports: [IonContent, IonButton, IonIcon, CoverImgComponent, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scanner.page.html',
   styleUrls: ['./scanner.page.scss'],
@@ -245,8 +246,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     }
   }
 
-  private async toast(message: string): Promise<void> {
-    const t = await this.toastCtrl.create({ message, duration: 2500, position: 'bottom', color: 'success' });
-    await t.present();
+  private toast(message: string): Promise<void> {
+    return avisar(this.toastCtrl, message, { duracion: 2500 });
   }
 }

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { SafeResourceUrl } from '@angular/platform-browser';
-import { IonSpinner } from '@ionic/angular/standalone';
+import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { bookOutline, filmOutline, playOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../../core/barcode.service';
 import { GameInfo, GameInfoService } from '../../../core/game-info.service';
 import { Game, REGION_LABEL } from '../../../core/models';
@@ -8,12 +10,14 @@ import { PsnError, PsnService } from '../../../core/psn.service';
 import { CatalogService } from '../../../core/catalog.service';
 import { VideoKind, VideoService } from '../../../core/video.service';
 import { CoverImgComponent } from '../../cover-img/cover-img.component';
+import { PsBtnComponent } from '../../ps3/ps-btn.component';
+import { XmbIconComponent } from '../../ps3/xmb-icon.component';
 
 /** Tarjeta A: ficha del juego, datos de PSN y videos embebidos. */
 @Component({
   selector: 'app-info-card',
   standalone: true,
-  imports: [IonSpinner, CoverImgComponent],
+  imports: [IonIcon, IonSpinner, CoverImgComponent, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pane">
@@ -23,18 +27,18 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
                          [overrideUrl]="barcodes.coverFor(game().eds[0].id)" />
         </div>
         <div class="facts">
-          <div class="fact"><span>🕹 Consola</span><b>PlayStation 3</b></div>
-          <div class="fact"><span>🗓 Lanzamiento</span><b>{{ launch() }}</b></div>
-          <div class="fact"><span>🌍 Regiones</span><b>{{ regions() }}</b></div>
-          <div class="fact"><span>💿 Ediciones</span><b>{{ game().eds.length }}</b></div>
+          <div class="fact"><span>Consola</span><b>PlayStation 3</b></div>
+          <div class="fact"><span>Lanzamiento</span><b>{{ launch() }}</b></div>
+          <div class="fact"><span>Regiones</span><b>{{ regions() }}</b></div>
+          <div class="fact"><span>Ediciones</span><b>{{ game().eds.length }}</b></div>
           @if (psnInfo(); as p) {
-            <div class="fact"><span>🏆 Trofeos PSN</span><b>{{ p.progress }}% ({{ p.earned }}/{{ p.total }})</b></div>
+            <div class="fact"><span>Trofeos PSN</span><b>{{ p.progress }}% ({{ p.earned }}/{{ p.total }})</b></div>
           }
           @if (lastPlayed(); as lp) {
-            <div class="fact"><span>🎮 Último trofeo</span><b>{{ lp }}</b></div>
+            <div class="fact"><span>Último trofeo</span><b>{{ lp }}</b></div>
           }
           <div class="fact psn-row">
-            <span>🔄 Datos de PSN</span>
+            <span>Datos de PSN</span>
             <span class="psn-actions">
               <button class="mini-btn" [disabled]="refreshing()" (click)="refreshPsn()">
                 @if (refreshing()) { <ion-spinner name="dots" /> Actualizando… }
@@ -50,28 +54,34 @@ import { CoverImgComponent } from '../../cover-img/cover-img.component';
         <p class="desc muted">Buscando descripción…</p>
       } @else if (info(); as i) {
         <p class="desc">{{ i.extract }}</p>
-        <a class="pill" [href]="i.url" target="_blank">📚 Leer más en Wikipedia ({{ i.lang }})</a>
+        <a class="pill" [href]="i.url" target="_blank">
+          <ion-icon name="book-outline" aria-hidden="true" /> Leer más en Wikipedia ({{ i.lang }})
+        </a>
       } @else {
         <p class="desc muted">Sin descripción disponible en Wikipedia para este título.</p>
       }
 
       <div class="row">
         <button class="pill" [class.on]="videoKind() === 'trailer'" (click)="play('trailer')">
-          @if (videoLoading() === 'trailer') { <ion-spinner name="dots" /> } @else { 🎬 }
+          @if (videoLoading() === 'trailer') { <ion-spinner name="dots" /> }
+          @else { <ion-icon name="film-outline" aria-hidden="true" /> }
           Tráiler
         </button>
         <button class="pill" [class.on]="videoKind() === 'gameplay'" (click)="play('gameplay')">
-          @if (videoLoading() === 'gameplay') { <ion-spinner name="dots" /> } @else { ▶️ }
+          @if (videoLoading() === 'gameplay') { <ion-spinner name="dots" /> }
+          @else { <ion-icon name="play-outline" aria-hidden="true" /> }
           Gameplay
         </button>
-        <button class="pill" (click)="editions.emit()">💿 Ver ediciones</button>
+        <button class="pill" (click)="editions.emit()"><app-xmb-icon nombre="mios" /> Ver ediciones</button>
       </div>
 
       @if (videoUrl(); as url) {
         <div class="player">
           <iframe [src]="url" title="Video" frameborder="0"
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
-          <button class="player-close" (click)="closeVideo()" title="Cerrar video">✕</button>
+          <button class="player-close" (click)="closeVideo()" title="Cerrar video" aria-label="Cerrar video">
+            <app-ps-btn tipo="circulo" />
+          </button>
         </div>
       } @else if (videoError()) {
         <p class="muted">{{ videoError() }}</p>
@@ -105,6 +115,10 @@ export class InfoCardComponent implements OnInit {
 
   protected readonly refreshing = signal(false);
   protected readonly refreshMsg = signal<string | null>(null);
+
+  constructor() {
+    addIcons({ bookOutline, filmOutline, playOutline });
+  }
 
   /** Progreso de trofeos que PSN sí informa para este juego. */
   protected readonly psnInfo = computed(() => {

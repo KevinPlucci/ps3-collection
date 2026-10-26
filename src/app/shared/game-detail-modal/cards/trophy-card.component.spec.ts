@@ -63,7 +63,7 @@ describe('TrophyCardComponent (pestaña Trofeos)', () => {
   it('el filtro por tipo muestra cuántos hay de cada uno y filtra', () => {
     const botones = Array.from(el().querySelectorAll('.tro-filter button')) as HTMLButtonElement[];
     expect(botones.map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-      'Todos', '🏆 platino (1)', '🥇 oro (1)', '🥈 plata (0)', '🥉 bronce (1)',
+      'Todos', 'platino (1)', 'oro (1)', 'plata (0)', 'bronce (1)',
     ]);
     botones[2].click();
     f.detectChanges();

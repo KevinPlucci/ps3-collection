@@ -1,14 +1,19 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import {
-  IonContent, IonHeader, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
+  IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
   IonSelect, IonSelectOption, IonToolbar, ModalController,
 } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import {
+  calendarOutline, checkmarkDoneOutline, earthOutline, micOutline, optionsOutline, swapVerticalOutline,
+} from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_LABEL, Region, normalize } from '../../core/models';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
 import { GameCardComponent } from '../../shared/game-card/game-card.component';
+import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 
 type Status = '' | 'owned' | 'missing';
 type Sort = 'title' | 'yearAsc' | 'yearDesc' | 'eds';
@@ -32,7 +37,7 @@ interface SpeechRecognitionLike {
   standalone: true,
   imports: [
     IonHeader, IonToolbar, IonContent, IonSearchbar, IonSelect, IonSelectOption,
-    IonInfiniteScroll, IonInfiniteScrollContent, GameCardComponent, DecimalPipe,
+    IonInfiniteScroll, IonInfiniteScrollContent, IonIcon, GameCardComponent, PsBtnComponent, DecimalPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalog.page.html',
@@ -68,6 +73,7 @@ export class CatalogPage implements OnInit {
   private recognition: SpeechRecognitionLike | null = null;
 
   constructor() {
+    addIcons({ calendarOutline, checkmarkDoneOutline, earthOutline, micOutline, optionsOutline, swapVerticalOutline });
     // los filtros se recuerdan entre visitas (paridad con la página HTML)
     try {
       const f = JSON.parse(localStorage.getItem(LS_FILTERS) ?? '{}');

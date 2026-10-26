@@ -8,6 +8,10 @@ import { addIcons } from 'ionicons';
 import { logoFacebook, logoGithub, logoGoogle, personCircleOutline } from 'ionicons/icons';
 import { AuthService, OAuthProvider, RecentUser } from '../../core/auth.service';
 import { SupabaseService } from '../../core/supabase.service';
+import { avisar } from '../../shared/ps3/aviso';
+import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
+import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
+import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 import { ForgotPasswordModalComponent } from './forgot-password-modal.component';
 
 type Mode = 'login' | 'register';
@@ -25,7 +29,10 @@ const NAME_RE = /^[\p{L}][\p{L}\s'’-]*$/u;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [FormsModule, IonContent, IonInput, IonButton, IonSpinner, IonIcon],
+  imports: [
+    FormsModule, IonContent, IonInput, IonButton, IonSpinner, IonIcon,
+    Ps3ConsoleComponent, PsBtnComponent, XmbIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
@@ -149,7 +156,7 @@ export class LoginPage implements OnInit {
     } else {
       // bienvenida con nombre (#4) — el effect redirige; el toast es global y sobrevive
       const name = this.auth.firstName();
-      await this.toast(name ? `¡Bienvenido, ${name}! 🎮` : '¡Bienvenido! 🎮');
+      await this.toast(name ? `¡Bienvenido, ${name}!` : '¡Bienvenido!');
     }
   }
 
@@ -179,7 +186,9 @@ export class LoginPage implements OnInit {
 
   /** #2: modal dedicado, ya no un flujo inline dentro del propio formulario */
   protected async forgot(): Promise<void> {
-    const modal = await this.modalCtrl.create({ component: ForgotPasswordModalComponent });
+    const modal = await this.modalCtrl.create({
+      component: ForgotPasswordModalComponent, cssClass: 'ps3-dialogo-chico',
+    });
     await modal.present();
   }
 
@@ -193,7 +202,7 @@ export class LoginPage implements OnInit {
     this.busy.set(false);
     if (result) this.error.set(result);
     else {
-      await this.toast('Contraseña actualizada ✔');
+      await this.toast('Contraseña actualizada');
       void this.navCtrl.navigateRoot('/tabs/catalogo', { animated: false });
     }
   }
@@ -207,7 +216,7 @@ export class LoginPage implements OnInit {
     const result = await this.auth.signInDemo();
     this.busy.set(false);
     if (result) this.error.set(result);
-    else await this.toast('Sesión de prueba iniciada: explorá tranquilo 🎮');
+    else await this.toast('Sesión de prueba iniciada: explorá tranquilo');
   }
 
   protected useRecent(u: RecentUser): void {
@@ -221,8 +230,7 @@ export class LoginPage implements OnInit {
     return (u.name?.[0] ?? u.email[0]).toUpperCase();
   }
 
-  private async toast(message: string): Promise<void> {
-    const t = await this.toastCtrl.create({ message, duration: 3000, position: 'top', color: 'success' });
-    await t.present();
+  private toast(message: string): Promise<void> {
+    return avisar(this.toastCtrl, message);
   }
 }

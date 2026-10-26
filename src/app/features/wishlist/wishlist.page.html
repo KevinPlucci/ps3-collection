@@ -1,13 +1,9 @@
-<ion-header>
-  <ion-toolbar><ion-title>Wishlist</ion-title></ion-toolbar>
-</ion-header>
-
 <ion-content class="ion-padding">
-  <div class="wrap">
+  <div class="wrap xmb-entrada">
 
     @if (rows().length) {
       <div class="summary">
-        <span><b>{{ wishlist.count() }}</b> juegos buscados</span>
+        <span><app-xmb-icon nombre="wishlist" /><b>{{ wishlist.count() }}</b> juegos buscados</span>
         @if (wishlist.budget() > 0) {
           <span>Presupuesto estimado: <b>$ {{ wishlist.budget() | number: '1.0-0' }}</b></span>
         }
@@ -75,7 +71,8 @@
       </div>
     } @else {
       <div class="empty">
-        <p>💙 Tu wishlist está vacía.</p>
+        <app-xmb-icon class="bolsa" nombre="wishlist" />
+        <p class="e-title">Tu wishlist está vacía</p>
         <p class="muted">
           En el Catálogo, pasá el mouse por un juego y tocá el corazón para
           agregarlo — o abrí sus ediciones y usá «Lo quiero».

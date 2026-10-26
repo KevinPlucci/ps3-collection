@@ -8,22 +8,33 @@
   margin: 10px 0;
 
   button {
-    background: var(--app-chip);
-    border: 1px solid var(--app-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 999px;
-    color: var(--ion-color-medium);
-    padding: 5px 11px;
-    font-size: 0.72rem;
+    color: var(--ps3-texto-suave);
+    padding: 4px 11px;
+    font-family: inherit;
+    font-size: 0.74rem;
     cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, color 0.15s;
 
-    &:hover { border-color: var(--ion-color-primary); }
+    &:hover { border-color: rgba(255, 255, 255, 0.4); }
 
     &.on {
-      border-color: var(--ion-color-primary);
-      background: rgba(79, 142, 247, 0.12);
-      color: var(--ion-text-color);
+      border-color: rgba(255, 255, 255, 0.7);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.2);
     }
   }
+}
+
+.psn-total {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 // ---------- fila de trofeo importado: tipo | ícono | nombre | ✅/❌ ----------
@@ -35,20 +46,20 @@
   border-bottom: 1px solid var(--app-border);
   cursor: pointer;
 
-  &:hover { background: rgba(120, 150, 220, 0.05); }
+  &:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); }
 
   .tro-type {
     flex: 0 0 62px;
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    gap: 1px;
-    font-size: 1rem;
+    gap: 3px;
+    font-size: 1.25rem;
     line-height: 1;
 
     small {
       font-size: 0.56rem;
-      color: var(--ion-color-medium);
+      color: var(--ps3-texto-suave);
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -58,19 +69,20 @@
     flex: 0 0 44px;
     width: 44px;
     height: 44px;
-    border-radius: 6px;
+    border-radius: 4px;
     object-fit: cover;
-    border: 1px solid var(--app-border);
-    background: #11141b;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    background: #0c0d10;
     transition: filter 0.25s;
 
     &.qmark {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.2rem;
+      font-size: 1.3rem;
       font-weight: 700;
-      color: var(--ion-color-medium);
+      color: var(--ps3-texto-suave);
     }
   }
 
@@ -116,15 +128,19 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  background: var(--app-chip);
-  border: 1px solid var(--app-border);
-  border-radius: 999px;
-  padding: 5px 12px;
-  margin: 10px 0 8px;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+  padding: 4px 10px;
+  margin: 12px 0 8px;
 
-  &:focus-within { border-color: var(--ion-color-primary); }
+  &:focus-within {
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 255, 255, 0.15);
+  }
 
-  .ico { font-size: 0.82rem; opacity: 0.7; }
+  .ico { font-size: 1rem; opacity: 0.7; }
 
   input {
     flex: 1;
@@ -140,14 +156,12 @@
   }
 
   .clear {
+    display: inline-flex;
     background: none;
     border: none;
-    color: var(--ion-color-medium);
     cursor: pointer;
-    font-size: 0.78rem;
-    padding: 0 2px;
-
-    &:hover { color: var(--ion-color-danger); }
+    font-size: 0.85rem;
+    padding: 2px;
   }
 }
 

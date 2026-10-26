@@ -1,13 +1,9 @@
-<ion-header>
-  <ion-toolbar><ion-title>Ajustes</ion-title></ion-toolbar>
-</ion-header>
-
 <ion-content class="ion-padding">
-  <div class="wrap">
+  <div class="wrap xmb-entrada">
 
     <!-- ================= Cuenta y sincronización ================= -->
     <section class="card">
-      <h2>Cuenta y sincronización</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="usuario" />Cuenta y sincronización</h2>
 
       @if (!supabase.isConfigured) {
         <p class="muted">
@@ -71,7 +67,7 @@
     <!-- ================= Cuenta PSN (#24) ================= -->
     @if (auth.user()) {
       <section class="card">
-        <h2>Cuenta PSN</h2>
+        <h2 class="ps3-titulo"><app-xmb-icon nombre="trofeos" />Cuenta PSN</h2>
         <p class="muted">
           Con tu cuenta PlayStation vinculada, el botón «Importar de PSN» de la
           card Trofeos trae la lista completa de cada juego con lo que ya
@@ -100,7 +96,7 @@
 
     <!-- ================= Criterio de colección ================= -->
     <section class="card">
-      <h2>Criterio de colección</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="progreso" />Criterio de colección</h2>
       <p class="muted">
         ¿Qué significa "tener completo" un juego para vos? El porcentaje de
         progreso y el filtro «Completos» del catálogo se calculan con esto.
@@ -136,9 +132,48 @@
       </div>
     </section>
 
+    <!-- ================= Tema del XMB ================= -->
+    <section class="card">
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="tema" />Tema del XMB</h2>
+      <p class="muted">
+        Como en la PS3, el fondo cambia de color cada mes y se oscurece de noche.
+        Podés dejarlo así o fijar el color que más te guste (se guarda en este dispositivo).
+      </p>
+      <div class="temas" role="radiogroup" aria-label="Color del fondo">
+        <button type="button" role="radio" class="tema auto" [class.on]="theme.fondo() === 'mes'"
+                [attr.aria-checked]="theme.fondo() === 'mes'" (click)="theme.elegir('mes')"
+                [title]="'Según el mes (ahora ' + mesActual.nombre + ')'">
+          <span class="muestra" [style.background]="muestra(mesActual)"></span>
+          <span class="nombre">Según el mes</span>
+        </button>
+        @for (c of meses; track c.nombre; let i = $index) {
+          <button type="button" role="radio" class="tema" [class.on]="theme.fondo() === i"
+                  [attr.aria-checked]="theme.fondo() === i" (click)="theme.elegir(i)"
+                  [title]="nombresMes[i] + ': ' + c.nombre">
+            <span class="muestra" [style.background]="muestra(c)"></span>
+            <span class="nombre">{{ c.nombre }}</span>
+          </button>
+        }
+        <button type="button" role="radio" class="tema" [class.on]="theme.fondo() === 'azul'"
+                [attr.aria-checked]="theme.fondo() === 'azul'" (click)="theme.elegir('azul')"
+                title="Azul PlayStation, fijo">
+          <span class="muestra" [style.background]="muestra(azul)"></span>
+          <span class="nombre">Azul PS</span>
+        </button>
+      </div>
+      <label class="anim">
+        <input type="checkbox" name="ondaAnimada" [checked]="theme.animada()"
+               (change)="theme.animar($any($event.target).checked)" />
+        <span>
+          <b>Onda animada</b>
+          <small>Apagala para ahorrar batería: la onda queda quieta.</small>
+        </span>
+      </label>
+    </section>
+
     <!-- ================= Mi colección ================= -->
     <section class="card">
-      <h2>Mi colección</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Mi colección</h2>
       <p class="muted">
         Tenés <b class="ok">{{ collection.ownedCount() }}</b> ediciones marcadas,
         <b class="ok">{{ wishlist.count() }}</b> juegos en wishlist y
@@ -146,10 +181,10 @@
         El respaldo incluye las tres cosas; importar <b>suma</b>, no borra nada.
       </p>
       <div class="row">
-        <ion-button fill="outline" (click)="backup.export()">💾 Exportar respaldo</ion-button>
-        <ion-button fill="outline" (click)="jsonInput.click()">📂 Importar respaldo (JSON)</ion-button>
-        <ion-button fill="outline" (click)="csvInput.click()">📄 Importar CSV</ion-button>
-        <ion-button fill="outline" (click)="exportCsv()">📊 Exportar CSV</ion-button>
+        <ion-button fill="outline" (click)="backup.export()"><ion-icon slot="start" name="download-outline" />Exportar respaldo</ion-button>
+        <ion-button fill="outline" (click)="jsonInput.click()"><ion-icon slot="start" name="folder-open-outline" />Importar respaldo (JSON)</ion-button>
+        <ion-button fill="outline" (click)="csvInput.click()"><ion-icon slot="start" name="document-text-outline" />Importar CSV</ion-button>
+        <ion-button fill="outline" (click)="exportCsv()"><ion-icon slot="start" name="grid-outline" />Exportar CSV</ion-button>
       </div>
       <p class="muted small">
         El respaldo JSON es compatible con el de la página HTML original — si venís de ahí,
@@ -161,7 +196,7 @@
 
     <!-- ================= Acerca de ================= -->
     <section class="card">
-      <h2>Acerca de</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="info" />Acerca de</h2>
       <p class="muted small">
         Catálogo físico mundial de PS3: {{ catalog.games().length | number }} juegos ·
         {{ catalog.totalEditions() | number }} ediciones · 5 regiones.<br />

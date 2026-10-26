@@ -1,14 +1,18 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import {
-  IonContent, IonHeader, IonSpinner, IonTitle, IonToolbar, ModalController,
-} from '@ionic/angular/standalone';
+import { IonContent, IonIcon, IonSpinner, ModalController } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { searchOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PsnService } from '../../core/psn.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, normalize } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
+import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
+import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
+import { TrofeoCopaComponent } from '../../shared/ps3/trofeo-copa.component';
+import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
 interface OwnedRow {
   game: Game;
@@ -18,7 +22,10 @@ interface OwnedRow {
 @Component({
   selector: 'app-mine',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, IonSpinner, CoverImgComponent, DecimalPipe],
+  imports: [
+    IonContent, IonIcon, IonSpinner, CoverImgComponent, DecimalPipe,
+    Ps3ConsoleComponent, PsBtnComponent, TrofeoCopaComponent, XmbIconComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mine.page.html',
   styleUrls: ['./mine.page.scss'],
@@ -90,6 +97,10 @@ export class MinePage implements OnInit {
       .sort((a, b) => b[1] - a[1])
       .map(([region, n]) => ({ region, label: REGION_LABEL[region], n }));
   });
+
+  constructor() {
+    addIcons({ searchOutline });
+  }
 
   async ngOnInit(): Promise<void> {
     await this.catalog.load();

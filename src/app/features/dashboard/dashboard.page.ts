@@ -1,11 +1,13 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { IonContent } from '@ionic/angular/standalone';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
 import { REGION_LABEL, Region, Edition } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
+import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
 interface YearBar {
   year: number;
@@ -42,7 +44,7 @@ const CHART_H = 150; // altura máx. de columna en px
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonContent, CoverImgComponent, DecimalPipe],
+  imports: [IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],

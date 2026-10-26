@@ -1,8 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
-import {
-  IonContent, IonHeader, IonIcon, IonSelect, IonSelectOption, IonTitle, IonToolbar, ModalController,
-} from '@ionic/angular/standalone';
+import { IonContent, IonIcon, IonSelect, IonSelectOption, ModalController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
@@ -12,6 +10,7 @@ import { Game, REGION_LABEL } from '../../core/models';
 import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
+import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
 interface WishRow {
   wish: WishItem;
@@ -23,8 +22,7 @@ interface WishRow {
   selector: 'app-wishlist',
   standalone: true,
   imports: [
-    IonHeader, IonToolbar, IonTitle, IonContent, IonSelect, IonSelectOption, IonIcon,
-    CoverImgComponent, DecimalPipe,
+    IonContent, IonSelect, IonSelectOption, IonIcon, CoverImgComponent, XmbIconComponent, DecimalPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wishlist.page.html',

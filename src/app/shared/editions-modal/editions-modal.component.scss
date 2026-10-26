@@ -1,61 +1,76 @@
 .sub {
-  color: var(--ion-color-medium);
-  font-size: 0.82rem;
+  color: var(--ps3-texto-suave);
+  font-size: 0.84rem;
   margin: 0 0 14px;
 }
 
 .eds {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
+// cada edición, un estuche: marco piano black y la caja con su brillo
 .ed {
   background: var(--app-card);
   border: 1px solid var(--app-border);
-  border-radius: 12px;
-  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: var(--ps3-brillo), var(--ps3-sombra);
+  padding: 7px 7px 0;
   display: flex;
   flex-direction: column;
-  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.18s, box-shadow 0.18s;
 
   &:hover {
     transform: translateY(-2px);
-    border-color: rgba(127, 176, 255, 0.5);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: var(--ps3-brillo), 0 0 22px rgba(255, 255, 255, 0.16), var(--ps3-sombra);
   }
 
   &.owned {
     background: var(--app-card-owned);
-    border-color: var(--ion-color-success);
+    border-color: rgba(52, 199, 123, 0.75);
+    box-shadow: var(--ps3-brillo), 0 0 18px -4px rgba(52, 199, 123, 0.5), var(--ps3-sombra);
   }
 }
 
 .cover {
+  position: relative;
   aspect-ratio: 3 / 3.45;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 14px rgba(0, 0, 0, 0.55);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 27%);
+  }
 }
 
 .ed-info {
-  padding: 8px 10px 10px;
+  padding: 9px 3px 10px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
   font-size: 0.72rem;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
   flex: 1;
 }
 
 .ed-title {
   color: var(--ion-text-color);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.25;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.28;
 }
 
 .serial-code {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.68rem;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
   letter-spacing: 0.5px;
 }
 
@@ -68,19 +83,19 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: var(--app-chip);
-    border: 1px solid var(--app-border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 999px;
-    padding: 4px 11px;
+    box-shadow: var(--ps3-brillo);
+    padding: 3px 11px;
     font-size: 0.7rem;
     color: var(--ion-text-color);
     text-decoration: none;
-    transition: border-color 0.12s, color 0.12s, transform 0.12s;
+    transition: border-color 0.12s, box-shadow 0.12s;
 
     &:hover {
-      border-color: var(--ion-color-primary);
-      color: #9dc2ff;
-      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.5);
+      box-shadow: var(--ps3-brillo), 0 0 12px rgba(255, 255, 255, 0.18);
     }
   }
 }
@@ -93,7 +108,7 @@
 }
 
 .chip.box {
-  color: #cfd6e4;
+  color: #d6dce6;
 
   &.reissue {
     color: #ffd48a;
@@ -106,14 +121,15 @@
 }
 
 .chip {
-  background: var(--app-chip);
-  border-radius: 5px;
-  padding: 2px 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 1px 6px;
 
   &.r-US { color: #ff9d9d; }
-  &.r-EU { color: #7fb3ff; }
+  &.r-EU { color: #8fbcff; }
   &.r-JP { color: #ffd48a; }
-  &.r-AS { color: #c9a2ff; }
+  &.r-AS { color: #d2b0ff; }
   &.r-KR { color: #8af0d6; }
 }
 
@@ -123,11 +139,11 @@
   gap: 7px;
   margin-top: auto;
   cursor: pointer;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
 
   &.on {
     color: var(--ion-color-success);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   input {
@@ -138,7 +154,8 @@
   }
 }
 
-// en el celular el título del juego necesita el lugar: el corazón queda solo
+// en el celular el título del juego necesita el lugar: quedan los íconos solos
 @media (max-width: 480px) {
-  .wish-label { display: none; }
+  .wish-label,
+  .volver-txt { display: none; }
 }

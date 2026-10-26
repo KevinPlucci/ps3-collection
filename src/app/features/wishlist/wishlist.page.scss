@@ -5,13 +5,29 @@
 
 .summary {
   display: flex;
+  align-items: center;
   gap: 20px;
   flex-wrap: wrap;
-  font-size: 0.88rem;
-  color: var(--ion-color-medium);
-  margin-bottom: 14px;
+  font-size: 0.9rem;
+  color: var(--ps3-texto-suave);
+  margin: 2px 0 14px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
 
-  b { color: var(--ion-color-success); }
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  app-xmb-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  b {
+    color: #fff;
+    font-weight: 500;
+  }
 }
 
 .list {
@@ -20,6 +36,7 @@
   gap: 12px;
 }
 
+// cada juego buscado: una fila del XMB, con el acento de su prioridad
 .row {
   display: grid;
   grid-template-columns: 92px 1fr auto;
@@ -27,26 +44,41 @@
     "cover info side"
     "cover controls side";
   align-items: start;
-  gap: 4px 14px;
+  gap: 4px 16px;
   background: var(--app-card);
   border: 1px solid var(--app-border);
   border-left-width: 3px;
-  border-radius: 12px;
+  border-radius: 10px;
+  box-shadow: var(--ps3-brillo), var(--ps3-sombra);
   padding: 12px;
+  transition: border-color 0.18s, box-shadow 0.18s;
 
-  // acento de prioridad en el borde izquierdo
-  &.prio-1 { border-left-color: #ff6b81; }
-  &.prio-3 { border-left-color: var(--ion-color-primary); }
-  &.prio-5 { border-left-color: var(--app-border); }
+  &:hover {
+    box-shadow: var(--ps3-brillo), 0 0 22px rgba(255, 255, 255, 0.12), var(--ps3-sombra);
+  }
+
+  // los colores de los botones del mando: ○ rojo urgente, ✕ azul normal
+  &.prio-1 { border-left-color: var(--ps-circulo); }
+  &.prio-3 { border-left-color: var(--ps-cruz); }
+  &.prio-5 { border-left-color: rgba(255, 255, 255, 0.25); }
 }
 
 .cover {
+  position: relative;
   grid-area: cover;
   aspect-ratio: 3 / 3.45;
-  border-radius: 8px;
+  border-radius: 4px;
   overflow: hidden;
-  border: 1px solid var(--app-border);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 18px -8px rgba(0, 0, 0, 0.75);
   cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 27%);
+  }
 }
 
 .info {
@@ -55,23 +87,23 @@
 }
 
 .title {
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 500;
+  font-size: 0.98rem;
   cursor: pointer;
 
-  &:hover { color: var(--ion-color-primary); }
+  &:hover { text-shadow: 0 0 12px rgba(255, 255, 255, 0.6); }
 }
 
 .meta {
-  font-size: 0.75rem;
-  color: var(--ion-color-medium);
+  font-size: 0.76rem;
+  color: var(--ps3-texto-suave);
   margin: 3px 0 10px;
 
   .have { color: var(--ion-color-success); }
 
   .market.deal {
     color: var(--ion-color-success);
-    font-weight: 600;
+    font-weight: 500;
   }
 }
 
@@ -86,25 +118,36 @@
     flex-direction: column;
     gap: 4px;
     font-size: 0.68rem;
-    color: var(--ion-color-medium);
+    color: var(--ps3-texto-suave);
   }
 
   ion-select, input {
-    background: var(--app-chip);
-    border: 1px solid var(--app-border);
-    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
     padding: 5px 10px;
+    font-family: inherit;
     font-size: 0.8rem;
     color: var(--ion-text-color);
-    min-height: 32px;
+    height: 36px;
+    min-height: 36px;
     min-width: 130px;
+  }
+
+  ion-select {
+    --padding-top: 0;
+    --padding-bottom: 0;
   }
 
   input {
     width: 110px;
     outline: none;
 
-    &:focus { border-color: var(--ion-color-primary); }
+    &:focus {
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 12px rgba(255, 255, 255, 0.15);
+    }
   }
 }
 
@@ -119,39 +162,53 @@
 
 .prio-badge {
   font-size: 0.68rem;
-  background: var(--app-chip);
-  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
   padding: 2px 8px;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
 }
 
 .del {
-  background: none;
-  border: 1px solid var(--app-border);
-  border-radius: 8px;
-  width: 32px;
-  height: 32px;
-  color: var(--ion-color-medium);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  color: var(--ps3-texto-suave);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
 
   &:hover {
-    color: var(--ion-color-danger);
-    border-color: var(--ion-color-danger);
+    color: var(--ps-circulo);
+    border-color: var(--ps-circulo);
   }
 }
 
+// vacía: la bolsa de la tienda, grande y con brillo
 .empty {
   text-align: center;
-  padding: 70px 16px;
+  padding: 60px 16px;
 
-  p:first-child { font-size: 1.3rem; margin-bottom: 8px; }
+  .bolsa {
+    width: 84px;
+    height: 84px;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.45));
+  }
+
+  .e-title {
+    font-size: 1.3rem;
+    font-weight: 300;
+    margin: 14px 0 8px;
+    text-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
+  }
 
   .muted {
-    color: var(--ion-color-medium);
-    font-size: 0.85rem;
+    color: var(--ps3-texto-suave);
+    font-size: 0.86rem;
     max-width: 420px;
     margin: 0 auto;
     line-height: 1.6;

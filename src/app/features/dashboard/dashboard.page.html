@@ -1,20 +1,24 @@
-<ion-header>
-  <ion-toolbar><ion-title>Dashboard</ion-title></ion-toolbar>
-</ion-header>
-
 <ion-content class="ion-padding">
-  <div class="wrap">
+  <div class="wrap xmb-entrada">
 
-    <!-- ================= KPIs ================= -->
-    <div class="kpis">
-      <div class="tile">
-        <div class="label">Progreso ({{ modeProgress().unit }})</div>
-        <div class="value">{{ modeProgress().done | number }}<span class="of">/{{ modeProgress().total | number }}</span></div>
+    <!-- ================= Tu PS3: la consola y el progreso general ================= -->
+    <section class="hero card">
+      <app-ps3-console class="consola" [led]="collection.ownedCount() ? 'verde' : 'rojo'" />
+      <div class="hero-txt">
+        <p class="kicker">Tu PS3 · progreso de la colección</p>
+        <div class="big">{{ gamesPct() | number: '1.1-1' }}<span class="pct">%</span></div>
         <div class="meter">
           <i [style.width.%]="gamesPct()" [style.min-width.px]="minFillPx(modeProgress().done)"></i>
         </div>
-        <div class="delta">{{ gamesPct() | number: '1.1-1' }} % según tu criterio de colección</div>
+        <p class="sub">
+          <b>{{ modeProgress().done | number }}</b> de {{ modeProgress().total | number }} {{ modeProgress().unit }}
+          según tu criterio de colección
+        </p>
       </div>
+    </section>
+
+    <!-- ================= KPIs ================= -->
+    <div class="kpis">
       <div class="tile">
         <div class="label">Ediciones que tengo</div>
         <div class="value">{{ collection.ownedCount() | number }}<span class="of">/{{ catalog.totalEditions() | number }}</span></div>
@@ -40,7 +44,7 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Ediciones por año de lanzamiento</h2>
+          <h2 class="ps3-titulo"><app-xmb-icon nombre="dashboard" />Ediciones por año de lanzamiento</h2>
           <p class="muted">
             Catálogo mundial 2006–2025 · las ediciones sin fecha no se grafican ·
             ⚠ GameTDB registró lotes de ediciones con la fecha de alta en su base:
@@ -97,7 +101,7 @@
 
     <!-- ================= Progreso por región ================= -->
     <section class="card">
-      <h2>Progreso por región</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="catalogo" />Progreso por región</h2>
       <p class="muted">Ediciones que tenés sobre el total de cada región</p>
       <div class="meters">
         @for (m of regionMeters(); track m.region) {
@@ -114,7 +118,7 @@
 
     <!-- ================= Últimos agregados ================= -->
     <section class="card">
-      <h2>Últimos agregados</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Últimos agregados</h2>
       @if (recent().length) {
         <div class="recent">
           @for (r of recent(); track r.edition.id) {

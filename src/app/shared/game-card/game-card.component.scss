@@ -1,29 +1,55 @@
+// La tarjeta es un estuche: marco piano black y la caja del juego adentro.
 .card {
+  position: relative;
   background: var(--app-card);
   border: 1px solid var(--app-border);
-  border-radius: 12px;
-  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: var(--ps3-brillo), var(--ps3-sombra);
+  padding: 8px 8px 0;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   height: 100%;
-  transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s, border-color 0.18s;
 
+  // la selección del XMB: se agranda apenas y brilla en blanco
   &:hover {
-    transform: translateY(-3px);
-    border-color: var(--ion-color-primary);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    transform: translateY(-3px) scale(1.015);
+    border-color: rgba(255, 255, 255, 0.55);
+    box-shadow: var(--ps3-brillo), 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 26px rgba(255, 255, 255, 0.2),
+      0 18px 40px -16px rgba(0, 0, 0, 0.8);
   }
 
   &.owned {
     background: var(--app-card-owned);
-    border-color: var(--ion-color-success);
+    border-color: rgba(52, 199, 123, 0.75);
+    box-shadow: var(--ps3-brillo), 0 0 18px -4px rgba(52, 199, 123, 0.5), var(--ps3-sombra);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card:hover {
+    transition: none;
+    transform: none;
   }
 }
 
 .cover {
   position: relative;
   aspect-ratio: 3 / 3.45;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 14px rgba(0, 0, 0, 0.55);
+
+  // el brillo en diagonal del plástico de la caja
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 27%);
+  }
 
   // punto extra: lo que no está en Míos ni en wishlist va en blanco y negro;
   // recupera el color al pasar el mouse (o al marcarlo)
@@ -40,66 +66,71 @@
 // #13: siempre visible (antes en PC solo aparecía al pasar el mouse)
 .wish {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  z-index: 1;
+  top: 7px;
+  left: 7px;
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: rgba(15, 17, 21, 0.75);
-  border: 1px solid var(--app-border);
-  color: var(--ion-color-medium);
+  background: radial-gradient(circle at 50% 30%, rgba(60, 64, 74, 0.92), rgba(10, 11, 14, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1rem;
   cursor: pointer;
-  opacity: 0.85;
-  transition: opacity 0.12s, color 0.12s, transform 0.12s;
+  transition: color 0.12s, transform 0.12s, box-shadow 0.12s;
 
   &:hover {
-    opacity: 1;
     transform: scale(1.1);
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
   }
 
   &.on {
-    opacity: 1;
-    color: #ff6b81;
-    border-color: #ff6b81;
+    color: var(--ps-circulo);
+    border-color: var(--ps-circulo);
+    box-shadow: 0 0 10px rgba(255, 111, 111, 0.45);
   }
 }
 
+// cuántas ediciones tengo: píldora verde brillante
 .tick {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  z-index: 1;
+  top: 7px;
+  right: 7px;
   min-width: 26px;
-  height: 26px;
-  border-radius: 13px;
-  background: var(--ion-color-success);
-  color: #06120b;
+  height: 24px;
+  border-radius: 12px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%),
+    var(--ion-color-success);
+  color: #04140b;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 0.78rem;
-  padding: 0 7px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  font-size: 0.76rem;
+  padding: 0 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), 0 0 10px rgba(52, 199, 123, 0.5);
 }
 
 .multi {
   position: absolute;
-  bottom: 8px;
-  right: 8px;
-  background: rgba(15, 17, 21, 0.85);
-  border: 1px solid var(--app-border);
+  z-index: 1;
+  bottom: 7px;
+  right: 7px;
+  background: rgba(6, 7, 10, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: var(--ion-text-color);
   font-size: 0.68rem;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 2px 7px;
 }
 
 .info {
-  padding: 10px 12px 12px;
+  padding: 9px 3px 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -107,10 +138,10 @@
 }
 
 .title {
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.25;
-  min-height: 2.1em;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.28;
+  min-height: 2.2em;
 }
 
 .meta {
@@ -119,30 +150,20 @@
   flex-wrap: wrap;
   align-items: center;
   font-size: 0.7rem;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
 }
 
 .chip {
-  background: var(--app-chip);
-  border-radius: 5px;
-  padding: 2px 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 1px 6px;
 
   &.r-US { color: #ff9d9d; }
-  &.r-EU { color: #7fb3ff; }
+  &.r-EU { color: #8fbcff; }
   &.r-JP { color: #ffd48a; }
-  &.r-AS { color: #c9a2ff; }
+  &.r-AS { color: #d2b0ff; }
   &.r-KR { color: #8af0d6; }
-}
-
-// móvil compacto: 3 tarjetas por fila
-@media (max-width: 640px) {
-  .info { padding: 6px 8px 8px; gap: 4px; }
-  .title { font-size: 0.72rem; min-height: 1.9em; }
-  .meta { font-size: 0.6rem; gap: 3px; }
-  .chip { padding: 1px 5px; }
-  .own-row { font-size: 0.66rem; }
-  .multi { font-size: 0.58rem; padding: 1px 5px; }
-  .wish { width: 26px; height: 26px; font-size: 0.85rem; }
 }
 
 .own-row {
@@ -151,11 +172,11 @@
   align-items: center;
   gap: 8px;
   font-size: 0.78rem;
-  color: var(--ion-color-medium);
+  color: var(--ps3-texto-suave);
 
   &.on {
     color: var(--ion-color-success);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   input {
@@ -164,4 +185,17 @@
     accent-color: var(--ion-color-success);
     cursor: pointer;
   }
+}
+
+// móvil compacto: 3 tarjetas por fila
+@media (max-width: 640px) {
+  .card { padding: 5px 5px 0; border-radius: 8px; }
+  .info { padding: 6px 2px 8px; gap: 4px; }
+  .title { font-size: 0.72rem; min-height: 1.9em; }
+  .meta { font-size: 0.6rem; gap: 3px; }
+  .chip { padding: 0 4px; }
+  .own-row { font-size: 0.66rem; }
+  .multi { font-size: 0.58rem; padding: 1px 5px; }
+  .wish { width: 26px; height: 26px; font-size: 0.85rem; top: 5px; left: 5px; }
+  .tick { top: 5px; right: 5px; height: 21px; font-size: 0.68rem; }
 }

@@ -3,15 +3,26 @@
 // ---------- A · información ----------
 .info-top {
   display: flex;
+  // arriba y no estirada: si la ficha es más alta, la carátula se deformaba
+  align-items: flex-start;
   gap: 14px;
   margin-bottom: 10px;
 
   .cover {
+    position: relative;
     flex: 0 0 110px;
     aspect-ratio: 3 / 3.45;
-    border-radius: 8px;
+    border-radius: 4px;
     overflow: hidden;
-    border: 1px solid var(--app-border);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 10px 22px -8px rgba(0, 0, 0, 0.8);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(118deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 27%);
+    }
   }
 
   .facts {
@@ -23,18 +34,21 @@
     min-width: 0;
   }
 
+  // la ficha de información de la PS3: etiqueta tenue a la izquierda, dato en blanco
   .fact {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 10px;
     font-size: 0.8rem;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 
-    span {
-      color: var(--ion-color-medium);
-      flex: 0 0 auto;
+    > span:first-child {
+      color: var(--ps3-texto-suave);
+      flex: 0 0 104px;
     }
 
-    b { font-size: 0.84rem; }
+    b { font-size: 0.85rem; font-weight: 500; }
   }
 }
 
@@ -48,9 +62,10 @@
   position: relative;
   margin-top: 12px;
   aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  border-radius: 6px;
   overflow: hidden;
-  border: 1px solid var(--app-border);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
   background: #000;
 
   iframe {
@@ -63,14 +78,13 @@
     position: absolute;
     top: 6px;
     right: 6px;
-    background: rgba(0, 0, 0, 0.65);
-    border: 1px solid var(--app-border);
-    border-radius: 999px;
-    color: #fff;
-    width: 28px;
-    height: 28px;
+    display: flex;
+    background: none;
+    border: none;
+    padding: 0;
     cursor: pointer;
-    font-size: 0.8rem;
+    font-size: 1.3rem;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
   }
 }
 
@@ -98,13 +112,16 @@
 
 @media (max-width: 480px) {
   .info-top .cover { flex-basis: 88px; }
+  .info-top .fact > span:first-child { flex-basis: 84px; }
 }
 
 .mini-btn {
-  background: var(--app-chip);
-  border: 1px solid var(--app-border);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
+  box-shadow: var(--ps3-brillo);
   color: var(--ion-text-color);
+  font-family: inherit;
   font-size: 0.72rem;
   padding: 3px 11px;
   cursor: pointer;
@@ -112,7 +129,10 @@
   align-items: center;
   gap: 5px;
 
-  &:hover:not(:disabled) { border-color: var(--ion-color-primary); }
+  &:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: var(--ps3-brillo), 0 0 12px rgba(255, 255, 255, 0.18);
+  }
   &:disabled { opacity: 0.6; cursor: default; }
 
   ion-spinner { width: 12px; height: 12px; }
