@@ -2,12 +2,24 @@
   <div class="wrap xmb-entrada">
 
     <p class="muted intro">
-      Escaneá el código de barras de la caja para saber al instante si ya tenés ese
-      juego. Los códigos que vincules quedan guardados para la próxima.
+      Escaneá el código de barras de la caja y el juego se suma a Míos. Si solo
+      querés saber si ya lo tenés (por ejemplo, en una tienda), elegí «Solo
+      consultar». Los códigos que vincules quedan guardados para la próxima.
     </p>
 
     <!-- ================= Cámara ================= -->
     <section class="card">
+      <div class="modo" role="radiogroup" aria-label="Qué hacer al escanear">
+        <span class="modo-lbl">Al escanear:</span>
+        <button type="button" role="radio" [class.on]="modo() === 'agregar'"
+                [attr.aria-checked]="modo() === 'agregar'" (click)="elegirModo('agregar')">
+          <app-xmb-icon nombre="mios" /> Agregar a Míos
+        </button>
+        <button type="button" role="radio" [class.on]="modo() === 'consultar'"
+                [attr.aria-checked]="modo() === 'consultar'" (click)="elegirModo('consultar')">
+          <app-xmb-icon nombre="info" /> Solo consultar
+        </button>
+      </div>
       <div class="cam-box" [class.active]="scanning()">
         <video #video autoplay playsinline muted></video>
         <!-- visor: las cuatro esquinas y, con la cámara andando, la línea que barre -->
@@ -39,10 +51,9 @@
       </div>
       @if (manualError()) { <p class="error" id="error-codigo">{{ manualError() }}</p> }
       @if (cameraError()) { <p class="error">{{ cameraError() }}</p> }
-      @if (!supported) {
+      @if (!camaraDisponible) {
         <p class="muted">
-          ⚠ Este navegador no trae detector de códigos integrado (funciona en Chrome
-          y Edge, y en la app de Android). La entrada manual funciona igual.
+          ⚠ Este navegador no permite usar la cámara. La entrada manual funciona igual.
         </p>
       }
     </section>
@@ -53,7 +64,9 @@
         <div class="r-cover"><app-cover-img [edition]="h.edition" [fallbacks]="h.game.eds" [overrideUrl]="barcodes.coverFor(h.serial)" /></div>
         <div class="r-info">
           <div class="verdict">
-            {{ isOwned(h.serial) ? '✔ ¡Ya la tenés!' : '✘ No la tenés' }}
+            @if (h.agregado) { ✔ Agregado a Míos }
+            @else if (isOwned(h.serial)) { ✔ {{ modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!' }} }
+            @else { ✘ No la tenés }
           </div>
           <div class="r-title">{{ h.edition.ft ?? h.game.t }}</div>
           <div class="r-meta">
@@ -71,6 +84,9 @@
                         (click)="wishlist.toggle(h.game.k)">
               {{ wished(h.game.k) ? '💔 Sacar de wishlist' : '💙 Lo quiero' }}
             </ion-button>
+            @if (h.agregado) {
+              <ion-button size="small" fill="outline" (click)="deshacer()"><app-ps-btn tipo="circulo" /> Deshacer</ion-button>
+            }
             <ion-button size="small" (click)="scanNext()"><app-ps-btn tipo="cruz" /> Escanear otro</ion-button>
           </div>
         </div>
@@ -84,7 +100,7 @@
         <p class="muted">
           Este código todavía no está vinculado a ninguna edición — los vínculos
           se crean una sola vez y quedan para siempre. Buscá el juego y elegí la
-          edición que corresponde a la caja que tenés en la mano:
+          edición que corresponde a la caja que tenés en la mano{{ modo() === 'agregar' ? ' (se suma a Míos)' : '' }}:
         </p>
         @if (upcHint(); as hint) {
           <p class="hint">💡 Según la base de códigos, el producto es: <b>{{ hint }}</b></p>

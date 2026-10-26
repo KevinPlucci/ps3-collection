@@ -17,13 +17,57 @@ import { avisar } from '../../shared/ps3/aviso';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
-/** API nativa del navegador (Chrome/Edge/WebView Android). */
+/** Lo que entrega un detector de códigos: el nativo del navegador o el de ZXing. */
 interface Detector {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
 }
+interface DetectorNativo {
+  new (options?: { formats: string[] }): Detector;
+  getSupportedFormats?(): Promise<string[]>;
+}
 declare global {
   interface Window {
-    BarcodeDetector?: new (options?: { formats: string[] }) => Detector;
+    BarcodeDetector?: DetectorNativo;
+  }
+}
+
+/** Los códigos de las cajas: EAN-13/EAN-8 (Europa, Japón) y UPC-A/UPC-E (América). */
+const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'] as const;
+
+/**
+ * El detector nativo (Chrome en Android y Mac) o, si el navegador no trae
+ * uno (Chrome en Windows, Safari del iPhone, Firefox), ZXing compilado a
+ * WebAssembly. El .wasm lo sirve la propia app: sin depender de un CDN y
+ * se carga recién la primera vez que se prende la cámara.
+ */
+async function crearDetector(): Promise<Detector> {
+  const Nativo = window.BarcodeDetector;
+  if (Nativo) {
+    const soportados = Nativo.getSupportedFormats
+      ? await Nativo.getSupportedFormats().catch(() => [] as string[])
+      : [...FORMATOS];
+    const formatos = FORMATOS.filter((f) => soportados.includes(f));
+    if (formatos.length) return new Nativo({ formats: formatos });
+  }
+  const { BarcodeDetector, prepareZXingModule } = await import('barcode-detector/ponyfill');
+  prepareZXingModule({
+    overrides: {
+      locateFile: (archivo: string, prefijo: string) =>
+        archivo.endsWith('.wasm') ? new URL(`assets/zxing/${archivo}`, document.baseURI).href : prefijo + archivo,
+    },
+  });
+  return new BarcodeDetector({ formats: [...FORMATOS] });
+}
+
+/** Qué hace un escaneo: sumar el juego a Míos (lo de siempre) o solo decir si ya lo tenés. */
+export type ModoEscaner = 'agregar' | 'consultar';
+const LS_MODO = 'ps3_escaner_modo_v1';
+
+function leerModo(): ModoEscaner {
+  try {
+    return localStorage.getItem(LS_MODO) === 'consultar' ? 'consultar' : 'agregar';
+  } catch {
+    return 'agregar';
   }
 }
 
@@ -32,6 +76,8 @@ interface ScanHit {
   serial: string;
   game: Game;
   edition: Edition;
+  /** este escaneo lo sumó a Míos recién (se puede deshacer) */
+  agregado: boolean;
 }
 
 @Component({
@@ -50,13 +96,17 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
-  protected readonly supported = typeof window !== 'undefined' && !!window.BarcodeDetector;
+  /** con el lector de ZXing alcanza con que el navegador deje usar la cámara */
+  protected readonly camaraDisponible = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+  protected readonly modo = signal<ModoEscaner>(leerModo());
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly content = viewChild<IonContentEl>(IonContent);
   private stream: MediaStream | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private detector: Detector | null = null;
+  /** un cuadro todavía en análisis: ZXing puede tardar más que el intervalo */
+  private detectando = false;
 
   protected readonly scanning = signal(false);
   protected readonly cameraError = signal<string | null>(null);
@@ -103,21 +153,35 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.stopCamera();
   }
 
+  protected elegirModo(modo: ModoEscaner): void {
+    this.modo.set(modo);
+    try {
+      localStorage.setItem(LS_MODO, modo);
+    } catch {
+      // sin almacenamiento: vale para esta visita
+    }
+  }
+
   protected async startCamera(): Promise<void> {
     this.cameraError.set(null);
-    if (!window.BarcodeDetector) {
-      this.cameraError.set('Este navegador no soporta detección de códigos. Usá la entrada manual.');
+    if (!this.camaraDisponible) {
+      this.cameraError.set('Este navegador no permite usar la cámara. Usá la entrada manual.');
+      return;
+    }
+    try {
+      this.detector ??= await crearDetector();
+    } catch {
+      this.cameraError.set('No se pudo cargar el lector de códigos (¿sin conexión?). Usá la entrada manual.');
       return;
     }
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
+        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
       });
       const videoEl = this.video()?.nativeElement;
       if (!videoEl) return;
       videoEl.srcObject = this.stream;
       await videoEl.play();
-      this.detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
       this.scanning.set(true);
       this.timer = setInterval(() => void this.detectFrame(), 350);
     } catch {
@@ -135,12 +199,17 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   private async detectFrame(): Promise<void> {
     const videoEl = this.video()?.nativeElement;
-    if (!videoEl || !this.detector || videoEl.readyState < 2) return;
+    if (!videoEl || !this.detector || videoEl.readyState < 2 || this.detectando) return;
+    this.detectando = true;
     try {
       const found = await this.detector.detect(videoEl);
-      if (found.length) this.handleCode(found[0].rawValue);
+      // solo códigos de caja que pasan la verificación (largo y dígito verificador)
+      const codigo = found.map((f) => normalizarCodigo(f.rawValue)).find((c) => !errorCodigo(c));
+      if (codigo && this.timer) this.handleCode(codigo);
     } catch {
       // frame no decodificable: se ignora
+    } finally {
+      this.detectando = false;
     }
   }
 
@@ -165,9 +234,15 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     const serial = this.barcodes.lookup(code);
     const resolved = serial ? this.bySerial().get(serial) : undefined;
     if (serial && resolved) {
-      this.hit.set({ code, serial, ...resolved });
+      const agregado = this.sumarAMios(serial);
+      this.hit.set({ code, serial, ...resolved, agregado });
       this.unknownCode.set(null);
-      void this.toast(`Código ${code} → ${resolved.edition.id}`);
+      const titulo = resolved.edition.ft ?? resolved.game.t;
+      void this.toast(
+        agregado ? `Agregado a Míos: ${titulo}`
+        : this.modo() === 'agregar' ? `Ya estaba en Míos: ${titulo}`
+        : `Código ${code} → ${resolved.edition.id}`,
+      );
     } else {
       this.hit.set(null);
       this.unknownCode.set(code);
@@ -220,15 +295,36 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     const code = this.unknownCode();
     if (!code) return;
     this.barcodes.link(code, edition.id, this.upcImage() ?? undefined);
-    this.hit.set({ code, serial: edition.id, game, edition });
+    const agregado = this.sumarAMios(edition.id);
+    this.hit.set({ code, serial: edition.id, game, edition, agregado });
     this.unknownCode.set(null);
-    void this.toast(`Código ${code} vinculado a ${edition.id}.`);
+    void this.toast(agregado
+      ? `Código vinculado y agregado a Míos: ${edition.ft ?? game.t}`
+      : `Código ${code} vinculado a ${edition.id}.`);
+  }
+
+  /** En modo «Agregar a Míos», suma la edición si no estaba. Devuelve si la sumó. */
+  private sumarAMios(serial: string): boolean {
+    if (this.modo() !== 'agregar' || this.collection.isOwned(serial)) return false;
+    this.collection.toggle(serial, true);
+    return true;
+  }
+
+  /** Saca de Míos lo que acaba de sumar este escaneo. */
+  protected deshacer(): void {
+    const h = this.hit();
+    if (!h?.agregado) return;
+    this.collection.toggle(h.serial, false);
+    this.hit.set({ ...h, agregado: false });
+    void this.toast(`Quitado de Míos: ${h.edition.ft ?? h.game.t}`);
   }
 
   protected unlink(): void {
     const h = this.hit();
     if (!h) return;
     this.barcodes.unlink(h.code);
+    // si el vínculo estaba mal, lo que sumó este escaneo tampoco va
+    if (h.agregado) this.collection.toggle(h.serial, false);
     this.unknownCode.set(h.code);
     this.hit.set(null);
   }
