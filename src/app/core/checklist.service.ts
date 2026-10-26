@@ -3,6 +3,19 @@ import { AuthService } from './auth.service';
 import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
 import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
+import { urlImagenSegura } from './validacion';
+
+/**
+ * Lo que llega de PSN (o de la app) recortado a lo que guarda la base: la
+ * descripción con largo máximo y el ícono solo si es una URL https común.
+ */
+function acotar<T extends { category?: string; detail?: string; iconUrl?: string }>(x: T): T {
+  const r = { ...x };
+  if ('category' in x) r.category = x.category?.slice(0, 30) || undefined;
+  if ('detail' in x) r.detail = x.detail?.slice(0, 1000) || undefined;
+  if ('iconUrl' in x) r.iconUrl = urlImagenSegura(x.iconUrl) ?? undefined;
+  return r;
+}
 
 const LS_KEY = 'ps3_checklists_v1';
 const LS_LAST_UID = 'ps3_checklists_last_uid';
@@ -94,7 +107,7 @@ export class ChecklistService {
     for (const { title, opts = {} } of entries) {
       const t = title.trim();
       if (!t) continue;
-      const item: ChecklistItem = {
+      const item: ChecklistItem = acotar({
         id: crypto.randomUUID(),
         gameKey,
         kind,
@@ -102,10 +115,10 @@ export class ChecklistService {
         category: opts.category,
         done: opts.done ?? false,
         position: position++,
-        detail: opts.detail || undefined,
-        iconUrl: opts.iconUrl || undefined,
+        detail: opts.detail,
+        iconUrl: opts.iconUrl,
         hidden: opts.hidden || undefined,
-      };
+      });
       next.set(item.id, item);
       ids.push(item.id);
     }
@@ -122,7 +135,7 @@ export class ChecklistService {
     for (const { id, patch } of patches) {
       const current = next.get(id);
       if (!current) continue;
-      next.set(id, { ...current, ...patch });
+      next.set(id, { ...current, ...acotar(patch) });
       ids.push(id);
     }
     if (!ids.length) return 0;

@@ -5,6 +5,7 @@ import {
   ModalController,
 } from '@ionic/angular/standalone';
 import { AuthService } from '../../core/auth.service';
+import { LIMITE, errorEmail, normalizarEmail } from '../../core/validacion';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
@@ -43,9 +44,12 @@ import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
         </p>
         <form (ngSubmit)="send()">
           <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
-                     [(ngModel)]="email" name="email" placeholder="tu@email.com" />
-          @if (error()) { <p class="error">{{ error() }}</p> }
-          <ion-button expand="block" type="submit" [disabled]="busy() || !email.trim()">
+                     inputmode="email" autocapitalize="off" [spellcheck]="false" [maxlength]="maxEmail"
+                     [(ngModel)]="email" name="email" placeholder="tu@email.com"
+                     (ionBlur)="tocado.set(true)" [class.bad]="tocado() && !!emailError" />
+          @if (tocado() && emailError; as e) { <p class="error">{{ e }}</p> }
+          @else if (error()) { <p class="error">{{ error() }}</p> }
+          <ion-button expand="block" type="submit" [disabled]="busy()">
             @if (busy()) { <ion-spinner name="dots" /> } @else { <app-ps-btn tipo="cruz" /> Enviar link }
           </ion-button>
         </form>
@@ -54,7 +58,8 @@ import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
   `,
   styles: [`
     .muted { color: var(--ps3-texto-suave); font-size: .86rem; line-height: 1.55; margin-bottom: 14px; }
-    .error { color: #ff8a8a; font-size: .82rem; }
+    .error { color: #ff8a8a; font-size: .82rem; margin: -4px 0 10px 4px; }
+    ion-input.bad { border-color: var(--ion-color-danger); }
     .done { text-align: center; padding: 20px 8px; }
     .done .big { width: 54px; height: 54px; margin-bottom: 8px; filter: drop-shadow(0 0 12px rgba(255, 255, 255, .5)); }
     .done p { line-height: 1.6; }
@@ -66,14 +71,24 @@ export class ForgotPasswordModalComponent {
   private readonly modalCtrl = inject(ModalController);
 
   protected email = '';
+  protected readonly maxEmail = LIMITE.email;
+  /** el error se muestra al salir del campo o al intentar enviar */
+  protected readonly tocado = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly sent = signal(false);
 
+  protected get emailError(): string | null {
+    return errorEmail(this.email);
+  }
+
   protected async send(): Promise<void> {
     this.error.set(null);
+    this.tocado.set(true);
+    if (this.emailError) return;
+    this.email = normalizarEmail(this.email);
     this.busy.set(true);
-    const result = await this.auth.resetPassword(this.email.trim());
+    const result = await this.auth.resetPassword(this.email);
     this.busy.set(false);
     if (result) this.error.set(result);
     else this.sent.set(true);

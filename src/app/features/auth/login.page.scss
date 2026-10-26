@@ -226,8 +226,9 @@ ion-content {
   overflow: hidden;
   transition: max-height 0.34s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s;
 
+  // con lugar para los mensajes de error de cada campo
   &.show {
-    max-height: 420px;
+    max-height: 640px;
     opacity: 1;
   }
 }
@@ -312,6 +313,9 @@ ion-button[type='submit'] {
   margin-top: 4px;
   height: 46px;
   font-size: 0.98rem;
+
+  // incompleto: se puede tocar igual (dice qué falta), pero se ve apagado
+  &.incompleto { opacity: 0.6; }
 }
 
 // ============ proveedores (#1, #8) ============

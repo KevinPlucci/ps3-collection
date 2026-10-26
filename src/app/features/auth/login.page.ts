@@ -8,6 +8,10 @@ import { addIcons } from 'ionicons';
 import { logoFacebook, logoGithub, logoGoogle, personCircleOutline } from 'ionicons/icons';
 import { AuthService, OAuthProvider, RecentUser } from '../../core/auth.service';
 import { SupabaseService } from '../../core/supabase.service';
+import {
+  LIMITE, PassRules, errorEmail, errorNombre, errorNpsso, extraerNpsso, normalizarEmail, normalizarNombre,
+  passwordOk, reglasPassword,
+} from '../../core/validacion';
 import { avisar } from '../../shared/ps3/aviso';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
@@ -15,16 +19,6 @@ import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 import { ForgotPasswordModalComponent } from './forgot-password-modal.component';
 
 type Mode = 'login' | 'register';
-
-/** Reglas de contraseña del ticket #5: 8+ caracteres, 4+ letras, 2+ números, 1+ especial. */
-export interface PassRules {
-  len: boolean;
-  letters: boolean;
-  digits: boolean;
-  special: boolean;
-}
-
-const NAME_RE = /^[\p{L}][\p{L}\s'’-]*$/u;
 
 @Component({
   selector: 'app-login',
@@ -66,8 +60,8 @@ export class LoginPage implements OnInit {
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
     if (new URLSearchParams(search).has('testRegister')) {
       this.mode.set('register');
-      this.password = 'abc12345!';
-      this.password2 = 'abc12345!';
+      this.password = 'abcd1234!';
+      this.password2 = 'abcd1234!';
     }
     // si ya hay sesión, directo al catálogo — salvo que venga a recuperar contraseña
     effect(() => {
@@ -88,35 +82,64 @@ export class LoginPage implements OnInit {
   }
 
   // ---------- validaciones (#5) ----------
+  // Las reglas viven en core/validacion.ts (con tests). El error de un campo
+  // aparece recién al salir de él o al intentar enviar: no mientras se escribe.
 
-  protected nameOk(v: string): boolean {
-    return NAME_RE.test(v.trim());
+  protected readonly LIMITE = LIMITE;
+  private readonly tocados = signal<ReadonlySet<string>>(new Set());
+
+  protected tocar(...campos: string[]): void {
+    this.tocados.update((s) => new Set([...s, ...campos]));
+  }
+
+  /** el error del campo, solo si ya se lo tocó */
+  protected mostrar(campo: string, error: string | null): string | null {
+    return this.tocados().has(campo) ? error : null;
+  }
+
+  protected get emailError(): string | null {
+    return errorEmail(this.email);
+  }
+
+  protected get firstNameError(): string | null {
+    return errorNombre(this.firstName, 'nombre');
+  }
+
+  protected get lastNameError(): string | null {
+    return errorNombre(this.lastName, 'apellido');
+  }
+
+  /** el token es opcional: vacío está bien */
+  protected get psnError(): string | null {
+    return this.psnToken.trim() ? errorNpsso(this.psnToken) : null;
   }
 
   protected get passRules(): PassRules {
-    const p = this.password;
-    return {
-      len: p.length >= 8,
-      letters: (p.match(/\p{L}/gu) ?? []).length >= 4,
-      digits: (p.match(/\d/g) ?? []).length >= 2,
-      special: /[^\p{L}\d\s]/u.test(p),
-    };
+    return reglasPassword(this.password);
   }
 
   protected get passOk(): boolean {
-    const r = this.passRules;
-    return r.len && r.letters && r.digits && r.special;
+    return passwordOk(this.password);
   }
 
   protected get formOk(): boolean {
-    if (!this.email.trim() || !this.password) return false;
-    if (this.mode() === 'login') return true;
-    return (
-      this.nameOk(this.firstName) &&
-      this.nameOk(this.lastName) &&
-      this.passOk &&
-      this.password === this.password2
-    );
+    return !this.primerError();
+  }
+
+  /** primer problema del formulario, para mostrarlo arriba del botón */
+  private primerError(): string | null {
+    if (this.emailError) return this.emailError;
+    if (this.mode() === 'login') {
+      if (!this.password) return 'Escribí tu contraseña.';
+      if (this.password.length > LIMITE.passwordMax) return 'Esa contraseña es demasiado larga.';
+      return null;
+    }
+    if (this.firstNameError) return 'Nombre: ' + this.firstNameError;
+    if (this.lastNameError) return 'Apellido: ' + this.lastNameError;
+    if (!this.passOk) return 'La contraseña no cumple todos los requisitos.';
+    if (this.password !== this.password2) return 'Las contraseñas no coinciden.';
+    if (this.psnError) return 'Token PSN: ' + this.psnError;
+    return null;
   }
 
   // ---------- acciones ----------
@@ -125,26 +148,26 @@ export class LoginPage implements OnInit {
     this.mode.set(m);
     this.error.set(null);
     this.notice.set(null);
+    this.tocados.set(new Set());
   }
 
   protected async submit(): Promise<void> {
     this.error.set(null);
     this.notice.set(null);
+    this.tocar('email', 'nombre', 'apellido', 'psn');
+    const problema = this.primerError();
+    if (problema) return this.error.set(problema);
 
-    if (this.mode() === 'register') {
-      if (!this.nameOk(this.firstName)) return this.error.set('El nombre solo puede tener letras.');
-      if (!this.nameOk(this.lastName)) return this.error.set('El apellido solo puede tener letras.');
-      if (!this.passOk) return this.error.set('La contraseña no cumple todos los requisitos.');
-      if (this.password !== this.password2) return this.error.set('Las contraseñas no coinciden.');
-    }
-
+    // lo que viaja a Supabase va normalizado: email en minúsculas y sin
+    // espacios, nombres sin espacios de más y el token solo (sin comillas)
+    const email = normalizarEmail(this.email);
     this.busy.set(true);
     const result = this.mode() === 'login'
-      ? await this.auth.signIn(this.email.trim(), this.password)
-      : await this.auth.signUp(this.email.trim(), this.password, {
-          first_name: this.firstName.trim(),
-          last_name: this.lastName.trim(),
-          ...(this.psnToken.trim() ? { psn_npsso: this.psnToken.trim() } : {}),
+      ? await this.auth.signIn(email, this.password)
+      : await this.auth.signUp(email, this.password, {
+          first_name: normalizarNombre(this.firstName),
+          last_name: normalizarNombre(this.lastName),
+          ...(this.psnToken.trim() ? { psn_npsso: extraerNpsso(this.psnToken) } : {}),
         });
     this.busy.set(false);
 

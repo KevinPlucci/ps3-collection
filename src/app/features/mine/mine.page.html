@@ -39,7 +39,7 @@
 
       <div class="search">
         <ion-icon class="ico" name="search-outline" aria-hidden="true" />
-        <input type="search" name="buscarMios" placeholder="Buscar en tu colección por título o serial…"
+        <input type="search" name="buscarMios" maxlength="100" placeholder="Buscar en tu colección por título o serial…"
                aria-label="Buscar en tu colección" [value]="query()"
                (input)="query.set($any($event.target).value)" />
         @if (query()) {

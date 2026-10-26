@@ -77,7 +77,7 @@ export class CatalogPage implements OnInit {
     // los filtros se recuerdan entre visitas (paridad con la página HTML)
     try {
       const f = JSON.parse(localStorage.getItem(LS_FILTERS) ?? '{}');
-      if (typeof f.q === 'string') this.query.set(f.q);
+      if (typeof f.q === 'string') this.query.set(f.q.slice(0, 100));
       if (f.region) this.region.set(f.region);
       if (f.year) this.year.set(f.year);
       if (f.status) this.status.set(f.status);

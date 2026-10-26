@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { BarcodeService } from './barcode.service';
 import { CollectionService } from './collection.service';
 import { downloadFile } from './download';
-import { WishItem, WishlistService } from './wishlist.service';
+import { WishlistService } from './wishlist.service';
 
 export interface ImportSummary {
   owned: number;
@@ -49,7 +49,7 @@ export class BackupService {
     }
 
     if (Array.isArray(data?.wishlist)) {
-      summary.wishlist = this.wishlist.mergeIn(data.wishlist as WishItem[]);
+      summary.wishlist = this.wishlist.mergeIn(data.wishlist as unknown[]);
     }
 
     if (data?.barcodes && typeof data.barcodes === 'object') {

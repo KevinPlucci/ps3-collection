@@ -55,9 +55,14 @@
               </label>
               <label>
                 Precio máx. ($)
-                <input type="number" name="topePrecio" min="0" step="1" placeholder="sin tope"
+                <input type="number" name="topePrecio" min="0.01" [max]="LIMITE.precioMax" step="0.01"
+                       inputmode="decimal" placeholder="sin tope"
+                       [class.bad]="priceErr()?.k === r.wish.k"
                        [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
               </label>
+              @if (priceErr()?.k === r.wish.k) {
+                <p class="precio-error" role="alert">{{ priceErr()?.msg }}</p>
+              }
             </div>
 
             <div class="side">

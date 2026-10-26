@@ -49,7 +49,7 @@ import { XmbIconComponent } from '../../ps3/xmb-icon.component';
         <!-- buscador por nombre: el tipo ya lo cubre el filtro de abajo -->
         <div class="tro-search">
           <ion-icon class="ico" name="search-outline" aria-hidden="true" />
-          <input type="search" name="buscarTrofeo" [value]="query()" placeholder="Buscar trofeo por nombre…"
+          <input type="search" name="buscarTrofeo" maxlength="100" [value]="query()" placeholder="Buscar trofeo por nombre…"
                  aria-label="Buscar trofeo por nombre"
                  (input)="query.set($any($event.target).value)" />
           @if (query()) {

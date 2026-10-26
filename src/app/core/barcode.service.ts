@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { DbMapsService } from './db-maps.service';
 import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
+import { vinculoValido } from './validacion';
 import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_barcodes_v1';
@@ -100,7 +101,7 @@ export class BarcodeService {
     const next = new Map(this._map());
     const eans: string[] = [];
     for (const [ean, serial] of Object.entries(entries)) {
-      if (typeof serial !== 'string') continue;
+      if (!vinculoValido(ean, serial)) continue;
       next.set(ean, serial);
       eans.push(ean);
     }

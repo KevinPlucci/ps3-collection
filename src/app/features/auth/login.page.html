@@ -43,14 +43,17 @@
         <h2 class="p-title">Definí tu contraseña nueva</h2>
         <form (ngSubmit)="saveNewPassword()">
           <ion-input label="Contraseña nueva" labelPlacement="stacked" type="password"
-                     autocomplete="new-password" [(ngModel)]="password" name="password" />
+                     autocomplete="new-password" [(ngModel)]="password" name="password"
+                     [maxlength]="LIMITE.passwordMax" />
           <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
-                     autocomplete="new-password" [(ngModel)]="password2" name="password2" />
+                     autocomplete="new-password" [(ngModel)]="password2" name="password2"
+                     [maxlength]="LIMITE.passwordMax" />
           <ul class="rules">
-            <li [class.ok]="passRules.len">Mínimo 8 caracteres</li>
+            <li [class.ok]="passRules.len">Entre 8 y 72 caracteres</li>
             <li [class.ok]="passRules.letters">Mínimo 4 letras</li>
             <li [class.ok]="passRules.digits">Mínimo 2 números</li>
             <li [class.ok]="passRules.special">Mínimo 1 carácter especial</li>
+            <li [class.ok]="password.length > 0 && password === password2">Las contraseñas coinciden</li>
           </ul>
           @if (error()) { <p class="error">{{ error() }}</p> }
           <ion-button expand="block" type="submit" [disabled]="busy()">
@@ -69,33 +72,44 @@
           <div class="reg-extra" [class.show]="mode() === 'register'">
             <ion-input label="Nombre" labelPlacement="stacked" type="text" autocomplete="given-name"
                        [(ngModel)]="firstName" name="firstName" placeholder="Tu nombre"
-                       [class.bad]="mode() === 'register' && firstName.length > 0 && !nameOk(firstName)" />
-            @if (mode() === 'register' && firstName.length > 0 && !nameOk(firstName)) {
-              <p class="field-error">Solo letras (espacios y guiones permitidos).</p>
+                       [maxlength]="LIMITE.nombre" (ionBlur)="tocar('nombre')"
+                       [class.bad]="mode() === 'register' && !!mostrar('nombre', firstNameError)" />
+            @if (mode() === 'register' && mostrar('nombre', firstNameError); as e) {
+              <p class="field-error">{{ e }}</p>
             }
             <ion-input label="Apellido" labelPlacement="stacked" type="text" autocomplete="family-name"
                        [(ngModel)]="lastName" name="lastName" placeholder="Tu apellido"
-                       [class.bad]="mode() === 'register' && lastName.length > 0 && !nameOk(lastName)" />
-            @if (mode() === 'register' && lastName.length > 0 && !nameOk(lastName)) {
-              <p class="field-error">Solo letras (espacios y guiones permitidos).</p>
+                       [maxlength]="LIMITE.nombre" (ionBlur)="tocar('apellido')"
+                       [class.bad]="mode() === 'register' && !!mostrar('apellido', lastNameError)" />
+            @if (mode() === 'register' && mostrar('apellido', lastNameError); as e) {
+              <p class="field-error">{{ e }}</p>
             }
           </div>
 
           <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
-                     [(ngModel)]="email" name="email" placeholder="tu@email.com" />
+                     inputmode="email" autocapitalize="off" [spellcheck]="false"
+                     [(ngModel)]="email" name="email" placeholder="tu@email.com"
+                     [maxlength]="LIMITE.email" (ionBlur)="tocar('email')"
+                     [class.bad]="!!mostrar('email', emailError)" />
+          @if (mostrar('email', emailError); as e) { <p class="field-error">{{ e }}</p> }
           <ion-input label="Contraseña" labelPlacement="stacked" type="password"
                      [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
-                     [(ngModel)]="password" name="password"
+                     [(ngModel)]="password" name="password" [maxlength]="LIMITE.passwordMax"
                      [placeholder]="mode() === 'login' ? 'tu contraseña' : 'mínimo 8 caracteres'" />
 
           <div class="reg-extra" [class.show]="mode() === 'register'">
             <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
                        autocomplete="new-password" [(ngModel)]="password2" name="password2"
-                       placeholder="otra vez" />
+                       [maxlength]="LIMITE.passwordMax" placeholder="otra vez" />
             <!-- cuenta PSN opcional para importar trofeos (#24) -->
             <ion-input label="Token PSN (opcional, para tus trofeos)" labelPlacement="stacked"
                        type="password" autocomplete="off" [(ngModel)]="psnToken" name="psnToken"
+                       [maxlength]="200" (ionBlur)="tocar('psn')"
+                       [class.bad]="mode() === 'register' && !!mostrar('psn', psnError)"
                        placeholder="npsso de tu cuenta PlayStation" />
+            @if (mode() === 'register' && mostrar('psn', psnError); as e) {
+              <p class="field-error">{{ e }}</p>
+            }
             <p class="psn-help">
               🏆 Con tu cuenta PSN vinculada, los trofeos de cada juego se importan
               solos (incluso los ya desbloqueados).
@@ -104,7 +118,7 @@
               cargar después desde Ajustes.
             </p>
             <ul class="rules">
-              <li [class.ok]="passRules.len">Mínimo 8 caracteres</li>
+              <li [class.ok]="passRules.len">Entre 8 y 72 caracteres</li>
               <li [class.ok]="passRules.letters">Mínimo 4 letras</li>
               <li [class.ok]="passRules.digits">Mínimo 2 números</li>
               <li [class.ok]="passRules.special">Mínimo 1 carácter especial</li>
@@ -119,7 +133,7 @@
           @if (error()) { <p class="error">{{ error() }}</p> }
           @if (notice()) { <p class="ok-msg">{{ notice() }}</p> }
 
-          <ion-button expand="block" type="submit" [disabled]="busy() || !formOk">
+          <ion-button expand="block" type="submit" [disabled]="busy()" [class.incompleto]="!formOk">
             @if (busy()) { <ion-spinner name="dots" /> }
             @else { <app-ps-btn tipo="cruz" /> {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
           </ion-button>
@@ -154,6 +168,8 @@
   </div>
 
   <!-- ============ Acceso rápido, abajo a la izquierda (#9) ============ -->
+  <!-- solo al iniciar sesión: al crear cuenta tapaba los mensajes del formulario -->
+  @if (mode() === 'login' || auth.recovering()) {
   <div class="quick">
     @if (fabOpen()) {
       <div class="quick-menu">
@@ -173,4 +189,5 @@
       <ion-icon name="person-circle-outline" />
     </button>
   </div>
+  }
 </ion-content>

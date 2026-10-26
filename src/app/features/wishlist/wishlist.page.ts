@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { IonContent, IonIcon, IonSelect, IonSelectOption, ModalController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { trashOutline } from 'ionicons/icons';
@@ -7,6 +7,7 @@ import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
 import { Game, REGION_LABEL } from '../../core/models';
+import { LIMITE, leerPrecio } from '../../core/validacion';
 import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
@@ -98,10 +99,23 @@ export class WishlistPage implements OnInit {
     this.wishlist.update(k, { region: (value || undefined) as WishItem['region'] });
   }
 
+  protected readonly LIMITE = LIMITE;
+  /** precio rechazado y por qué (en la fila de ese juego) */
+  protected readonly priceErr = signal<{ k: string; msg: string } | null>(null);
+
   protected setMaxPrice(k: string, ev: Event): void {
-    const raw = (ev.target as HTMLInputElement).value;
-    const price = parseFloat(raw);
-    this.wishlist.update(k, { maxPrice: isFinite(price) && price > 0 ? price : undefined });
+    const input = ev.target as HTMLInputElement;
+    // badInput: el campo numérico tiene texto que no pudo leer (queda value = '')
+    const { valor, error } = leerPrecio(input.value, input.validity.badInput);
+    if (error) {
+      // antes un valor inválido borraba el tope sin avisar: ahora vuelve el anterior
+      this.priceErr.set({ k, msg: error });
+      input.value = String(this.wishlist.items().get(k)?.maxPrice ?? '');
+      return;
+    }
+    this.priceErr.set(null);
+    input.value = valor === undefined ? '' : String(valor);
+    this.wishlist.update(k, { maxPrice: valor });
   }
 
   protected async openModal(game: Game): Promise<void> {

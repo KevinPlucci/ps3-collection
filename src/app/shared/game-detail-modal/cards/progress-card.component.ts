@@ -38,7 +38,8 @@ import { Game } from '../../../core/models';
         <select #cat name="tipoItem" aria-label="Tipo">
           @for (c of cats; track c[0]) { <option [value]="c[0]">{{ c[1] }} {{ c[0] }}</option> }
         </select>
-        <input #titulo name="descripcionItem" type="text" maxlength="300" placeholder="Misión, objeto, tarea…"
+        <input #titulo name="descripcionItem" type="text" maxlength="300" required pattern=".*\\S.*"
+               title="Escribí qué falta hacer (misión, objeto, tarea…)" placeholder="Misión, objeto, tarea…"
                aria-label="Descripción" />
         <button type="submit" class="pill">＋ Agregar</button>
       </form>

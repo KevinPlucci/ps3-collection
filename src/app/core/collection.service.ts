@@ -5,13 +5,13 @@ import { downloadFile } from './download';
 import { Game, coverUrls } from './models';
 import { PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
+import { SERIAL_RE } from './validacion';
 import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_coleccion_v1'; // misma clave que la página HTML original
 const LS_MODE = 'ps3_criterio_v1';
 const LS_LAST_UID = 'ps3_coleccion_last_uid';
 const LS_PENDING = 'ps3_coleccion_pendientes_v1';
-const SERIAL_RE = /^B[CL][A-Z][SMD]\d{5}$/;
 
 /**
  * Criterio de completitud de la colección:
@@ -248,7 +248,8 @@ export class CollectionService {
   /** Une serials a la colección (respaldo, PSN) y sube los nuevos. Devuelve el total. */
   mergeSerials(serials: string[]): number {
     const prev = this._owned();
-    const nuevos = [...new Set(serials)].filter((s) => !prev.has(s));
+    // de un respaldo puede venir cualquier texto: solo pasan seriales de PS3
+    const nuevos = [...new Set(serials)].filter((s) => SERIAL_RE.test(s) && !prev.has(s));
     const next = new Set([...prev, ...nuevos]);
     this.persist(next);
     nuevos.forEach((s) => this.pending.marcar(s, 'put'));

@@ -10,6 +10,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, normalize } from '../../core/models';
+import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { avisar } from '../../shared/ps3/aviso';
@@ -59,6 +60,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   protected readonly scanning = signal(false);
   protected readonly cameraError = signal<string | null>(null);
+  /** por qué no se aceptó el código escrito a mano */
+  protected readonly manualError = signal<string | null>(null);
   /** último código leído (para vincular si es desconocido) */
   protected readonly unknownCode = signal<string | null>(null);
   protected readonly hit = signal<ScanHit | null>(null);
@@ -142,8 +145,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   }
 
   protected manualSubmit(input: HTMLInputElement): void {
-    const code = input.value.trim();
-    if (code) this.handleCode(code);
+    // la cámara ya entrega códigos verificados; lo escrito a mano se revisa
+    // (un dígito mal tipeado vincularía la caja equivocada para siempre)
+    const error = errorCodigo(input.value);
+    this.manualError.set(error);
+    if (error) return; // el texto queda para corregirlo
+    this.handleCode(normalizarCodigo(input.value));
     input.value = '';
   }
 
@@ -189,11 +196,13 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       const item = data.items?.[0];
       const title = item?.title;
       if (this.unknownCode() !== code) return;
-      if (item?.images?.[0]) this.upcImage.set(item.images[0]);
-      if (!title) return;
-      this.upcHint.set(title);
+      const foto = urlImagenSegura(item?.images?.[0]);
+      if (foto) this.upcImage.set(foto);
+      if (typeof title !== 'string' || !title.trim()) return;
+      this.upcHint.set(title.slice(0, 200));
       // primeras palabras "limpias" del nombre como búsqueda inicial
       const q = title
+        .slice(0, 200)
         .replace(/\b(ps3|playstation\s*3|sony|videogame|video game|nuevo|new|sealed)\b/gi, ' ')
         .replace(/[^\p{L}\p{N} ]/gu, ' ')
         .replace(/\s+/g, ' ')

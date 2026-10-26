@@ -1,8 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import {
-  IonButton, IonContent, IonIcon, IonInput, IonSpinner, NavController, ToastController,
+  IonButton, IonContent, IonIcon, IonSpinner, NavController, ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { documentTextOutline, downloadOutline, folderOpenOutline, gridOutline } from 'ionicons/icons';
@@ -13,15 +12,17 @@ import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { SupabaseService } from '../../core/supabase.service';
 import { ThemeService } from '../../core/theme.service';
+import { LIMITE, errorNpsso, extraerNpsso } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
 import { XMB_AZUL, XMB_MESES, XmbColor, colorXmb } from '../../core/xmb-palette';
 import { avisar } from '../../shared/ps3/aviso';
+import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [FormsModule, DecimalPipe, IonContent, IonInput, IonButton, IonIcon, IonSpinner, XmbIconComponent],
+  imports: [DecimalPipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
@@ -51,11 +52,7 @@ export class SettingsPage {
   private readonly toastCtrl = inject(ToastController);
   private readonly navCtrl = inject(NavController);
 
-  protected email = '';
-  protected password = '';
   protected readonly busy = signal(false);
-  protected readonly authError = signal<string | null>(null);
-  protected readonly notice = signal<string | null>(null);
   protected readonly psnMsg = signal<string | null>(null);
   protected readonly psnErr = signal<string | null>(null);
 
@@ -64,27 +61,27 @@ export class SettingsPage {
     void this.catalog.load(); // para exportar CSV desde esta vista
   }
 
-  protected async signIn(): Promise<void> {
-    await this.runAuth(() => this.auth.signIn(this.email.trim(), this.password));
-  }
-
-  protected async signUp(): Promise<void> {
-    await this.runAuth(() => this.auth.signUp(this.email.trim(), this.password));
-  }
-
-  protected async signInWithGoogle(): Promise<void> {
-    await this.runAuth(() => this.auth.signInWithGoogle());
+  /** sin sesión (por ejemplo, venció): a la portada, que tiene las validaciones */
+  protected irAEntrar(): void {
+    void this.navCtrl.navigateRoot('/entrar', { animated: false });
   }
 
   /** Guarda el token npsso de PSN en el perfil (#24). */
   protected async savePsn(input: HTMLInputElement): Promise<void> {
-    const token = input.value.trim();
     this.psnMsg.set(null);
     this.psnErr.set(null);
-    if (!token) {
+    if (!input.value.trim()) {
       this.psnErr.set('Pegá el token primero (o usá «Desvincular»).');
       return;
     }
+    const error = errorNpsso(input.value);
+    if (error) {
+      this.psnErr.set(error);
+      return;
+    }
+    // se guarda solo el token, aunque se haya pegado la respuesta entera de Sony
+    const token = extraerNpsso(input.value);
+    input.value = token;
     this.busy.set(true);
     const err = await this.auth.updatePsnToken(token);
     this.busy.set(false);
@@ -129,25 +126,23 @@ export class SettingsPage {
     await Promise.all(overlays.map((el) => el.dismiss?.().catch(() => undefined)));
   }
 
-  private async runAuth(fn: () => Promise<string | null>): Promise<void> {
-    this.busy.set(true);
-    this.authError.set(null);
-    this.notice.set(null);
-    const result = await fn();
-    this.busy.set(false);
-    if (result === 'CONFIRM_EMAIL') {
-      this.notice.set('Cuenta creada. Revisá tu correo y confirmá el email para poder iniciar sesión.');
-    } else if (result) {
-      this.authError.set(result);
-    } else {
-      this.password = '';
-    }
-  }
-
   protected importFile(ev: Event, kind: 'json' | 'csv'): void {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
+    // el selector filtra por extensión, pero se puede elegir «todos los
+    // archivos»: uno ajeno o enorme colgaba la pestaña al leerlo
+    const extension = kind === 'json' ? /\.json$/i : /\.csv$/i;
+    if (!extension.test(file.name) || file.size > LIMITE.respaldoBytes) {
+      input.value = '';
+      void this.toast(
+        file.size > LIMITE.respaldoBytes
+          ? 'Ese archivo es demasiado grande para ser un respaldo (máx. 5 MB).'
+          : `Elegí un archivo .${kind} exportado desde la app.`,
+        true,
+      );
+      return;
+    }
     file.text().then(async (text) => {
       try {
         if (kind === 'json') {

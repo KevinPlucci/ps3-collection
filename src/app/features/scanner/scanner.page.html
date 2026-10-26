@@ -31,10 +31,13 @@
           </ion-button>
         }
         <form class="manual" (submit)="$event.preventDefault(); manualSubmit(manual)">
-          <input #manual name="codigoManual" type="text" inputmode="numeric" placeholder="…o escribí el código (EAN/UPC)" />
+          <input #manual name="codigoManual" type="text" inputmode="numeric" maxlength="20" autocomplete="off"
+                 placeholder="…o escribí el código (EAN/UPC)" [class.bad]="!!manualError()"
+                 (input)="manualError.set(null)" aria-describedby="error-codigo" />
           <ion-button type="submit" fill="outline">Buscar</ion-button>
         </form>
       </div>
+      @if (manualError()) { <p class="error" id="error-codigo">{{ manualError() }}</p> }
       @if (cameraError()) { <p class="error">{{ cameraError() }}</p> }
       @if (!supported) {
         <p class="muted">
@@ -90,6 +93,7 @@
           <img class="upc-preview" [src]="img" alt="Foto del producto según la base de códigos" />
         }
         <input class="search" name="buscarJuego" type="text" placeholder="Buscar juego por título o serial…"
+               maxlength="100"
                [value]="query()" (input)="query.set($any($event.target).value)" />
         @for (g of results(); track g.k) {
           <div class="link-game">

@@ -4,6 +4,7 @@ import { DbMapsService } from './db-maps.service';
 import { Region } from './models';
 import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
+import { sanearWishItem } from './validacion';
 import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_wishlist_v1';
@@ -101,12 +102,14 @@ export class WishlistService {
   }
 
   /** Une items importados de un respaldo (los entrantes pisan). Devuelve el total. */
-  mergeIn(items: WishItem[]): number {
+  mergeIn(items: unknown[]): number {
     const next = new Map(this._items());
     const keys: string[] = [];
-    for (const w of items) {
-      if (typeof w?.k !== 'string') continue;
-      next.set(w.k, { ...w, priority: w.priority ?? 3, added: w.added ?? '' });
+    for (const x of items) {
+      // cada campo revisado: antes se copiaba el objeto tal cual y viajaba a la nube
+      const w = sanearWishItem(x);
+      if (!w) continue;
+      next.set(w.k, w);
       keys.push(w.k);
     }
     this.persist(next);

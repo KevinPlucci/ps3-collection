@@ -20,24 +20,9 @@
           dispositivo. Al entrar, tus marcas locales se suben automáticamente
           (nunca se pierde nada: se combinan con lo que ya tengas en la cuenta).
         </p>
-        <form (ngSubmit)="signIn()">
-          <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
-                     [(ngModel)]="email" name="email" placeholder="tu@email.com" />
-          <ion-input label="Contraseña" labelPlacement="stacked" type="password"
-                     autocomplete="current-password" [(ngModel)]="password" name="password"
-                     placeholder="mínimo 6 caracteres" />
-          @if (authError()) { <p class="error">{{ authError() }}</p> }
-          @if (notice()) { <p class="ok">{{ notice() }}</p> }
-          <div class="row">
-            <ion-button type="submit" [disabled]="busy() || !email || !password">
-              @if (busy()) { <ion-spinner name="dots" /> } @else { Iniciar sesión }
-            </ion-button>
-            <ion-button fill="outline" type="button" [disabled]="busy() || !email || !password"
-                        (click)="signUp()">Crear cuenta</ion-button>
-            <ion-button fill="clear" type="button" [disabled]="busy()"
-                        (click)="signInWithGoogle()">Entrar con Google</ion-button>
-          </div>
-        </form>
+        <!-- un solo lugar para entrar o crear la cuenta: la portada, con todas
+             las validaciones (este formulario aparte creaba cuentas sin ellas) -->
+        <ion-button (click)="irAEntrar()"><app-ps-btn tipo="cruz" /> Iniciar sesión o crear cuenta</ion-button>
       } @else {
         <p>
           Sesión iniciada como
@@ -80,8 +65,8 @@
           <p class="ok">✓ Cuenta PSN vinculada (token cargado)</p>
         }
         <form class="psn-form" (submit)="$event.preventDefault(); savePsn(npssoInput)">
-          <input #npssoInput name="npsso" type="password" autocomplete="off"
-                 [value]="auth.psnToken() ?? ''"
+          <input #npssoInput name="npsso" type="password" autocomplete="off" maxlength="200"
+                 [value]="auth.psnToken() ?? ''" [class.bad]="!!psnErr()" (input)="psnErr.set(null)"
                  placeholder="Pegá acá tu token npsso (64 caracteres)" />
           <ion-button type="submit" size="small" [disabled]="busy()">Guardar</ion-button>
           @if (auth.psnToken()) {

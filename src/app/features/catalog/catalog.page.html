@@ -2,7 +2,7 @@
   <ion-toolbar>
     <!-- barra única compacta (#11) -->
     <div class="bar">
-      <ion-searchbar placeholder="Buscar por título o serial…" [debounce]="150"
+      <ion-searchbar placeholder="Buscar por título o serial…" [debounce]="150" maxlength="100"
                      [value]="query()" (ionInput)="onSearch($event)" />
       @if (voiceSupported) {
         <button class="ctl mic" [class.on]="listening()" (click)="toggleVoice()"
