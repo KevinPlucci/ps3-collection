@@ -1,9 +1,9 @@
 import { assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { handler } from './handler.ts';
-import { psnFalso, titulo } from './fake_psn.ts';
+import { NPSSO_OK, psnFalso, titulo } from './fake_psn.ts';
 import type { Escenario } from './fake_psn.ts';
 
-const CON_TOKEN = { user_metadata: { psn_npsso: '  npsso-ok  ' } };
+const CON_TOKEN = { user_metadata: { psn_npsso: `  ${NPSSO_OK}  ` } };
 
 function pedir(body: unknown, opts: { metodo?: string; usuario?: unknown; psn?: Escenario } = {}) {
   const { fetch, llamadas } = psnFalso(opts.psn ?? {});
@@ -36,6 +36,15 @@ Deno.test('usuario sin token PSN → sin_token, sin llamar a PSN', async () => {
   assertEquals(llamadas.length, 0);
 });
 
+Deno.test('token con formato inválido → token_invalido, sin mandarlo a Sony', async () => {
+  for (const malo of ['npsso-ok', NPSSO_OK.slice(1), NPSSO_OK.slice(1) + ';', 'x'.repeat(63) + '\r\nX-Inyectado: 1']) {
+    const { res, llamadas } = pedir({ list: true }, { usuario: { user_metadata: { psn_npsso: malo } } });
+    const r = await cuerpo(res);
+    assertEquals(r.json.error, 'token_invalido', malo);
+    assertEquals(llamadas.length, 0);
+  }
+});
+
 Deno.test('cliente viejo (mandaba gameTitle) → aviso de recargar', async () => {
   assertEquals((await cuerpo(pedir({ gameTitle: 'Nier' }).res)).json.error, 'cliente_viejo');
 });
@@ -58,7 +67,7 @@ Deno.test('modo lista → { games, totalTitles } con el token del usuario (recor
   assertEquals(r.status, 200);
   assertEquals(r.json.totalTitles, 2);
   assertEquals(r.json.games.map((g: { name: string }) => g.name), ['Demon\'s Souls']);
-  assertEquals(new Headers(llamadas[0].init?.headers).get('Cookie'), 'npsso=npsso-ok');
+  assertEquals(new Headers(llamadas[0].init?.headers).get('Cookie'), `npsso=${NPSSO_OK}`);
 });
 
 Deno.test('modo trofeos → { npCommId, platform, trophies }', async () => {

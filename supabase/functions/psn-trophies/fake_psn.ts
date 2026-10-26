@@ -1,6 +1,9 @@
 // PSN falso para los tests: responde según la URL, como la API real.
 import type { Fetch } from './psn.ts';
 
+/** npsso con el formato real (64 letras y números) que el PSN falso acepta */
+export const NPSSO_OK = 'Np550k'.padEnd(64, 'x');
+
 export const REDIRECT_OK = 'com.scee.psxandroid.scecompcall://redirect/?code=v3.CODIGO&cid=abc';
 
 export interface Escenario {
@@ -28,7 +31,7 @@ export function psnFalso(e: Escenario): { fetch: Fetch; llamadas: Llamada[] } {
     const u = new URL(url);
     if (u.pathname.endsWith('/oauth/authorize')) {
       const cookie = new Headers(init?.headers).get('Cookie') ?? '';
-      return Promise.resolve(cookie === `npsso=${e.npssoValido ?? 'npsso-ok'}`
+      return Promise.resolve(cookie === `npsso=${e.npssoValido ?? NPSSO_OK}`
         ? res(302, undefined, { location: REDIRECT_OK })
         : res(302, undefined, { location: 'https://my.account.sony.com/central/signin/?error=login_required' }));
     }

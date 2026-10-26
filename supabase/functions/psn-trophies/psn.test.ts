@@ -1,6 +1,6 @@
 import { assertEquals, assertRejects, assertStringIncludes } from 'jsr:@std/assert@1';
 import { PsnApiError, accessToken, gameTrophies, listPs3Games, psnMessage } from './psn.ts';
-import { psnFalso, titulo } from './fake_psn.ts';
+import { NPSSO_OK, psnFalso, titulo } from './fake_psn.ts';
 
 Deno.test('accessToken: npsso válido → code → access token', async () => {
   const { fetch, llamadas } = psnFalso({ npssoValido: 'NPSSO123' });
@@ -27,7 +27,7 @@ Deno.test('accessToken: authorize sin redirección (respuesta rara) no explota c
 
 Deno.test('accessToken: canje rechazado', async () => {
   const { fetch } = psnFalso({ tokenStatus: 400 });
-  const e = await assertRejects(() => accessToken(fetch, 'npsso-ok'), PsnApiError);
+  const e = await assertRejects(() => accessToken(fetch, NPSSO_OK), PsnApiError);
   assertStringIncludes(e.message, 'PSN respondió 400');
 });
 

@@ -25,6 +25,9 @@ export interface Deps {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
+/** Un npsso de Sony: 64 letras y números. */
+const NPSSO_RE = /^[A-Za-z0-9]{64}$/;
+
 export async function handler(req: Request, deps: Deps): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
@@ -35,6 +38,15 @@ export async function handler(req: Request, deps: Deps): Promise<Response> {
   const npsso = String(user.user_metadata?.['psn_npsso'] ?? '').trim();
   if (!npsso) {
     return json({ error: 'sin_token', message: 'No hay token PSN configurado (Ajustes → Cuenta PSN).' });
+  }
+  // el perfil se puede escribir por la API sin pasar por la app: el token se
+  // revisa acá también antes de meterlo en la cookie que va a Sony
+  if (!NPSSO_RE.test(npsso)) {
+    return json({
+      error: 'token_invalido',
+      message: 'El token PSN guardado no tiene el formato de un npsso (64 letras y números). ' +
+        'Volvé a pegarlo en Ajustes → Cuenta PSN.',
+    });
   }
 
   let npCommId = '';
