@@ -27,31 +27,31 @@ import { Edition, coverUrls } from '../../core/models';
       @if (!loaded()) {
         <!-- cargando: silueta de caja con brillo; el shimmer solo, sobre el
              fondo oscuro, no se veía y la tarjeta parecía una caja negra rota -->
-        <div class="loading" aria-hidden="true">
+        <!-- el brillo corre solo si la carátula está cerca de la pantalla: con
+             100 cajas esperando turno, animarlas todas repintaba la grilla
+             entera en cada cuadro -->
+        <div class="loading" [class.animado]="visible()" aria-hidden="true">
           <svg viewBox="0 0 60 74">
-            <rect x="3" y="2" width="54" height="70" rx="3" fill="#1d2333" stroke="#2c3550" />
-            <rect x="3" y="2" width="7" height="70" rx="3" fill="#171c29" />
-            <rect x="18" y="49" width="29" height="3" rx="1.5" fill="#2c3550" />
-            <rect x="18" y="56" width="20" height="3" rx="1.5" fill="#262e44" />
+            <rect x="3" y="2" width="54" height="70" rx="3" fill="#1a1c21" stroke="#2e3139" />
+            <rect x="3" y="2" width="7" height="70" rx="3" fill="#131418" />
+            <rect x="18" y="49" width="29" height="3" rx="1.5" fill="#2e3139" />
+            <rect x="18" y="56" width="20" height="3" rx="1.5" fill="#25282e" />
           </svg>
         </div>
       }
     } @else {
       <!-- caja genérica: GameTDB no tiene arte para esta edición -->
       <div class="noimg" [title]="'Sin carátula disponible · ' + serial()">
+        <!-- colores planos y sin id: un degradé con id se repetía en cada caja
+             y, si la primera quedaba oculta, las demás se pintaban vacías -->
         <svg viewBox="0 0 60 74" aria-hidden="true">
-          <defs>
-            <linearGradient id="ni-g" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#2a3142" />
-              <stop offset="1" stop-color="#1b2130" />
-            </linearGradient>
-          </defs>
-          <rect x="3" y="2" width="54" height="70" rx="3" fill="url(#ni-g)" stroke="#39415a" />
-          <rect x="3" y="2" width="7" height="70" rx="3" fill="#151a26" />
-          <circle cx="34" cy="30" r="11" fill="none" stroke="#4a5570" stroke-width="2" />
-          <path d="M30 30h8M34 26v8" stroke="#4a5570" stroke-width="2" stroke-linecap="round" />
-          <rect x="20" y="49" width="29" height="3" rx="1.5" fill="#39415a" />
-          <rect x="20" y="56" width="20" height="3" rx="1.5" fill="#2f374d" />
+          <rect x="3" y="2" width="54" height="70" rx="3" fill="#202329" stroke="#3a3e47" />
+          <rect x="3" y="2" width="54" height="22" rx="3" fill="#ffffff" fill-opacity=".04" />
+          <rect x="3" y="2" width="7" height="70" rx="3" fill="#15171b" />
+          <circle cx="34" cy="30" r="11" fill="none" stroke="#4b505b" stroke-width="2" />
+          <path d="M30 30h8M34 26v8" stroke="#4b505b" stroke-width="2" stroke-linecap="round" />
+          <rect x="20" y="49" width="29" height="3" rx="1.5" fill="#3a3e47" />
+          <rect x="20" y="56" width="20" height="3" rx="1.5" fill="#30343c" />
         </svg>
         <span class="ni-txt">Sin carátula</span>
         <span class="ni-ser">{{ serial() }}</span>
@@ -60,26 +60,30 @@ import { Edition, coverUrls } from '../../core/models';
   `,
   styles: [`
     :host { position: relative; display: flex; align-items: center; justify-content: center;
-            width: 100%; height: 100%; background: #11141b; overflow: hidden; }
+            width: 100%; height: 100%; background: #0c0d10; overflow: hidden; }
     img { width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s; }
     img.ready { opacity: 1; }
     .loading {
-      position: absolute; inset: 0;
+      position: absolute; inset: 0; overflow: hidden;
       display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(100deg, transparent 25%, rgba(120,150,220,.16) 50%, transparent 75%);
-      background-size: 220% 100%;
-      animation: shimmer 1.1s linear infinite;
     }
+    /* se desplaza con transform (lo mueve la GPU sin repintar), no con background-position */
+    .loading::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(100deg, transparent 25%, rgba(255,255,255,.1) 50%, transparent 75%);
+      transform: translateX(-100%);
+    }
+    .loading.animado::after { animation: shimmer 1.1s linear infinite; }
     .loading svg { width: 44%; max-width: 70px; height: auto; opacity: .9; }
     @keyframes shimmer {
-      from { background-position: 130% 0; }
-      to { background-position: -90% 0; }
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
     }
-    @media (prefers-reduced-motion: reduce) { .loading { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .loading.animado::after { animation: none; } }
     .noimg {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 3px; width: 100%; height: 100%; padding: 8px; text-align: center;
-      color: var(--ion-color-medium);
+      color: var(--ps3-texto-suave, #aeb6c4);
     }
     .noimg svg { width: 46%; max-width: 74px; height: auto; opacity: .85; }
     .ni-txt { font-size: .68rem; font-weight: 600; }
@@ -99,7 +103,7 @@ export class CoverImgComponent {
   /** URL que se está cargando; vacía hasta que la cola da turno. */
   protected readonly src = signal<string | null>(null);
   /** El host está en pantalla (o cerca): solo así se pide turno. */
-  private readonly visible = signal(false);
+  protected readonly visible = signal(false);
   private turno: CoverTicket | null = null;
 
   constructor() {
