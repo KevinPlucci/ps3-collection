@@ -150,10 +150,17 @@ export class ChecklistService {
   }
 
   remove(id: string): void {
+    this.removeMany([id]);
+  }
+
+  /** Borra varios items con un solo guardado y una sola subida. Devuelve cuántos borró. */
+  removeMany(ids: string[]): number {
     const next = new Map(this._items());
-    if (!next.delete(id)) return;
+    const borrados = ids.filter((id) => next.delete(id));
+    if (!borrados.length) return 0;
     this.persist(next);
-    this.cambios([id], 'del');
+    this.cambios(borrados, 'del');
+    return borrados.length;
   }
 
   // ---------- Sincronización ----------

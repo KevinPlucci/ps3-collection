@@ -63,8 +63,10 @@ export interface ImportResult {
 export interface TrophyImportResult {
   /** trofeos nuevos en el checklist */
   added: number;
-  /** trofeos que ya estaban y cambiaron (ganados desde la última vez, ícono, descripción) */
+  /** trofeos que ya estaban y cambiaron (ganados o no según PSN, ícono, descripción) */
   updated: number;
+  /** trofeos que PSN no tiene para ese juego (o repetidos) y se quitaron */
+  removed: number;
   total: number;
 }
 
@@ -122,11 +124,10 @@ export class PsnService {
   }
 
   /**
-   * Importa la lista completa de trofeos de UN juego al checklist del usuario,
-   * con su estado real de PSN. Re-importar agrega los que falten (así se
-   * recupera cualquier trofeo borrado por error) y actualiza los que ya
-   * estaban: antes los ganados desde la última vez quedaban sin marcar.
-   * Lanza PsnError con un mensaje ya listo para mostrar.
+   * Sincroniza los trofeos de UN juego con PSN: la lista queda igual a la de
+   * la cuenta. Agrega los que falten, marca ganado o no ganado según PSN (en
+   * los dos sentidos: ya no se marcan a mano) y quita los repetidos o los que
+   * PSN no tiene para ese juego. Lanza PsnError con un mensaje ya listo para mostrar.
    */
   async importTrophies(game: Game): Promise<TrophyImportResult> {
     const client = this.supabase.client;
@@ -149,13 +150,21 @@ export class PsnService {
       throw new PsnError(res.message ?? 'PSN no respondió — probá más tarde.');
     }
 
-    const existentes = new Map(
-      this.checklist.forGame(game.k, 'trophy').map((t) => [normKey(t.title), t]),
-    );
+    // lo que ya hay, por nombre; un nombre repetido es un duplicado viejo
+    const existentes = new Map<string, ChecklistItem>();
+    const sobran: string[] = [];
+    for (const t of this.checklist.forGame(game.k, 'trophy')) {
+      const clave = normKey(t.title);
+      if (existentes.has(clave)) sobran.push(t.id);
+      else existentes.set(clave, t);
+    }
     const nuevos: { title: string; opts: AddOptions }[] = [];
     const cambios: { id: string; patch: Partial<ChecklistItem> }[] = [];
+    const enPsn = new Set<string>();
     for (const t of res.trophies) {
-      const prev = existentes.get(normKey(t.name));
+      const clave = normKey(t.name);
+      enPsn.add(clave);
+      const prev = existentes.get(clave);
       if (!prev) {
         nuevos.push({
           title: t.name,
@@ -169,17 +178,22 @@ export class PsnService {
         });
         continue;
       }
-      // un trofeo ganado no se pierde: PSN solo puede sumar; lo marcado a
-      // mano (jugado sin conexión, por ejemplo) se respeta
+      // PSN manda: el estado es el de la cuenta, en los dos sentidos
       const patch: Partial<ChecklistItem> = {};
-      if (t.earned && !prev.done) patch.done = true;
+      if (t.earned !== prev.done) patch.done = t.earned;
+      if ((t.hidden ?? false) !== (prev.hidden ?? false)) patch.hidden = t.hidden || undefined;
+      const categoria = PSN_TYPE_TO_CATEGORY[t.type] ?? 'bronce';
+      if (categoria !== prev.category) patch.category = categoria;
       if (t.icon && t.icon !== prev.iconUrl) patch.iconUrl = t.icon;
       if (t.detail && t.detail !== prev.detail) patch.detail = t.detail;
       if (Object.keys(patch).length) cambios.push({ id: prev.id, patch });
     }
+    for (const [clave, t] of existentes) if (!enPsn.has(clave)) sobran.push(t.id);
+
     const added = this.checklist.addMany(game.k, 'trophy', nuevos);
     const updated = this.checklist.updateMany(cambios);
-    return { added, updated, total: res.trophies.length };
+    const removed = this.checklist.removeMany(sobran);
+    return { added, updated, removed, total: res.trophies.length };
   }
 
   /**

@@ -44,9 +44,9 @@
   gap: 10px;
   padding: 7px 4px;
   border-bottom: 1px solid var(--app-border);
-  cursor: pointer;
+  // solo lectura: sin cursor de mano (el estado lo define PSN)
 
-  &:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); }
+  &:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)); }
 
   .tro-type {
     flex: 0 0 62px;
@@ -163,6 +163,11 @@
     font-size: 0.85rem;
     padding: 2px;
   }
+}
+
+.fijos {
+  font-size: 0.74rem;
+  margin: -4px 0 4px;
 }
 
 .empty-search {

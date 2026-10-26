@@ -83,13 +83,19 @@ describe('TrophyCardComponent (pestaña Trofeos)', () => {
     expect(filas().length).toBe(1);
   });
 
-  it('tocar un trofeo lo marca o desmarca', () => {
+  it('tocar un trofeo no lo marca: el estado lo define PSN', () => {
     filas()[0].click();
-    f.detectChanges();
-    expect(texto('.bar-line')).toContain('2/3 desbloqueados');
-    filas()[0].click();
+    filas()[1].click();
     f.detectChanges();
     expect(texto('.bar-line')).toContain('1/3 desbloqueados');
+    expect(texto('.fijos')).toContain('no se agregan, quitan ni marcan a mano');
+    expect(texto('.row .pill')).toContain('Sincronizar con PSN');
+  });
+
+  it('el resumen cuenta también lo que se quitó por no estar en PSN', () => {
+    expect(TrophyCardComponent.resumen(0, 0, 0)).toBe('Ya estaba todo al día con tu cuenta PSN.');
+    expect(TrophyCardComponent.resumen(0, 1, 2)).toBe('✓ 1 trofeo actualizado con tu progreso de PSN. Se quitaron 2 que no están en PSN.');
+    expect(TrophyCardComponent.resumen(0, 0, 1)).toBe('✓ Se quitó 1 que no está en PSN.');
   });
 
   it('«Importar de PSN» llama al servicio y resume lo que pasó', async () => {

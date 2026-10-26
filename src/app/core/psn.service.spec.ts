@@ -119,7 +119,7 @@ describe('PsnService (importar de PSN)', () => {
     const escriturasAntes = db.escrituras.length;
 
     const r = await psn.importTrophies(GT6);
-    expect(r).toEqual({ added: 3, updated: 0, total: 3 });
+    expect(r).toEqual({ added: 3, updated: 0, removed: 0, total: 3 });
     expect(listas()).toBe(antes); // ya conocía el npCommId: no pidió la lista otra vez
 
     const t = trofeosDe(GT6);
@@ -145,23 +145,36 @@ describe('PsnService (importar de PSN)', () => {
     trofeos[0].icon = 'https://psn/p2.png';
 
     const r = await psn.importTrophies(GT6);
-    expect(r).toEqual({ added: 0, updated: 1, total: 3 });
+    expect(r).toEqual({ added: 0, updated: 1, removed: 0, total: 3 });
     const plat = trofeosDe(GT6).find((x) => x.category === 'platino')!;
     expect(plat.done).toBeTrue();
     expect(plat.iconUrl).toBe('https://psn/p2.png');
     expect(trofeosDe(GT6).length).toBe(3); // sin duplicados
   });
 
-  it('lo marcado a mano se respeta aunque PSN no lo tenga ganado', async () => {
+  it('PSN manda en los dos sentidos: lo que la cuenta no tiene ganado vuelve a bloqueado', async () => {
     await arrancar();
     await psn.importAll(CATALOGO);
     await psn.importTrophies(GT6);
     const secreto = trofeosDe(GT6).find((x) => x.title === 'Secreto')!;
-    checklist.toggle(secreto.id);
+    checklist.toggle(secreto.id); // un estado viejo marcado a mano
 
     const r = await psn.importTrophies(GT6);
-    expect(r.updated).toBe(0);
-    expect(trofeosDe(GT6).find((x) => x.title === 'Secreto')!.done).toBeTrue();
+    expect(r.updated).toBe(1);
+    expect(trofeosDe(GT6).find((x) => x.title === 'Secreto')!.done).toBeFalse();
+  });
+
+  it('se quitan los trofeos que PSN no tiene para el juego y los repetidos', async () => {
+    await arrancar();
+    await psn.importAll(CATALOGO);
+    await psn.importTrophies(GT6);
+    checklist.add(GT6.k, 'trophy', 'Inventado a mano');
+    checklist.add(GT6.k, 'trophy', 'Primera carrera'); // duplicado
+    expect(trofeosDe(GT6).length).toBe(5);
+
+    const r = await psn.importTrophies(GT6);
+    expect(r).toEqual({ added: 0, updated: 0, removed: 2, total: 3 });
+    expect(trofeosDe(GT6).map((x) => x.title)).toEqual(['Leyenda de las pistas', 'Primera carrera', 'Secreto']);
   });
 
   it('un trofeo borrado por error vuelve al re-importar', async () => {

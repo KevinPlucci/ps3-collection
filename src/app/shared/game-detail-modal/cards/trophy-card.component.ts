@@ -29,6 +29,10 @@ import { XmbIconComponent } from '../../ps3/xmb-icon.component';
           <div class="bar"><i [style.width.%]="pct()"></i></div>
           <span>{{ doneCount() }}/{{ trophies().length }} desbloqueados</span>
         </div>
+        <p class="muted fijos">
+          Los trofeos son los de tu cuenta PSN: no se agregan, quitan ni marcan a
+          mano. Para traer lo último que ganaste, tocá «Sincronizar con PSN».
+        </p>
       } @else {
         <p class="muted">
           Importá los trofeos de este juego desde tu cuenta PSN con el botón de
@@ -38,7 +42,8 @@ import { XmbIconComponent } from '../../ps3/xmb-icon.component';
 
       <div class="row">
         <button class="pill" [disabled]="importing()" (click)="importPsn()">
-          @if (importing()) { <ion-spinner name="dots" /> Importando… }
+          @if (importing()) { <ion-spinner name="dots" /> Sincronizando… }
+          @else if (trophies().length) { <app-xmb-icon nombre="trofeos" /> Sincronizar con PSN }
           @else { <app-xmb-icon nombre="trofeos" /> Importar de PSN }
         </button>
       </div>
@@ -70,8 +75,9 @@ import { XmbIconComponent } from '../../ps3/xmb-icon.component';
       }
 
       @for (i of visible(); track i.id) {
-        <div class="tro-row" [class.locked]="!i.done" (click)="checklist.toggle(i.id)"
-             [title]="i.done ? 'Desbloqueado — tocá para desmarcar' : 'Bloqueado — tocá para marcar'">
+        <!-- solo lectura: el estado lo define PSN (#trofeos fijos) -->
+        <div class="tro-row" [class.locked]="!i.done"
+             [title]="i.done ? 'Desbloqueado en tu cuenta PSN' : 'Todavía bloqueado en tu cuenta PSN'">
           <span class="tro-type"><app-trofeo-copa [tipo]="i.category ?? ''" /><small>{{ i.category }}</small></span>
           @if (i.hidden && !i.done) {
             <span class="tro-icon qmark">?</span>
@@ -147,8 +153,8 @@ export class TrophyCardComponent {
     this.importErr.set(null);
     this.importing.set(true);
     try {
-      const { added, updated } = await this.psn.importTrophies(this.game());
-      this.importMsg.set(TrophyCardComponent.resumen(added, updated));
+      const { added, updated, removed } = await this.psn.importTrophies(this.game());
+      this.importMsg.set(TrophyCardComponent.resumen(added, updated, removed));
     } catch (e) {
       this.importErr.set(e instanceof PsnError
         ? e.message
@@ -158,15 +164,19 @@ export class TrophyCardComponent {
     }
   }
 
-  /** Qué pasó al importar, en una línea. */
-  static resumen(added: number, updated: number): string {
+  /** Qué pasó al sincronizar, en una línea. */
+  static resumen(added: number, updated: number, removed = 0): string {
     const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? '' : 's'}`;
+    const quitados = removed
+      ? ` Se ${removed === 1 ? 'quitó 1 que no está' : `quitaron ${removed} que no están`} en PSN.`
+      : '';
     if (added && updated) {
       return `✓ ${plural(added, 'trofeo')} nuevo${added === 1 ? '' : 's'} y ` +
-        `${plural(updated, 'actualizado')} con tu progreso de PSN.`;
+        `${plural(updated, 'actualizado')} con tu progreso de PSN.${quitados}`;
     }
-    if (added) return `✓ ${plural(added, 'trofeo')} importado${added === 1 ? '' : 's'} con tu progreso real de PSN.`;
-    if (updated) return `✓ ${plural(updated, 'trofeo')} actualizado${updated === 1 ? '' : 's'} con tu progreso de PSN.`;
+    if (added) return `✓ ${plural(added, 'trofeo')} importado${added === 1 ? '' : 's'} con tu progreso real de PSN.${quitados}`;
+    if (updated) return `✓ ${plural(updated, 'trofeo')} actualizado${updated === 1 ? '' : 's'} con tu progreso de PSN.${quitados}`;
+    if (removed) return '✓' + quitados;
     return 'Ya estaba todo al día con tu cuenta PSN.';
   }
 
