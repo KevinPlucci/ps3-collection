@@ -22,8 +22,9 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
 - [x] **Fase 5 (código)** — precios de mercado: PricesService, precios en el modal,
       valor de la colección en el dashboard, "al alcance" en la wishlist, y la
       Edge Function `refresh-prices` lista para desplegar
-- [x] **Fase 6** — escáner de códigos de barras (cámara vía BarcodeDetector, también
-      en el navegador), vinculación de códigos, respaldo v2, plataforma Android
+- [x] **Fase 6** — escáner de códigos de barras (cámara o a mano; lo escaneado se
+      suma a Míos, o «Solo consultar»), vinculación de códigos, respaldo v2,
+      plataforma Android
 - [x] **Fase 7** — PWA instalable con modo offline (service worker + cache de
       carátulas vistas), sync en la nube de wishlist y códigos de barras, ícono
       propio, filtros del catálogo recordados
@@ -66,15 +67,22 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
 ## App de Android
 
 La plataforma ya está generada en `android/` con el permiso de cámara configurado.
-Para compilar el APK hace falta [Android Studio](https://developer.android.com/studio):
+Para compilar el APK alcanza con JDK 21 y el SDK de Android (plataforma 36 y
+build-tools 35) — no hace falta Android Studio:
 
 ```bash
 npm run build && npx cap sync android   # copia la web al proyecto nativo
-npx cap open android                    # abre Android Studio → Build → Build APK
+cd android && ./gradlew assembleDebug   # con JAVA_HOME y ANDROID_HOME apuntando a JDK y SDK
+# → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-El escáner usa la API `BarcodeDetector` del WebView (Chrome), sin plugins nativos —
-el mismo código funciona en el navegador de escritorio con webcam.
+Es un APK firmado con la clave de debug de la PC que lo compila: para instalarlo
+sobre otro compilado en otra máquina, primero hay que desinstalar el anterior.
+
+El escáner usa el detector de códigos del navegador si lo trae (Chrome en Android y
+Mac) y, si no (Chrome en Windows, Safari, Firefox), ZXing compilado a WebAssembly
+(`barcode-detector`), servido por la propia app desde `assets/zxing/` y cargado
+recién al prender la cámara.
 
 ## Desarrollo
 
