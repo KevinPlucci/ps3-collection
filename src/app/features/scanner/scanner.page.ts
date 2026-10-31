@@ -59,6 +59,39 @@ async function crearDetector(): Promise<Detector> {
   return new BarcodeDetector({ formats: [...FORMATOS] });
 }
 
+/**
+ * La cámara de atrás si hay (celular); si no, cualquiera (la webcam de la PC).
+ * Si el dispositivo no acepta ni lo mínimo pedido, se reintenta sin condiciones.
+ */
+async function pedirCamara(): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+    });
+  } catch (e) {
+    if ((e as { name?: string })?.name !== 'OverconstrainedError') throw e;
+    return navigator.mediaDevices.getUserMedia({ video: true });
+  }
+}
+
+/** Por qué no se pudo prender la cámara, dicho para el usuario (antes todo era «¿permiso denegado?»). */
+export function mensajeErrorCamara(e: unknown): string {
+  switch ((e as { name?: string })?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'No diste permiso para usar la cámara. Habilitalo desde el candado de la barra de direcciones ' +
+        '(o en los permisos de la app) y volvé a tocar «Iniciar cámara».';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'No se encontró ninguna cámara en este dispositivo. Usá la entrada manual.';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'La cámara está en uso por otra aplicación (Zoom, Teams, otra pestaña…). Cerrala y volvé a intentar.';
+    default:
+      return 'No se pudo prender la cámara. Usá la entrada manual.';
+  }
+}
+
 /** Qué hace un escaneo: sumar el juego a Míos (lo de siempre) o solo decir si ya lo tenés. */
 export type ModoEscaner = 'agregar' | 'consultar';
 const LS_MODO = 'ps3_escaner_modo_v1';
@@ -175,17 +208,18 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       return;
     }
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-      });
+      this.stream = await pedirCamara();
       const videoEl = this.video()?.nativeElement;
       if (!videoEl) return;
       videoEl.srcObject = this.stream;
       await videoEl.play();
       this.scanning.set(true);
       this.timer = setInterval(() => void this.detectFrame(), 350);
-    } catch {
-      this.cameraError.set('No se pudo acceder a la cámara (¿permiso denegado?). Usá la entrada manual.');
+    } catch (e) {
+      // que no quede la cámara prendida si falló después de abrirla
+      this.stream?.getTracks().forEach((t) => t.stop());
+      this.stream = null;
+      this.cameraError.set(mensajeErrorCamara(e));
     }
   }
 
