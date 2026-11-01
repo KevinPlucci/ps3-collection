@@ -6,7 +6,7 @@ import { CollectionService } from './collection.service';
 import { Game } from './models';
 import { PsnTitleIndex, findPsnName, normKey } from './psn-match';
 import { SupabaseService } from './supabase.service';
-import { selectAll, upsertAll, watchAccount } from './sync-utils';
+import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_psn_progress_v1';
 const LS_LAST_UID = 'ps3_psn_last_uid';
@@ -25,6 +25,12 @@ export interface PsnProgress {
   /** id del set de trofeos en PSN: con esto el servidor no cruza títulos */
   npCommId?: string;
   platform?: string;
+  /**
+   * Qué puso en Míos la importación de PSN para este juego: el serial, o null
+   * si no agregó nada (ya lo tenías). Así, al cambiar de cuenta se saca solo
+   * lo que trajo PSN. undefined = importado antes de guardar esto.
+   */
+  agregado?: string | null;
 }
 
 /** Un juego de la cuenta, tal cual lo devuelve PSN en modo lista. */
@@ -57,6 +63,12 @@ export interface ImportResult {
   added: number;
   psnGames: number;
   unmatched: string[];
+  /** juegos con datos de OTRA cuenta PSN (un token anterior): se les borró progreso y trofeos */
+  ajenos: string[];
+  /** de esos, los que la importación de esa otra cuenta había puesto en Míos y se sacaron */
+  quitadosDeMios: string[];
+  /** juegos de esta cuenta a los que se les volvieron a traer los trofeos */
+  trofeosSincronizados: number;
 }
 
 /** Resultado de importar los trofeos de UN juego. */
@@ -69,6 +81,18 @@ export interface TrophyImportResult {
   removed: number;
   total: number;
 }
+
+/** Cómo contarle al usuario una sincronización con PSN (Ajustes, al vincular un token). */
+export const TextoSyncPsn = {
+  resumen(r: ImportResult): string {
+    const n = r.ajenos.length;
+    const base = `✓ Sincronizado con tu cuenta PSN: ${r.matched} ${r.matched === 1 ? 'juego' : 'juegos'} de PS3 encontrados.`;
+    if (!n) return base + ' No había datos de otra cuenta.';
+    const quitados = r.quitadosDeMios.length;
+    return base + ` Se borraron los datos de ${n} ${n === 1 ? 'juego' : 'juegos'} de otra cuenta PSN` +
+      (quitados ? ` y se ${quitados === 1 ? 'quitó 1' : `quitaron ${quitados}`} de Míos: ${r.quitadosDeMios.slice(0, 5).join(', ')}${quitados > 5 ? '…' : ''}.` : '.');
+  },
+};
 
 /** Error de PSN pensado para mostrarle al usuario tal cual. */
 export class PsnError extends Error {}
@@ -205,7 +229,10 @@ export class PsnService {
    * progreso: PSN registra lo jugado, no lo que tenés en disco, y antes un
    * juego quitado de Míos volvía a aparecer al actualizar.
    */
-  async importAll(games: Game[], { agregarAMios = true }: { agregarAMios?: boolean } = {}): Promise<ImportResult> {
+  async importAll(
+    games: Game[],
+    { agregarAMios = true, trofeos = true }: { agregarAMios?: boolean; trofeos?: boolean } = {},
+  ): Promise<ImportResult> {
     const client = this.supabase.client;
     if (!client) throw new PsnError('Sincronización no configurada.');
     if (!this.auth.psnToken()) {
@@ -215,28 +242,87 @@ export class PsnService {
     try {
       const lista = await this.fetchList();
       const index = new PsnTitleIndex(games);
+      const porClave = new Map(games.map((g) => [g.k, g]));
 
       const serials: string[] = [];
       const next = new Map(this._progress());
       const unmatched: string[] = [];
-      let matched = 0;
+      const enCuenta = new Set<string>();
       for (const pg of lista) {
         const g = index.find(pg.name);
         if (!g) {
           unmatched.push(pg.name);
           continue;
         }
-        matched++;
-        next.set(g.k, toProgress(g.k, pg));
-        if (agregarAMios && this.collection.ownedInGroup(g) === 0) serials.push(g.eds[0].id);
+        enCuenta.add(g.k);
+        const previo = this._progress().get(g.k)?.agregado;
+        let agregado: string | null | undefined = previo;
+        if (agregarAMios && this.collection.ownedInGroup(g) === 0) {
+          serials.push(g.eds[0].id);
+          agregado = g.eds[0].id;
+        } else if (agregarAMios && previo === undefined) {
+          agregado = null; // ya estaba en Míos: no lo puso PSN
+        }
+        next.set(g.k, { ...toProgress(g.k, pg), ...(agregado !== undefined ? { agregado } : {}) });
       }
+
+      // Solo quedan los datos de la cuenta vinculada: el progreso guardado de
+      // un juego que esta cuenta no tiene vino de otra (un token anterior). Se
+      // compara también por nombre de PSN y por set de trofeos, por si el
+      // cruce con el catálogo de ese juego se había hecho por otro camino.
+      const titulos = new Set(lista.map((p) => p.name));
+      const sets = new Set(lista.flatMap((p) => (p.npCommId ? [p.npCommId] : [])));
+      const ajenos = [...this._progress().values()].filter((p) =>
+        !enCuenta.has(p.gameKey) && !titulos.has(p.psnTitle) && !(p.npCommId && sets.has(p.npCommId)));
+      const quitar: string[] = [];
+      const quitadosDeMios: string[] = [];
+      for (const p of ajenos) {
+        next.delete(p.gameKey);
+        // de Míos se saca solo lo que puso la importación de esa cuenta; lo
+        // agregado a mano se respeta
+        const g = porClave.get(p.gameKey);
+        const puesto = p.agregado === undefined
+          // importado antes de que se guardara: la importación pone la primera
+          // edición de un juego que no tenías, así que si es lo único que tenés
+          // de él, la puso esa otra cuenta
+          ? (g && this.collection.isOwned(g.eds[0].id) && this.collection.ownedInGroup(g) === 1 ? g.eds[0].id : null)
+          : p.agregado;
+        if (g && puesto && this.collection.isOwned(puesto)) {
+          quitar.push(puesto);
+          quitadosDeMios.push(g.t);
+        }
+      }
+      const trofeosAjenos = ajenos.flatMap((p) => this.checklist.forGame(p.gameKey, 'trophy').map((t) => t.id));
 
       this.persist(next);
       if (serials.length) this.collection.mergeSerials(serials);
+      if (quitar.length) this.collection.quitarSerials(quitar);
+      this.checklist.removeMany(trofeosAjenos);
       const user = this.auth.user();
-      if (user) void this.push(user.id, [...next.values()]);
+      if (user) {
+        void this.push(user.id, [...next.values()]);
+        if (ajenos.length) void this.borrarEnNube(user.id, ajenos.map((p) => p.gameKey));
+      }
 
-      return { matched, added: serials.length, psnGames: lista.length, unmatched };
+      // los trofeos ya importados de los juegos de esta cuenta se vuelven a
+      // traer: pudieron venir de la otra cuenta si las dos jugaron lo mismo
+      let trofeosSincronizados = 0;
+      if (trofeos) {
+        const conTrofeos = games.filter((g) => enCuenta.has(g.k) && this.checklist.forGame(g.k, 'trophy').length);
+        for (const g of conTrofeos) {
+          try {
+            await this.importTrophies(g);
+            trofeosSincronizados++;
+          } catch {
+            // un juego que PSN no devuelve ahora no frena al resto
+          }
+        }
+      }
+
+      return {
+        matched: enCuenta.size, added: serials.length, psnGames: lista.length, unmatched,
+        ajenos: ajenos.map((p) => porClave.get(p.gameKey)?.t ?? p.psnTitle), quitadosDeMios, trofeosSincronizados,
+      };
     } finally {
       this.importing.set(false);
     }
@@ -288,6 +374,7 @@ export class PsnService {
   private async pull(uid: string): Promise<void> {
     const client = this.supabase.client;
     if (!client) return;
+    const marca = this.cambiosLocales;
     try {
       const rows = await selectAll<{
         game_key: string; progress: number | null; earned: number | null; total: number | null;
@@ -308,9 +395,17 @@ export class PsnService {
           lastPlayed: row.last_trophy_at ?? undefined,
         });
       }
-      // unión: en conflicto gana lo local (recién importado en este dispositivo).
-      // Acá no hay bajas que se puedan resucitar: el progreso solo se agrega.
-      this.persist(new Map([...cloud, ...this._progress()]));
+      // si mientras bajaba se importó algo en este dispositivo, lo local es más
+      // nuevo que lo que trajo la nube: no se pisa
+      if (this.cambiosLocales !== marca) return;
+      // manda la nube: lo que se borró en otro dispositivo (datos de otra cuenta
+      // PSN) no tiene que volver desde la copia local. De lo local se conserva
+      // lo que la nube no guarda: el set de trofeos y qué puso PSN en Míos.
+      const local = this._progress();
+      this.persist(new Map([...cloud].map(([k, p]) => {
+        const l = local.get(k);
+        return [k, l ? { ...p, npCommId: l.npCommId, platform: l.platform, agregado: l.agregado } : p];
+      })));
     } catch (e) {
       this.syncError.set('Progreso PSN sin sincronizar: ' + (e instanceof Error ? e.message : String(e)));
     }
@@ -335,9 +430,24 @@ export class PsnService {
     }
   }
 
+  /** Borra de la nube el progreso de juegos que no son de la cuenta vinculada. */
+  private async borrarEnNube(uid: string, claves: string[]): Promise<void> {
+    const client = this.supabase.client;
+    if (!client || !claves.length) return;
+    try {
+      await deleteAll(client, 'psn_progress', uid, 'game_key', claves);
+    } catch {
+      this.syncError.set('No se pudo borrar de la nube el progreso de la otra cuenta PSN.');
+    }
+  }
+
   // ---------- Internos ----------
 
+  /** cuántas veces cambió el progreso en este dispositivo (lo usa pull) */
+  private cambiosLocales = 0;
+
   private persist(next: Map<string, PsnProgress>): void {
+    this.cambiosLocales++;
     this._progress.set(next);
     localStorage.setItem(LS_KEY, JSON.stringify([...next.values()]));
   }

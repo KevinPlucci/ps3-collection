@@ -10,6 +10,7 @@ import { BackupService } from '../../core/backup.service';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
+import { PsnService, TextoSyncPsn } from '../../core/psn.service';
 import { SupabaseService } from '../../core/supabase.service';
 import { ThemeService } from '../../core/theme.service';
 import { LIMITE, errorNpsso, extraerNpsso } from '../../core/validacion';
@@ -35,6 +36,7 @@ export class SettingsPage {
   protected readonly backup = inject(BackupService);
   protected readonly wishlist = inject(WishlistService);
   protected readonly theme = inject(ThemeService);
+  private readonly psn = inject(PsnService);
 
   // ---------- tema del XMB ----------
   protected readonly meses = XMB_MESES;
@@ -82,11 +84,33 @@ export class SettingsPage {
     // se guarda solo el token, aunque se haya pegado la respuesta entera de Sony
     const token = extraerNpsso(input.value);
     input.value = token;
+    const anterior = this.auth.psnToken();
     this.busy.set(true);
     const err = await this.auth.updatePsnToken(token);
-    this.busy.set(false);
-    if (err) this.psnErr.set(err);
-    else this.psnMsg.set('Token guardado. Ya podés importar trofeos desde Míos.');
+    if (err) {
+      this.busy.set(false);
+      this.psnErr.set(err);
+      return;
+    }
+    if (token === anterior) {
+      this.busy.set(false);
+      this.psnMsg.set('Token guardado (era el mismo que ya estaba).');
+      return;
+    }
+    // Token nuevo (puede ser otra cuenta PSN): se sincroniza ya, así solo
+    // quedan los datos de la cuenta vinculada. No agrega juegos a Míos: eso
+    // sigue siendo el botón «Importar juegos de mi PSN».
+    this.psnMsg.set('Token guardado. Sincronizando con tu cuenta PSN…');
+    try {
+      await this.catalog.load();
+      const r = await this.psn.importAll(this.catalog.games(), { agregarAMios: false });
+      this.psnMsg.set(TextoSyncPsn.resumen(r));
+    } catch (e) {
+      this.psnMsg.set(null);
+      this.psnErr.set('Token guardado, pero no se pudo sincronizar: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async clearPsn(input: HTMLInputElement): Promise<void> {

@@ -41,6 +41,8 @@ export class MinePage implements OnInit {
   protected readonly psnErr = signal<string | null>(null);
   /** títulos de PSN que no se pudieron cruzar con el catálogo */
   protected readonly psnUnmatched = signal<readonly string[]>([]);
+  /** juegos que la importación de OTRA cuenta PSN había puesto en Míos y se sacaron */
+  protected readonly psnQuitados = signal<readonly string[]>([]);
 
   private readonly bySerial = computed(() => {
     const map = new Map<string, OwnedRow>();
@@ -121,16 +123,23 @@ export class MinePage implements OnInit {
     this.psnMsg.set(null);
     this.psnErr.set(null);
     this.psnUnmatched.set([]);
+    this.psnQuitados.set([]);
     try {
       const r = await this.psn.importAll(this.catalog.games());
+      const quitados = r.quitadosDeMios.length;
       this.psnMsg.set(
         `✓ ${r.matched} de ${r.psnGames} juegos de PSN encontrados en el catálogo` +
         (r.added ? ` · ${r.added} ${r.added === 1 ? 'agregado' : 'agregados'} a Míos` : ' · ya estaban todos en Míos') +
-        (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : ''),
+        (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : '') +
+        (r.ajenos.length
+          ? ` · se borraron los datos de ${r.ajenos.length} ${r.ajenos.length === 1 ? 'juego' : 'juegos'} de otra cuenta PSN` +
+            (quitados ? ` (${quitados} ${quitados === 1 ? 'quitado' : 'quitados'} de Míos)` : '')
+          : ''),
       );
-      // decir CUÁLES no calzaron: un título nuevo que PSN escribe distinto se
-      // ve enseguida en vez de quedar escondido detrás de un número.
+      // decir CUÁLES no calzaron y cuáles se fueron por ser de otra cuenta: un
+      // número solo esconde el detalle
       this.psnUnmatched.set(r.unmatched);
+      this.psnQuitados.set(r.quitadosDeMios);
     } catch (e) {
       this.psnErr.set(e instanceof Error ? e.message : String(e));
     }

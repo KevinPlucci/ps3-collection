@@ -1,4 +1,4 @@
-import { effect, untracked } from '@angular/core';
+import { computed, effect, untracked } from '@angular/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthService } from './auth.service';
 
@@ -58,12 +58,15 @@ export function watchAccount(
   lastUidKey: string,
   on: { cambioDeCuenta: () => void; conUsuario: (uid: string) => void; sinUsuario?: () => void },
 ): void {
+  // solo el id: la sesión cambia de objeto con cada renovación del token (cada
+  // hora) y al guardar datos del perfil, y antes eso volvía a bajar todo de la
+  // nube — en medio de una importación de PSN, pisaba lo recién importado.
+  // undefined = la sesión inicial todavía no se resolvió: sin esperar, el
+  // primer ciclo ve "sin usuario" y dispara una limpieza espuria.
+  const uidActual = computed(() => (auth.ready() ? (auth.user()?.id ?? null) : undefined));
   effect(() => {
-    // esperar a que se resuelva la sesión inicial: sin este guard, el primer
-    // ciclo ve "sin usuario" (el signal arranca null hasta que getSession()
-    // resuelve) y dispara una limpieza espuria en cada refresco de página
-    if (!auth.ready()) return;
-    const uid = auth.user()?.id ?? null;
+    const uid = uidActual();
+    if (uid === undefined) return;
     // untracked: lo que lean los callbacks no debe volver a disparar el effect
     untracked(() => {
       if (localStorage.getItem(lastUidKey) !== uid) {

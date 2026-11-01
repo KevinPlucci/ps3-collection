@@ -246,6 +246,18 @@ export class CollectionService {
   }
 
   /** Une serials a la colección (respaldo, PSN) y sube los nuevos. Devuelve el total. */
+  /** Saca varias ediciones de una vez, con una sola subida. Devuelve cuántas sacó. */
+  quitarSerials(serials: string[]): number {
+    const prev = this._owned();
+    const fuera = [...new Set(serials)].filter((s) => prev.has(s));
+    if (!fuera.length) return 0;
+    this.persist(new Set([...prev].filter((s) => !fuera.includes(s))));
+    fuera.forEach((s) => this.pending.marcar(s, 'del'));
+    const user = this.auth.user();
+    if (user && this.synced()) void this.push(user.id, [], fuera);
+    return fuera.length;
+  }
+
   mergeSerials(serials: string[]): number {
     const prev = this._owned();
     // de un respaldo puede venir cualquier texto: solo pasan seriales de PS3

@@ -154,7 +154,7 @@ export class InfoCardComponent implements OnInit {
     this.refreshing.set(true);
     try {
       // solo el progreso: actualizar no tiene que volver a poner en Míos un juego quitado
-      await this.psn.importAll(this.catalog.games(), { agregarAMios: false });
+      await this.psn.importAll(this.catalog.games(), { agregarAMios: false, trofeos: false });
       this.refreshMsg.set('actualizado ✓');
     } catch (e) {
       this.refreshMsg.set(e instanceof PsnError ? e.message : 'no se pudo actualizar');

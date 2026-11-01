@@ -35,6 +35,12 @@
             <ul>@for (n of psnUnmatched(); track n) { <li>{{ n }}</li> }</ul>
           </details>
         }
+        @if (psnQuitados().length) {
+          <details class="psn-unmatched psn-quitados">
+            <summary>{{ psnQuitados().length === 1 ? 'Ver el que se quitó (era de otra cuenta PSN)' : 'Ver los ' + psnQuitados().length + ' que se quitaron (eran de otra cuenta PSN)' }}</summary>
+            <ul>@for (n of psnQuitados(); track n) { <li>{{ n }}</li> }</ul>
+          </details>
+        }
       </div>
 
       <div class="search">

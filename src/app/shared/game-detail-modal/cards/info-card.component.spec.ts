@@ -55,7 +55,7 @@ describe('InfoCardComponent (pestaña Información)', () => {
     (el().querySelector('.mini-btn') as HTMLButtonElement).click();
     flushMicrotasks();
     f.detectChanges();
-    expect(psn.importAll).toHaveBeenCalledWith(jasmine.any(Array), { agregarAMios: false });
+    expect(psn.importAll).toHaveBeenCalledWith(jasmine.any(Array), { agregarAMios: false, trofeos: false });
     expect(el().textContent).toContain('actualizado ✓');
     tick(4000);
     f.detectChanges();
