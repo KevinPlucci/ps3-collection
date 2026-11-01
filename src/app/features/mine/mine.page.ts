@@ -8,7 +8,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PsnProgress, PsnService } from '../../core/psn.service';
-import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, normalize } from '../../core/models';
+import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, coincideBusqueda, normalize, textoBusqueda } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
@@ -131,7 +131,7 @@ export class MinePage implements OnInit {
   private filtrar<T extends OwnedRow>(rows: T[]): T[] {
     const q = normalize(this.query().trim());
     if (!q) return rows;
-    return rows.filter((r) => normalize(`${r.edition.ft ?? ''} ${r.game.t} ${r.edition.id}`).includes(q));
+    return rows.filter((r) => coincideBusqueda(textoBusqueda(`${r.edition.ft ?? ''} ${r.game.t} ${r.edition.id}`), q));
   }
 
   /** Juegos distintos de la colección. */

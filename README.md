@@ -93,6 +93,12 @@ se ofrecen las posibles. Escanear la caja de un juego que PSN había puesto en M
 reemplaza esa suposición de región, y la sincronización de PSN nunca saca un juego
 escaneado.
 
+Las reediciones que el catálogo no separa —la Platinum europea lleva el mismo
+serial que la original, con «/P» en la caja— se detectan por el nombre de tienda
+(Platinum, Greatest Hits, Essentials, The Best) y quedan anotadas en el vínculo
+(`barcode_links.variante`). Referencia de variantes de caja PAL con su código de
+barras: la lista «PAL Packaging Variant List» de la wiki de Redump.
+
 ## Desarrollo
 
 ```bash

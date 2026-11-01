@@ -8,6 +8,7 @@ import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_barcodes_v1';
 const LS_COVERS_KEY = 'ps3_barcodes_covers_v1';
+const LS_VARIANTES_KEY = 'ps3_barcodes_variantes_v1';
 const LS_LAST_UID = 'ps3_barcodes_last_uid';
 const LS_PENDING = 'ps3_barcodes_pendientes_v1';
 
@@ -24,9 +25,14 @@ export class BarcodeService {
   private readonly auth = inject(AuthService);
   private readonly maps = inject(DbMapsService);
 
-  private readonly _map = signal<ReadonlyMap<string, string>>(this.restore());
+  private readonly _map = signal<ReadonlyMap<string, string>>(leerMapa(LS_KEY));
   /** ean → foto real del producto (UPCitemdb), cuando se encontró al vincular. */
-  private readonly _covers = signal<ReadonlyMap<string, string>>(this.restoreCovers());
+  private readonly _covers = signal<ReadonlyMap<string, string>>(leerMapa(LS_COVERS_KEY));
+  /**
+   * ean → reedición de esa caja que el catálogo no separa (la Platinum europea
+   * lleva el mismo serial que la original): la que nombró la tienda al vincular.
+   */
+  private readonly _variantes = signal<ReadonlyMap<string, string>>(leerMapa(LS_VARIANTES_KEY));
 
   readonly map = this._map.asReadonly();
   readonly count = computed(() => this._map().size);
@@ -46,6 +52,26 @@ export class BarcodeService {
     return this.bySerial().get(serial);
   }
 
+  /** serial → reedición de la caja escaneada (Platinum…), derivado de _map + _variantes. */
+  private readonly variantePorSerial = computed(() => {
+    const out = new Map<string, string>();
+    for (const [ean, serial] of this._map()) {
+      const variante = this._variantes().get(ean);
+      if (variante) out.set(serial, variante);
+    }
+    return out;
+  });
+
+  /** La reedición de la caja de ese código (Platinum, Essentials…), si la tiene. */
+  varianteDe(ean: string): string | undefined {
+    return this._variantes().get(ean);
+  }
+
+  /** La reedición de tu caja de esa edición, si la escaneaste y la tiene. */
+  varianteFor(serial: string): string | undefined {
+    return this.variantePorSerial().get(serial);
+  }
+
   readonly synced = signal(false);
   readonly syncError = signal<string | null>(null);
 
@@ -57,6 +83,7 @@ export class BarcodeService {
       cambioDeCuenta: () => {
         this.persist(new Map());
         this.persistCovers(new Map());
+        this.persistVariantes(new Map());
         this.pending.vaciar();
       },
       conUsuario: (uid) => void this.syncOnLogin(uid),
@@ -79,7 +106,7 @@ export class BarcodeService {
     return this.serialsEscaneados().has(serial);
   }
 
-  link(ean: string, serial: string, coverUrl?: string): void {
+  link(ean: string, serial: string, coverUrl?: string, variante?: string): void {
     const next = new Map(this._map());
     next.set(ean, serial);
     this.persist(next);
@@ -88,6 +115,13 @@ export class BarcodeService {
       const covers = new Map(this._covers());
       covers.set(ean, coverUrl);
       this.persistCovers(covers);
+    }
+    // la reedición sí: es lo que dice la caja de este vínculo, o nada
+    if (variante !== this._variantes().get(ean)) {
+      const variantes = new Map(this._variantes());
+      if (variante) variantes.set(ean, variante);
+      else variantes.delete(ean);
+      this.persistVariantes(variantes);
     }
     this.cambio(ean, 'put');
   }
@@ -100,6 +134,11 @@ export class BarcodeService {
       const covers = new Map(this._covers());
       covers.delete(ean);
       this.persistCovers(covers);
+    }
+    if (this._variantes().has(ean)) {
+      const variantes = new Map(this._variantes());
+      variantes.delete(ean);
+      this.persistVariantes(variantes);
     }
     this.cambio(ean, 'del');
   }
@@ -128,31 +167,41 @@ export class BarcodeService {
     this.syncError.set(null);
     try {
       const serialByEdition = DbMapsService.invert(await this.maps.editionIdBySerial());
-      const rows = await selectAll<{ ean: string; edition_id: number; cover_url: string | null }>(
+      // * y no la lista de columnas: la lectura no depende de qué columnas
+      // opcionales (foto, reedición) tenga la tabla
+      const rows = await selectAll<{ ean: string; edition_id: number; cover_url: string | null; variante?: string | null }>(
         (desde, hasta) => client
           .from('barcode_links')
-          .select('ean, edition_id, cover_url')
+          .select('*')
           .eq('user_id', uid)
           .range(desde, hasta));
 
       const cloud = new Map<string, string>();
       const cloudCovers = new Map<string, string>();
+      const cloudVariantes = new Map<string, string>();
       for (const row of rows) {
         const serial = serialByEdition.get(row.edition_id);
         if (serial) cloud.set(row.ean, serial);
         if (row.cover_url) cloudCovers.set(row.ean, row.cover_url);
+        if (row.variante) cloudVariantes.set(row.ean, row.variante);
       }
 
       // de acá hasta synced=true no hay awaits: ningún cambio se cuela en el medio
       const r = reconciliar(cloud, this._map(), this.pending);
       this.persist(r.estado);
-      // la foto sigue al vínculo: la de la nube, salvo los que este dispositivo cambió
+      // la foto y la reedición siguen al vínculo: las de la nube, salvo los que
+      // este dispositivo cambió
       const covers = new Map([...cloudCovers].filter(([ean]) => r.estado.has(ean)));
+      const variantes = new Map([...cloudVariantes].filter(([ean]) => r.estado.has(ean)));
       for (const ean of r.subir) {
         const local = this._covers().get(ean);
         if (local) covers.set(ean, local);
+        const variante = this._variantes().get(ean);
+        if (variante) variantes.set(ean, variante);
+        else variantes.delete(ean);
       }
       this.persistCovers(covers);
+      this.persistVariantes(variantes);
       this.pending.anotar(r);
       this.synced.set(true);
       await this.push(uid, r.subir, r.borrar);
@@ -179,7 +228,9 @@ export class BarcodeService {
         const filas = subir.flatMap((ean) => {
           const serial = links.get(ean);
           const edition_id = serial ? edMap.get(serial) : undefined;
-          return edition_id ? [{ user_id: uid, ean, edition_id, cover_url: this._covers().get(ean) ?? null }] : [];
+          return edition_id
+            ? [{ user_id: uid, ean, edition_id, cover_url: this._covers().get(ean) ?? null, variante: this._variantes().get(ean) ?? null }]
+            : [];
         });
         await upsertAll(client, 'barcode_links', filas, { onConflict: 'user_id,ean' });
         await deleteAll(client, 'barcode_links', uid, 'ean', borrar);
@@ -198,26 +249,23 @@ export class BarcodeService {
     localStorage.setItem(LS_KEY, JSON.stringify(Object.fromEntries(next)));
   }
 
-  private restore(): Map<string, string> {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LS_KEY) ?? '{}');
-      return new Map(Object.entries(raw).filter(([, v]) => typeof v === 'string') as [string, string][]);
-    } catch {
-      return new Map();
-    }
-  }
-
   private persistCovers(next: Map<string, string>): void {
     this._covers.set(next);
     localStorage.setItem(LS_COVERS_KEY, JSON.stringify(Object.fromEntries(next)));
   }
 
-  private restoreCovers(): Map<string, string> {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LS_COVERS_KEY) ?? '{}');
-      return new Map(Object.entries(raw).filter(([, v]) => typeof v === 'string') as [string, string][]);
-    } catch {
-      return new Map();
-    }
+  private persistVariantes(next: Map<string, string>): void {
+    this._variantes.set(next);
+    localStorage.setItem(LS_VARIANTES_KEY, JSON.stringify(Object.fromEntries(next)));
+  }
+}
+
+/** Un mapa ean → texto guardado en localStorage (vacío si no hay o está roto). */
+function leerMapa(clave: string): Map<string, string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(clave) ?? '{}');
+    return new Map(Object.entries(raw).filter(([, v]) => typeof v === 'string') as [string, string][]);
+  } catch {
+    return new Map();
   }
 }

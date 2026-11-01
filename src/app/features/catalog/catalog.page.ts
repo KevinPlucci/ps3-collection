@@ -10,7 +10,7 @@ import {
 } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { Game, REGION_LABEL, Region, normalize } from '../../core/models';
+import { Game, REGION_LABEL, Region, coincideBusqueda, normalize } from '../../core/models';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
 import { GameCardComponent } from '../../shared/game-card/game-card.component';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
@@ -101,7 +101,7 @@ export class CatalogPage implements OnInit {
     this.collection.mode(); // el filtro de estado depende del criterio
     this.collection.owned();
     const list = this.catalog.games().filter((g) =>
-      (!q || g.search.includes(q)) &&
+      (!q || coincideBusqueda(g.search, q)) &&
       (!reg || g.regions.includes(reg)) &&
       (!yr || g.years.includes(yr)) &&
       (!st || (st === 'owned') === this.collection.gameComplete(g)),

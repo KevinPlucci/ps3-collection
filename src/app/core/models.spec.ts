@@ -1,4 +1,4 @@
-import { coverUrl, coverUrls, normalize } from './models';
+import { coincideBusqueda, coverUrl, coverUrls, normalize, textoBusqueda } from './models';
 
 describe('coverUrls', () => {
   it('con el idioma resuelto en el build pide una sola URL', () => {
@@ -24,5 +24,19 @@ describe('coverUrls', () => {
 describe('normalize', () => {
   it('saca acentos y pasa a minúsculas', () => {
     expect(normalize('Pokémon ÉDICIÓN')).toBe('pokemon edicion');
+  });
+});
+
+describe('coincideBusqueda', () => {
+  const ac = textoBusqueda("Assassin's Creed BLES00158");
+  it('encuentra el juego aunque se escriba sin apóstrofo o en otro orden', () => {
+    expect(coincideBusqueda(ac, 'assassin creed')).toBeTrue();
+    expect(coincideBusqueda(ac, 'Assassins creed')).toBeTrue();
+    expect(coincideBusqueda(ac, 'creed assassin')).toBeTrue();
+    expect(coincideBusqueda(ac, 'bles00158')).toBeTrue();
+  });
+  it('todas las palabras tienen que estar', () => {
+    expect(coincideBusqueda(ac, 'assassin creed ii')).toBeFalse();
+    expect(coincideBusqueda(ac, '   ')).toBeFalse();
   });
 });

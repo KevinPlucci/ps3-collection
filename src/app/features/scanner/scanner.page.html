@@ -69,7 +69,10 @@
             @else if (isOwned(h.serial)) { ✔ {{ modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!' }} }
             @else { ✘ No la tenés }
           </div>
-          <div class="r-title">{{ h.edition.ft ?? h.game.t }}</div>
+          <div class="r-title">
+            {{ h.edition.ft ?? h.game.t }}
+            @if (barcodes.varianteDe(h.code); as v) { <span class="chip-variante">{{ v }}</span> }
+          </div>
           <div class="r-meta">
             {{ REGION_LABEL[h.edition.r] }} · {{ h.edition.y || 's/f' }} · {{ h.serial }}
             <br />código {{ h.code }} · <a (click)="unlink()">¿vínculo equivocado?</a>
@@ -108,8 +111,10 @@
         </p>
         @if (sugerido(); as g) {
           <!-- la base de códigos reconoció el juego: elegir la edición y listo -->
-          <div class="sugerido">
-            <p class="s-titulo">Es <b>{{ g.t }}</b> — tocá la edición de tu caja:</p>
+          <div class="sugerido" #cajaSugerido>
+            <p class="s-titulo">
+              Es <b>{{ g.t }}</b>@if (variante(); as v) { <span class="chip-variante">{{ v }}</span> } — tocá la edición de tu caja:
+            </p>
             <div class="lg-eds">
               @for (e of (verTodas() ? g.eds : candidatas()); track e.id) {
                 <button class="lg-ed s-ed" (click)="linkEdition(g, e)">
@@ -121,6 +126,9 @@
               <button type="button" class="s-todas" (click)="verTodas.set(true)">
                 Ver las {{ g.eds.length }} ediciones (no es ninguna de estas)
               </button>
+            }
+            @if (variante(); as v) {
+              <p class="s-fuente">La {{ v }} lleva el mismo serial que la edición original (en la caja, con «/P»): elegí la de tu región y queda anotada como {{ v }}.</p>
             }
             @if (upcHint(); as hint) { <p class="s-fuente">Según la base de códigos: {{ hint }}</p> }
           </div>

@@ -5,7 +5,7 @@
  * el catálogo usando el mismo índice que los títulos de PSN.
  */
 import { Edition, Game, Region } from './models';
-import { MatchableGame, PsnTitleIndex, normKey } from './psn-match';
+import { MatchableGame, PsnTitleIndex, expandAbbr, gameKeys, normKey } from './psn-match';
 
 /** Ruido de tienda alrededor del título: plataforma, estado del producto, etiqueta de reedición. */
 const RUIDO = new RegExp(
@@ -36,7 +36,43 @@ export function juegoDelProducto<G extends MatchableGame>(titulo: string, juegos
   if (OTRA_CONSOLA.test(titulo) && !/play\s*station\s*3|ps3/i.test(titulo)) return undefined;
   const limpio = limpiarTituloProducto(titulo);
   if (limpio.length < 2) return undefined;
-  return new PsnTitleIndex(juegos).find(limpio);
+  return new PsnTitleIndex(juegos).find(limpio) ?? buscarFlexible(limpio, juegos);
+}
+
+/** Clave sin posesivos ni plurales: «Assassin's Creed», «Assassins Creed» y «Assassin Creed» dan lo mismo. */
+function claveFlexible(nk: string): string {
+  return nk.split(' ')
+    .filter((p) => p && p !== 's')
+    .map((p) => (p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p))
+    .join('');
+}
+
+/**
+ * Último intento, para cómo escriben las tiendas («Assassin Creed - Platinum»):
+ * sin posesivos ni plurales. Si calza con más de un juego, ninguno.
+ */
+function buscarFlexible<G extends MatchableGame>(titulo: string, juegos: readonly G[]): G | undefined {
+  const buscada = claveFlexible(expandAbbr(normKey(titulo)));
+  let hallado: G | undefined;
+  for (const g of juegos) {
+    if (!gameKeys(g).some((k) => claveFlexible(k) === buscada)) continue;
+    if (hallado && hallado !== g) return undefined;
+    hallado = g;
+  }
+  return hallado;
+}
+
+/** Reediciones que nombran las tiendas, con el nombre que se muestra. */
+const REEDICIONES: [RegExp, string][] = [
+  [/\bplatinum\b/i, 'Platinum'],
+  [/\bgreatest\s+hits\b/i, 'Greatest Hits'],
+  [/\bessentials\b/i, 'Essentials'],
+  [/\bthe\s+best\b/i, 'The Best'],
+];
+
+/** «Assassin Creed - Platinum - Ps3 - Sealed» → «Platinum». */
+export function reedicionDelTitulo(titulo: string): string | null {
+  return REEDICIONES.find(([re]) => re.test(titulo))?.[1] ?? null;
 }
 
 const US: Region[] = ['NTSC-U'];
@@ -75,8 +111,13 @@ function marcasDeEdicion(e: Edition): string[] {
 /**
  * Qué edición de `juego` es la caja escaneada. `seguro` = una sola posible y
  * la región del código no la contradice: se puede vincular sin preguntar.
+ * `variante` = la reedición que nombra la tienda cuando el catálogo no la
+ * separa: la Platinum europea lleva el mismo serial que la original (con «/P»
+ * en la caja), así que es la misma edición con otra caja.
  */
-export function edicionesDelProducto(codigo: string, titulo: string, juego: Game): { ediciones: Edition[]; seguro: boolean } {
+export function edicionesDelProducto(
+  codigo: string, titulo: string, juego: Game,
+): { ediciones: Edition[]; seguro: boolean; variante: string | null } {
   let candidatas = juego.eds;
   const regiones = regionesDelCodigo(codigo);
   const deLaRegion = regiones ? candidatas.filter((e) => regiones.includes(e.r)) : [];
@@ -89,5 +130,12 @@ export function edicionesDelProducto(codigo: string, titulo: string, juego: Game
     marcasDeEdicion(e).reduce((n, m) => n + (t.includes(m) ? 2 : -1), 0);
   const mejor = Math.max(...candidatas.map(puntaje));
   const ediciones = candidatas.filter((e) => puntaje(e) === mejor);
-  return { ediciones, seguro: ediciones.length === 1 && (regionOk || !regiones) };
+  const reedicion = reedicionDelTitulo(titulo);
+  const separada = reedicion !== null &&
+    ediciones.some((e) => marcasDeEdicion(e).some((m) => m.includes(normKey(reedicion))));
+  return {
+    ediciones,
+    seguro: ediciones.length === 1 && (regionOk || !regiones),
+    variante: reedicion && !separada ? reedicion : null,
+  };
 }

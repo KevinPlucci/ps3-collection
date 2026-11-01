@@ -1,4 +1,4 @@
-import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto, regionesDelCodigo } from './codigos';
+import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto, reedicionDelTitulo, regionesDelCodigo } from './codigos';
 import { Edition, Game, Region } from './models';
 import { normKey } from './psn-match';
 
@@ -91,6 +91,52 @@ describe('codigos (código de barras → juego)', () => {
       const r = edicionesDelProducto('3307215665639', 'Far Cry Compilation PS3', FAR_CRY);
       expect(ids(r)).toEqual(['BLUS31393']);
       expect(r.seguro).toBeFalse();
+    });
+  });
+
+  describe('reediciones (Platinum y compañía)', () => {
+    const AC: Game = {
+      ...juego("Assassin's Creed"),
+      eds: [
+        { id: 'BLUS30089', r: 'NTSC-U', y: 2007 },
+        { id: 'BLUS30096', r: 'NTSC-U', y: 2007, ft: "Assassin's Creed (Limited Edition)", v: 'Edición limitada' },
+        { id: 'BLES00158', r: 'PAL', y: 2007 },
+        { id: 'BLES00199', r: 'PAL', y: 2007 },
+        { id: 'BLES00288', r: 'PAL', y: 2007 },
+      ],
+    };
+    const AC2 = juego("Assassin's Creed II", ['BLES00669', 'PAL']);
+
+    it('la tienda escribe «Assassin Creed» (sin el apóstrofo) y igual se reconoce', () => {
+      expect(juegoDelProducto('Assassin Creed - Platinum - Ps3 - Sealed', [AC, AC2, ...CATALOGO])).toBe(AC);
+      expect(juegoDelProducto('Assassins Creed II PS3', [AC, AC2])).toBe(AC2);
+    });
+
+    it('nombra la reedición que dice la tienda', () => {
+      expect(reedicionDelTitulo('Assassin Creed - Platinum - Ps3 - Sealed')).toBe('Platinum');
+      expect(reedicionDelTitulo('Uncharted 2 Greatest Hits')).toBe('Greatest Hits');
+      expect(reedicionDelTitulo('Far Cry 3 (UBI the Best)')).toBe('The Best');
+      expect(reedicionDelTitulo('Far Cry 3 - PlayStation 3')).toBeNull();
+    });
+
+    it('la Platinum europea no es otra edición del catálogo: se ofrecen las europeas y queda como variante', () => {
+      const r = edicionesDelProducto('3307210450999', 'Assassin Creed - Platinum - Ps3 - Sealed', AC);
+      expect(r.ediciones.map((e) => e.id)).toEqual(['BLES00158', 'BLES00199', 'BLES00288']);
+      expect(r.variante).toBe('Platinum');
+      expect(r.seguro).toBeFalse();
+    });
+
+    it('si el catálogo sí la separa (The Best japonesa), es esa edición y no una variante', () => {
+      const FC3J: Game = {
+        ...juego('Far Cry 3'),
+        eds: [
+          { id: 'BLJM60532', r: 'NTSC-J', y: 2013 },
+          { id: 'BLJM61164', r: 'NTSC-J', y: 2014, ft: 'Far Cry 3 (UBI the Best)', v: 'The Best' },
+        ],
+      };
+      const r = edicionesDelProducto('4949123456789', 'Far Cry 3 UBI the Best', FC3J);
+      expect(r.ediciones.map((e) => e.id)).toEqual(['BLJM61164']);
+      expect(r.variante).toBeNull();
     });
   });
 });

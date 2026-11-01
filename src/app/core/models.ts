@@ -88,3 +88,18 @@ export function coverUrls(serial: string, lang?: string | 0): string[] {
 export function normalize(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
+
+/** Texto de búsqueda de un juego: normalizado y sin apóstrofos. */
+export function textoBusqueda(s: string): string {
+  return normalize(s).replace(/['’]/g, '');
+}
+
+/**
+ * ¿El texto de búsqueda (ver textoBusqueda) tiene todas las palabras de la
+ * consulta, en cualquier orden? «assassin creed» encuentra «Assassin's Creed»,
+ * que es como lo escriben las tiendas y mucha gente.
+ */
+export function coincideBusqueda(texto: string, consulta: string): boolean {
+  const palabras = textoBusqueda(consulta).split(/\s+/).filter(Boolean);
+  return palabras.length > 0 && palabras.every((p) => texto.includes(p));
+}

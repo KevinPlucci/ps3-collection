@@ -54,6 +54,7 @@
                 <div class="i-meta">
                   <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
                   @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
+                  @if (barcodes.varianteFor(row.edition.id); as v) { <span class="chip reissue">{{ v }}</span> }
                   @if (barcodes.escaneado(row.edition.id)) {
                     <span class="chip scan" title="Escaneado"><app-xmb-icon nombre="escanear" /><span class="sr-only">Escaneado</span></span>
                   }

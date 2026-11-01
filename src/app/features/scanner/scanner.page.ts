@@ -10,7 +10,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
-import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, normalize } from '../../core/models';
+import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
 import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
@@ -147,6 +147,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly content = viewChild<IonContentEl>(IonContent);
+  private readonly cajaSugerido = viewChild<ElementRef<HTMLElement>>('cajaSugerido');
   private stream: MediaStream | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private detector: Detector | null = null;
@@ -169,6 +170,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly sugerido = signal<Game | null>(null);
   /** sus ediciones que coinciden con el código (región, reedición); con «ver todas», todas */
   protected readonly candidatas = signal<readonly Edition[]>([]);
+  /** reedición que nombra la tienda y el catálogo no separa (Platinum europea): va con el vínculo */
+  protected readonly variante = signal<string | null>(null);
   protected readonly verTodas = signal(false);
   /** la base de códigos no contestó (sin red o se agotó el cupo del día) */
   protected readonly upcSinRespuesta = signal(false);
@@ -188,7 +191,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     if (q.length < 2) return [];
     const sugerido = this.sugerido();
     // el sugerido ya se muestra arriba con sus ediciones: no se repite en la lista
-    return this.catalog.games().filter((g) => g !== sugerido && g.search.includes(q)).slice(0, 10);
+    return this.catalog.games().filter((g) => g !== sugerido && coincideBusqueda(g.search, q)).slice(0, 10);
   });
 
   constructor() {
@@ -319,6 +322,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.upcImage.set(null);
     this.sugerido.set(null);
     this.candidatas.set([]);
+    this.variante.set(null);
     this.verTodas.set(false);
     this.upcSinRespuesta.set(false);
     void this.lookupUpc(code, auto);
@@ -353,7 +357,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       // varias posibles, se muestran para elegir de un toque
       const juego = juegoDelProducto(titulo, this.catalog.games());
       if (juego) {
-        const { ediciones, seguro } = edicionesDelProducto(code, titulo, juego);
+        const { ediciones, seguro, variante } = edicionesDelProducto(code, titulo, juego);
+        this.variante.set(variante);
         if (seguro && auto) {
           this.linkEdition(juego, ediciones[0], true);
           setTimeout(() => void this.content()?.scrollToBottom(350), 60);
@@ -361,7 +366,9 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
         }
         this.sugerido.set(juego);
         this.candidatas.set(ediciones);
-        this.query.set(juego.t);
+        // sin prellenar la búsqueda: con el título, una saga larga (Assassin's
+        // Creed) listaba diez juegos y tapaba la sugerencia; queda a mano por si no es
+        setTimeout(() => this.cajaSugerido()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
         return;
       }
       const q = limpiarTituloProducto(titulo).split(' ').slice(0, 4).join(' ');
@@ -376,11 +383,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     if (!code) return;
     // antes de vincular: después, esa edición ya cuenta como escaneada
     const puestaPorPsn = this.psn.edicionPuestaPorPsn(game);
-    this.barcodes.link(code, edition.id, this.upcImage() ?? undefined);
+    const variante = this.variante() ?? undefined;
+    this.barcodes.link(code, edition.id, this.upcImage() ?? undefined, variante);
     const suma = this.sumarAMios(edition.id, puestaPorPsn);
     this.hit.set({ code, serial: edition.id, game, edition, ...suma, auto });
     this.unknownCode.set(null);
-    const titulo = edition.ft ?? game.t;
+    const titulo = (edition.ft ?? game.t) + (variante ? ` (${variante})` : '');
     void this.toast(
       suma.agregado ? `${auto ? 'Reconocido' : 'Código vinculado'} y agregado a Míos: ${titulo}`
       : suma.dePsn ? `${titulo} pasó a tu colección (ya figuraba por PSN)`
