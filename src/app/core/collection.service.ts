@@ -245,7 +245,6 @@ export class CollectionService {
     return result;
   }
 
-  /** Une serials a la colección (respaldo, PSN) y sube los nuevos. Devuelve el total. */
   /** Saca varias ediciones de una vez, con una sola subida. Devuelve cuántas sacó. */
   quitarSerials(serials: string[]): number {
     const prev = this._owned();
@@ -258,6 +257,7 @@ export class CollectionService {
     return fuera.length;
   }
 
+  /** Une serials a la colección (respaldo, PSN) y sube los nuevos. Devuelve el total. */
   mergeSerials(serials: string[]): number {
     const prev = this._owned();
     // de un respaldo puede venir cualquier texto: solo pasan seriales de PS3

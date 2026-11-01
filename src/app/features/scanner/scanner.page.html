@@ -65,6 +65,7 @@
         <div class="r-info">
           <div class="verdict">
             @if (h.agregado) { ✔ Agregado a Míos }
+            @else if (h.dePsn) { ✔ Pasó a tu colección }
             @else if (isOwned(h.serial)) { ✔ {{ modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!' }} }
             @else { ✘ No la tenés }
           </div>
@@ -73,6 +74,9 @@
             {{ REGION_LABEL[h.edition.r] }} · {{ h.edition.y || 's/f' }} · {{ h.serial }}
             <br />código {{ h.code }} · <a (click)="unlink()">¿vínculo equivocado?</a>
           </div>
+          @if (h.auto) { <p class="r-nota">🔎 Lo reconoció la base de códigos.</p> }
+          @if (h.reemplazo) { <p class="r-nota">Reemplazó a {{ h.reemplazo }}, la edición que había supuesto la importación de PSN.</p> }
+          @if (h.dePsn) { <p class="r-nota">Ya figuraba en Míos por PSN; ahora está en «Mi colección».</p> }
           <label class="r-own">
             <input type="checkbox" name="tengoEdicion" [checked]="isOwned(h.serial)"
                    (change)="toggleOwned(h.serial, $event)" />
@@ -107,12 +111,17 @@
           <div class="sugerido">
             <p class="s-titulo">Es <b>{{ g.t }}</b> — tocá la edición de tu caja:</p>
             <div class="lg-eds">
-              @for (e of g.eds; track e.id) {
+              @for (e of (verTodas() ? g.eds : candidatas()); track e.id) {
                 <button class="lg-ed s-ed" (click)="linkEdition(g, e)">
-                  {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}
+                  {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}@if (e.v) { · {{ e.v }} }
                 </button>
               }
             </div>
+            @if (!verTodas() && candidatas().length < g.eds.length) {
+              <button type="button" class="s-todas" (click)="verTodas.set(true)">
+                Ver las {{ g.eds.length }} ediciones (no es ninguna de estas)
+              </button>
+            }
             @if (upcHint(); as hint) { <p class="s-fuente">Según la base de códigos: {{ hint }}</p> }
           </div>
         } @else if (upcHint(); as hint) {

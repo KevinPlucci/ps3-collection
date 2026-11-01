@@ -1,11 +1,13 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon, IonSpinner, ModalController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { searchOutline } from 'ionicons/icons';
+import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { PsnService } from '../../core/psn.service';
+import { PsnProgress, PsnService } from '../../core/psn.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, normalize } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
@@ -19,11 +21,30 @@ interface OwnedRow {
   edition: Edition;
 }
 
+/** Un juego de la cuenta PSN, con la edición que se muestra (la tuya, si la tenés). */
+interface JugadoRow extends OwnedRow {
+  p: PsnProgress;
+  /** también está en «Mi colección» (escaneado o marcado a mano) */
+  enColeccion: boolean;
+}
+
+/** Las dos secciones de Míos: las cajas que tenés y lo que jugaste según PSN. */
+export type VistaMios = 'coleccion' | 'jugados';
+const LS_VISTA = 'ps3_mios_vista_v1';
+
+function leerVista(): VistaMios {
+  try {
+    return localStorage.getItem(LS_VISTA) === 'jugados' ? 'jugados' : 'coleccion';
+  } catch {
+    return 'coleccion';
+  }
+}
+
 @Component({
   selector: 'app-mine',
   standalone: true,
   imports: [
-    IonContent, IonIcon, IonSpinner, CoverImgComponent, DecimalPipe,
+    IonContent, IonIcon, IonSpinner, CoverImgComponent, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink,
     Ps3ConsoleComponent, PsBtnComponent, TrofeoCopaComponent, XmbIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,9 +55,11 @@ export class MinePage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
   protected readonly psn = inject(PsnService);
+  protected readonly barcodes = inject(BarcodeService);
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly REGION_SHORT = REGION_SHORT;
+  protected readonly vista = signal<VistaMios>(leerVista());
   protected readonly psnMsg = signal<string | null>(null);
   protected readonly psnErr = signal<string | null>(null);
   /** títulos de PSN que no se pudieron cruzar con el catálogo */
@@ -52,52 +75,104 @@ export class MinePage implements OnInit {
     return map;
   });
 
-  /** Ediciones obtenidas, la más reciente primero. */
-  protected readonly owned = computed<OwnedRow[]>(() => {
+  private readonly porClave = computed(() => new Map(this.catalog.games().map((g) => [g.k, g])));
+
+  /**
+   * Ediciones que están en Míos solo porque las puso la importación de PSN
+   * (una suposición de región, sin caja escaneada): van en «Jugados», no en
+   * «Mi colección».
+   */
+  private readonly soloDePsn = computed(() => {
+    const porClave = this.porClave();
+    const out = new Set<string>();
+    for (const p of this.psn.progress().values()) {
+      const g = porClave.get(p.gameKey);
+      const s = g ? this.psn.edicionPuestaPorPsn(g) : null;
+      if (s) out.add(s);
+    }
+    return out;
+  });
+
+  /** «Mi colección»: las ediciones escaneadas o marcadas a mano, la más reciente primero. */
+  protected readonly coleccion = computed<OwnedRow[]>(() => {
     const bySerial = this.bySerial();
+    const soloDePsn = this.soloDePsn();
     return [...this.collection.owned()]
       .reverse()
+      .filter((s) => !soloDePsn.has(s))
       .map((s) => bySerial.get(s))
       .filter((r): r is OwnedRow => r !== undefined);
   });
 
-  /** Buscador de la colección: con un import de PSN puede haber cientos. */
+  /** «Jugados en tu PS3»: los juegos de la cuenta PSN, el último jugado primero. */
+  protected readonly jugados = computed<JugadoRow[]>(() => {
+    const porClave = this.porClave();
+    const enColeccion = new Set(this.coleccion().map((r) => r.edition.id));
+    const rows: JugadoRow[] = [];
+    for (const p of this.psn.progress().values()) {
+      const game = porClave.get(p.gameKey);
+      if (!game) continue;
+      // la carátula de tu edición: la de la colección, si no la que puso PSN
+      const edition = game.eds.find((e) => enColeccion.has(e.id))
+        ?? game.eds.find((e) => this.collection.isOwned(e.id))
+        ?? game.eds[0];
+      rows.push({ game, edition, p, enColeccion: game.eds.some((e) => enColeccion.has(e.id)) });
+    }
+    return rows.sort((a, b) =>
+      (b.p.lastPlayed ?? '').localeCompare(a.p.lastPlayed ?? '') || b.p.progress - a.p.progress);
+  });
+
+  /** Buscador: con un import de PSN puede haber cientos. Busca en la sección abierta. */
   protected readonly query = signal('');
 
-  protected readonly shown = computed<OwnedRow[]>(() => {
+  protected readonly coleccionVista = computed<OwnedRow[]>(() => this.filtrar(this.coleccion()));
+  protected readonly jugadosVista = computed<JugadoRow[]>(() => this.filtrar(this.jugados()));
+
+  private filtrar<T extends OwnedRow>(rows: T[]): T[] {
     const q = normalize(this.query().trim());
-    if (!q) return this.owned();
-    return this.owned().filter((r) =>
-      normalize(`${r.edition.ft ?? ''} ${r.game.t} ${r.edition.id}`).includes(q));
-  });
+    if (!q) return rows;
+    return rows.filter((r) => normalize(`${r.edition.ft ?? ''} ${r.game.t} ${r.edition.id}`).includes(q));
+  }
 
-  protected readonly ownedGames = computed(() => {
-    this.collection.owned();
-    return this.catalog.games().reduce(
-      (n, g) => n + (this.collection.ownedInGroup(g) > 0 ? 1 : 0), 0);
-  });
+  /** Juegos distintos de la colección. */
+  protected readonly coleccionJuegos = computed(() => new Set(this.coleccion().map((r) => r.game.k)).size);
 
-  /** % del catálogo con al menos una edición obtenida (1 decimal). */
+  protected readonly escaneados = computed(() =>
+    this.coleccion().filter((r) => this.barcodes.escaneado(r.edition.id)).length);
+
+  /** % del catálogo con al menos una edición en la colección (1 decimal). */
   protected readonly pct = computed(() => {
     const total = this.catalog.games().length;
-    return total ? +((this.ownedGames() / total) * 100).toFixed(1) : 0;
-  });
-
-  /** stroke-dasharray del anillo de progreso (circunferencia r=16.5 ≈ 103.7). */
-  protected readonly ringDash = computed(() => {
-    const c = 2 * Math.PI * 16.5;
-    // mínimo visible para que con 0.2% no parezca vacío
-    return `${Math.max((this.pct() / 100) * c, 2)} ${c}`;
+    return total ? +((this.coleccionJuegos() / total) * 100).toFixed(1) : 0;
   });
 
   protected readonly byRegion = computed(() => {
     const counts = new Map<Region, number>();
-    for (const r of this.owned()) {
+    for (const r of this.coleccion()) {
       counts.set(r.edition.r, (counts.get(r.edition.r) ?? 0) + 1);
     }
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([region, n]) => ({ region, label: REGION_LABEL[region], n }));
+  });
+
+  /** Resumen de «Jugados»: trofeos de la cuenta en los juegos de PS3. */
+  protected readonly trofeos = computed(() => {
+    const rows = this.jugados();
+    const ganados = rows.reduce((n, r) => n + r.p.earned, 0);
+    const total = rows.reduce((n, r) => n + r.p.total, 0);
+    const promedio = rows.length ? +(rows.reduce((n, r) => n + r.p.progress, 0) / rows.length).toFixed(1) : 0;
+    return { ganados, total, promedio, completos: rows.filter((r) => r.p.progress >= 100).length };
+  });
+
+  /** % que muestra el anillo: catálogo cubierto o promedio de trofeos, según la sección. */
+  protected readonly anillo = computed(() => (this.vista() === 'coleccion' ? this.pct() : this.trofeos().promedio));
+
+  /** stroke-dasharray del anillo de progreso (circunferencia r=16.5 ≈ 103.7). */
+  protected readonly ringDash = computed(() => {
+    const c = 2 * Math.PI * 16.5;
+    // mínimo visible para que con 0.2% no parezca vacío
+    return `${Math.max((this.anillo() / 100) * c, 2)} ${c}`;
   });
 
   constructor() {
@@ -118,6 +193,15 @@ export class MinePage implements OnInit {
     }
   }
 
+  protected elegirVista(v: VistaMios): void {
+    this.vista.set(v);
+    try {
+      localStorage.setItem(LS_VISTA, v);
+    } catch {
+      // sin almacenamiento: vale para esta visita
+    }
+  }
+
   /** Vincula los juegos de la cuenta PSN con Míos, con su % de trofeos (#28). */
   protected async importPsn(): Promise<void> {
     this.psnMsg.set(null);
@@ -129,7 +213,6 @@ export class MinePage implements OnInit {
       const quitados = r.quitadosDeMios.length;
       this.psnMsg.set(
         `✓ ${r.matched} de ${r.psnGames} juegos de PSN encontrados en el catálogo` +
-        (r.added ? ` · ${r.added} ${r.added === 1 ? 'agregado' : 'agregados'} a Míos` : ' · ya estaban todos en Míos') +
         (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : '') +
         (r.ajenos.length
           ? ` · se borraron los datos de ${r.ajenos.length} ${r.ajenos.length === 1 ? 'juego' : 'juegos'} de otra cuenta PSN` +

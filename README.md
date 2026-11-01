@@ -24,7 +24,8 @@ App para gestionar una colección de juegos físicos de PS3 (catálogo mundial d
       Edge Function `refresh-prices` lista para desplegar
 - [x] **Fase 6** — escáner de códigos de barras (cámara o a mano; lo escaneado se
       suma a Míos, o «Solo consultar»), vinculación de códigos, respaldo v2,
-      plataforma Android
+      plataforma Android. Míos en dos secciones: «Mi colección» (cajas escaneadas o
+      marcadas a mano) y «Jugados en tu PS3» (lo que trae la cuenta PSN, con trofeos)
 - [x] **Fase 7** — PWA instalable con modo offline (service worker + cache de
       carátulas vistas), sync en la nube de wishlist y códigos de barras, ícono
       propio, filtros del catálogo recordados
@@ -83,6 +84,14 @@ El escáner usa el detector de códigos del navegador si lo trae (Chrome en Andr
 Mac) y, si no (Chrome en Windows, Safari, Firefox), ZXing compilado a WebAssembly
 (`barcode-detector`), servido por la propia app desde `assets/zxing/` y cargado
 recién al prender la cámara.
+
+Un código que la app no conoce se consulta en UPCitemdb por la Pages Function
+`/upc/<código>` (cachea 30 días; la versión gratis da 100 consultas por día). El
+nombre de tienda se cruza con el catálogo y, si la edición no deja dudas (región
+según el prefijo del código, reedición nombrada), se vincula y suma sola; si no,
+se ofrecen las posibles. Escanear la caja de un juego que PSN había puesto en Míos
+reemplaza esa suposición de región, y la sincronización de PSN nunca saca un juego
+escaneado.
 
 ## Desarrollo
 

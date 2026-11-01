@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FakeDb, hasta, provideFakeBackend } from '../testing/fake-supabase';
+import { BarcodeService } from './barcode.service';
 import { ChecklistService } from './checklist.service';
 import { CollectionService } from './collection.service';
 import { Edition, Game, Region } from './models';
@@ -11,6 +12,7 @@ const LS = [
   'ps3_coleccion_v1', 'ps3_coleccion_last_uid', 'ps3_coleccion_pendientes_v1',
   'ps3_checklists_v1', 'ps3_checklists_last_uid', 'ps3_checklists_pendientes_v1',
   'ps3_psn_progress_v1', 'ps3_psn_last_uid',
+  'ps3_barcodes_v1', 'ps3_barcodes_covers_v1', 'ps3_barcodes_last_uid', 'ps3_barcodes_pendientes_v1',
 ];
 
 function juego(t: string, ...eds: [string, Region][]): Game {
@@ -46,6 +48,7 @@ describe('PsnService (importar de PSN)', () => {
   let psn: PsnService;
   let collection: CollectionService;
   let checklist: ChecklistService;
+  let barcodes: BarcodeService;
   let trofeos: typeof TROFEOS_GT6;
   /** la lista que devuelve PSN: cambia al «vincular otro token» */
   let lista: typeof LISTA;
@@ -67,8 +70,9 @@ describe('PsnService (importar de PSN)', () => {
     psn = TestBed.inject(PsnService);
     collection = TestBed.inject(CollectionService);
     checklist = TestBed.inject(ChecklistService);
+    barcodes = TestBed.inject(BarcodeService);
     TestBed.tick();
-    await hasta(() => collection.synced() && checklist.synced());
+    await hasta(() => collection.synced() && checklist.synced() && barcodes.synced());
   }
   const listas = () => db.invocaciones.filter((i) => (i.body as { list?: boolean }).list).length;
   const idDe = (serial: string) => CATALOGO.flatMap((g) => g.eds).findIndex((e) => e.id === serial) + 1;
@@ -179,6 +183,30 @@ describe('PsnService (importar de PSN)', () => {
     expect(r.quitadosDeMios).toEqual(['FIFA 14', 'WWE 2K17']);
     expect([...collection.owned()].sort()).toEqual(['BCUS99247', 'BLUS30127']);
     await hasta(() => (db.tablas['psn_progress'] ?? []).every((f) => f['game_key'] !== FIFA.k && f['game_key'] !== WWE.k));
+  });
+
+  it('un juego escaneado no se saca al cambiar de cuenta PSN, aunque lo haya puesto la importación', async () => {
+    await arrancar();
+    lista = OTRA_CUENTA;
+    await psn.importAll(CATALOGO); // pone FIFA y WWE (primera edición)
+    barcodes.link('0014633730340', 'BLUS31170'); // pero la caja de FIFA la tiene: la escaneó
+    lista = LISTA;
+    const r = await psn.importAll(CATALOGO);
+    expect(r.ajenos).toEqual(['FIFA 14', 'WWE 2K17']); // el progreso de la otra cuenta igual se borra
+    expect(r.quitadosDeMios).toEqual(['WWE 2K17']);
+    expect(collection.isOwned('BLUS31170')).toBeTrue();
+    expect(collection.isOwned('BLUS31570')).toBeFalse();
+  });
+
+  it('distingue la edición que supuso PSN de la escaneada o la agregada a mano', async () => {
+    await arrancar();
+    collection.toggle('BLUS30127', true); // GTA IV: suyo, a mano
+    await psn.importAll(CATALOGO); // pone GT6 americano (PSN no sabe la región)
+    expect(psn.edicionPuestaPorPsn(GT6)).toBe('BCUS99247');
+    expect(psn.edicionPuestaPorPsn(GTA4)).toBeNull();
+    expect(psn.edicionPuestaPorPsn(NIER)).toBeNull(); // no lo jugó
+    barcodes.link('0711719123456', 'BCUS99247'); // escaneó la caja: ya no es una suposición
+    expect(psn.edicionPuestaPorPsn(GT6)).toBeNull();
   });
 
   it('un juego que está en las dos cuentas queda, con los trofeos de la tuya', async () => {

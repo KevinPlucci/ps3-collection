@@ -9,8 +9,9 @@ import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
+import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
 import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, normalize } from '../../core/models';
+import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
@@ -112,7 +113,16 @@ interface ScanHit {
   edition: Edition;
   /** este escaneo lo sumó a Míos recién (se puede deshacer) */
   agregado: boolean;
+  /** lo reconoció la base de códigos y se vinculó solo */
+  auto?: boolean;
+  /** la edición que había puesto PSN (suposición de región) y la caja reemplazó */
+  reemplazo?: string;
+  /** PSN ya había puesto justo esta edición: con el escaneo pasa a tu colección */
+  dePsn?: boolean;
 }
+
+/** Lo que hizo un escaneo con Míos. */
+type Suma = Pick<ScanHit, 'agregado' | 'reemplazo' | 'dePsn'>;
 
 @Component({
   selector: 'app-scanner',
@@ -127,6 +137,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly collection = inject(CollectionService);
   protected readonly wishlist = inject(WishlistService);
   protected readonly barcodes = inject(BarcodeService);
+  private readonly psn = inject(PsnService);
   private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
@@ -156,6 +167,9 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly upcImage = signal<string | null>(null);
   /** el juego del catálogo que corresponde al producto, según la base de códigos */
   protected readonly sugerido = signal<Game | null>(null);
+  /** sus ediciones que coinciden con el código (región, reedición); con «ver todas», todas */
+  protected readonly candidatas = signal<readonly Edition[]>([]);
+  protected readonly verTodas = signal(false);
   /** la base de códigos no contestó (sin red o se agotó el cupo del día) */
   protected readonly upcSinRespuesta = signal(false);
 
@@ -275,12 +289,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     const serial = this.barcodes.lookup(code);
     const resolved = serial ? this.bySerial().get(serial) : undefined;
     if (serial && resolved) {
-      const agregado = this.sumarAMios(serial);
-      this.hit.set({ code, serial, ...resolved, agregado });
+      const suma = this.sumarAMios(serial, this.psn.edicionPuestaPorPsn(resolved.game));
+      this.hit.set({ code, serial, ...resolved, ...suma });
       this.unknownCode.set(null);
       const titulo = resolved.edition.ft ?? resolved.game.t;
       void this.toast(
-        agregado ? `Agregado a Míos: ${titulo}`
+        suma.agregado ? `Agregado a Míos: ${titulo}`
         : this.modo() === 'agregar' ? `Ya estaba en Míos: ${titulo}`
         : `Código ${code} → ${resolved.edition.id}`,
       );
@@ -293,15 +307,21 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     setTimeout(() => void this.content()?.scrollToBottom(350), 60);
   }
 
-  /** Tarjeta «Código nuevo» en limpio para `code`, y a preguntarle a la base de códigos. */
-  private mostrarNuevo(code: string): void {
+  /**
+   * Tarjeta «Código nuevo» en limpio para `code`, y a preguntarle a la base de
+   * códigos. Sin `auto` (venimos de «¿vínculo equivocado?») no se vincula solo:
+   * se sugiere y elige el usuario.
+   */
+  private mostrarNuevo(code: string, auto = true): void {
     this.unknownCode.set(code);
     this.query.set('');
     this.upcHint.set(null);
     this.upcImage.set(null);
     this.sugerido.set(null);
+    this.candidatas.set([]);
+    this.verTodas.set(false);
     this.upcSinRespuesta.set(false);
-    void this.lookupUpc(code);
+    void this.lookupUpc(code, auto);
   }
 
   /**
@@ -311,7 +331,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
    * de la caja original aunque GameTDB comparta el mismo serial/carátula).
    * Si falla (sin red/límite del día/desconocido), el flujo manual sigue igual.
    */
-  private async lookupUpc(code: string): Promise<void> {
+  private async lookupUpc(code: string, auto: boolean): Promise<void> {
     try {
       // por nuestra Pages Function: UPCitemdb no acepta pedidos desde otro
       // sitio (CORS) y desde el navegador la consulta fallaba siempre en silencio
@@ -328,11 +348,19 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       if (typeof data.titulo !== 'string' || !data.titulo.trim()) return;
       const titulo = data.titulo.slice(0, 200);
       this.upcHint.set(titulo);
-      // si el producto es un juego del catálogo, se muestran sus ediciones para
-      // vincular de un toque; si no, el nombre limpio queda como búsqueda
+      // si el producto es un juego del catálogo y la edición no deja dudas
+      // (región del código, reedición), se vincula sola y va a Míos; si hay
+      // varias posibles, se muestran para elegir de un toque
       const juego = juegoDelProducto(titulo, this.catalog.games());
       if (juego) {
+        const { ediciones, seguro } = edicionesDelProducto(code, titulo, juego);
+        if (seguro && auto) {
+          this.linkEdition(juego, ediciones[0], true);
+          setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+          return;
+        }
         this.sugerido.set(juego);
+        this.candidatas.set(ediciones);
         this.query.set(juego.t);
         return;
       }
@@ -343,31 +371,46 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     }
   }
 
-  protected linkEdition(game: Game, edition: Edition): void {
+  protected linkEdition(game: Game, edition: Edition, auto = false): void {
     const code = this.unknownCode();
     if (!code) return;
+    // antes de vincular: después, esa edición ya cuenta como escaneada
+    const puestaPorPsn = this.psn.edicionPuestaPorPsn(game);
     this.barcodes.link(code, edition.id, this.upcImage() ?? undefined);
-    const agregado = this.sumarAMios(edition.id);
-    this.hit.set({ code, serial: edition.id, game, edition, agregado });
+    const suma = this.sumarAMios(edition.id, puestaPorPsn);
+    this.hit.set({ code, serial: edition.id, game, edition, ...suma, auto });
     this.unknownCode.set(null);
-    void this.toast(agregado
-      ? `Código vinculado y agregado a Míos: ${edition.ft ?? game.t}`
-      : `Código ${code} vinculado a ${edition.id}.`);
+    const titulo = edition.ft ?? game.t;
+    void this.toast(
+      suma.agregado ? `${auto ? 'Reconocido' : 'Código vinculado'} y agregado a Míos: ${titulo}`
+      : suma.dePsn ? `${titulo} pasó a tu colección (ya figuraba por PSN)`
+      : auto ? `Reconocido: ${titulo}`
+      : `Código ${code} vinculado a ${edition.id}.`,
+    );
   }
 
-  /** En modo «Agregar a Míos», suma la edición si no estaba. Devuelve si la sumó. */
-  private sumarAMios(serial: string): boolean {
-    if (this.modo() !== 'agregar' || this.collection.isOwned(serial)) return false;
+  /**
+   * En modo «Agregar a Míos», suma la edición si no estaba. `puestaPorPsn` es
+   * la edición que había puesto la importación de PSN para ese juego (sin
+   * saber la región del disco): si es otra, la caja escaneada la reemplaza.
+   */
+  private sumarAMios(serial: string, puestaPorPsn: string | null): Suma {
+    if (this.modo() !== 'agregar') return { agregado: false };
+    if (puestaPorPsn === serial) return { agregado: false, dePsn: true };
+    if (this.collection.isOwned(serial)) return { agregado: false };
     this.collection.toggle(serial, true);
-    return true;
+    if (!puestaPorPsn) return { agregado: true };
+    this.collection.toggle(puestaPorPsn, false);
+    return { agregado: true, reemplazo: puestaPorPsn };
   }
 
-  /** Saca de Míos lo que acaba de sumar este escaneo. */
+  /** Saca de Míos lo que acaba de sumar este escaneo (y vuelve lo que había puesto PSN). */
   protected deshacer(): void {
     const h = this.hit();
     if (!h?.agregado) return;
     this.collection.toggle(h.serial, false);
-    this.hit.set({ ...h, agregado: false });
+    if (h.reemplazo) this.collection.toggle(h.reemplazo, true);
+    this.hit.set({ ...h, agregado: false, reemplazo: undefined });
     void this.toast(`Quitado de Míos: ${h.edition.ft ?? h.game.t}`);
   }
 
@@ -377,9 +420,10 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.barcodes.unlink(h.code);
     // si el vínculo estaba mal, lo que sumó este escaneo tampoco va
     if (h.agregado) this.collection.toggle(h.serial, false);
+    if (h.agregado && h.reemplazo) this.collection.toggle(h.reemplazo, true);
     this.hit.set(null);
     // sin esto quedaba la sugerencia/búsqueda del código anterior
-    this.mostrarNuevo(h.code);
+    this.mostrarNuevo(h.code, false);
   }
 
   protected isOwned(serial: string): boolean {

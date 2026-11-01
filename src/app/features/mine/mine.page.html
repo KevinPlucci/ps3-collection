@@ -1,94 +1,178 @@
 <ion-content class="ion-padding">
   <div class="wrap xmb-entrada">
 
-    @if (owned().length) {
-      <div class="summary card">
-        <div class="ring" title="{{ pct() | number: '1.1-1' }} % del catálogo">
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <circle class="track" cx="20" cy="20" r="16.5" />
-            <circle class="bar" cx="20" cy="20" r="16.5" [attr.stroke-dasharray]="ringDash()" />
-          </svg>
-          <span class="pct">{{ pct() | number: '1.1-1' }}<i>%</i></span>
-        </div>
-        <div class="stats">
-          <span class="stat-pill"><app-xmb-icon nombre="catalogo" /><b>{{ ownedGames() }}</b> juegos</span>
-          <span class="stat-pill"><app-xmb-icon nombre="mios" /><b>{{ collection.ownedCount() }}</b> ediciones</span>
-        </div>
-        <div class="regions">
-          @for (r of byRegion(); track r.region) {
-            <span class="chip r-{{ REGION_SHORT[r.region] }}">{{ r.label }}: {{ r.n }}</span>
+    <!-- las dos secciones de Míos: las cajas que tenés y lo que jugaste según PSN -->
+    <div class="vistas" role="tablist" aria-label="Secciones de Míos">
+      <button type="button" role="tab" id="tab-coleccion" aria-controls="panel-mios"
+              [class.on]="vista() === 'coleccion'" [attr.aria-selected]="vista() === 'coleccion'"
+              (click)="elegirVista('coleccion')">
+        <app-xmb-icon nombre="escanear" />
+        <span class="v-txt">Mi colección</span>
+        <span class="v-n">{{ coleccion().length }}</span>
+      </button>
+      <button type="button" role="tab" id="tab-jugados" aria-controls="panel-mios"
+              [class.on]="vista() === 'jugados'" [attr.aria-selected]="vista() === 'jugados'"
+              (click)="elegirVista('jugados')">
+        <app-xmb-icon nombre="trofeos" />
+        <span class="v-txt">Jugados en tu PS3</span>
+        <span class="v-n">{{ jugados().length }}</span>
+      </button>
+    </div>
+
+    <div id="panel-mios" role="tabpanel" [attr.aria-labelledby]="vista() === 'coleccion' ? 'tab-coleccion' : 'tab-jugados'">
+      @if (vista() === 'coleccion') {
+        <p class="v-ayuda">Las cajas que escaneaste (y lo que marcaste «Lo tengo» en el Catálogo).</p>
+
+        @if (coleccion().length) {
+          <div class="summary card">
+            <div class="ring" title="{{ pct() | number: '1.1-1' }} % del catálogo">
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <circle class="track" cx="20" cy="20" r="16.5" />
+                <circle class="bar" cx="20" cy="20" r="16.5" [attr.stroke-dasharray]="ringDash()" />
+              </svg>
+              <span class="pct">{{ pct() | number: '1.1-1' }}<i>%</i></span>
+            </div>
+            <div class="stats">
+              <span class="stat-pill"><app-xmb-icon nombre="catalogo" /><b>{{ coleccionJuegos() }}</b> juegos</span>
+              <span class="stat-pill"><app-xmb-icon nombre="mios" /><b>{{ coleccion().length }}</b> ediciones</span>
+              <span class="stat-pill"><app-xmb-icon nombre="escanear" /><b>{{ escaneados() }}</b> escaneados</span>
+            </div>
+            <div class="regions">
+              @for (r of byRegion(); track r.region) {
+                <span class="chip r-{{ REGION_SHORT[r.region] }}">{{ r.label }}: {{ r.n }}</span>
+              }
+            </div>
+          </div>
+
+          <ng-container *ngTemplateOutlet="buscador; context: { total: coleccion().length, vistos: coleccionVista().length }" />
+
+          <div class="grid">
+            @for (row of coleccionVista(); track row.edition.id) {
+              <div class="item" (click)="openModal(row.game)">
+                <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
+                <div class="i-title">{{ row.edition.ft ?? row.game.t }}</div>
+                <div class="i-meta">
+                  <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
+                  @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
+                  @if (barcodes.escaneado(row.edition.id)) {
+                    <span class="chip scan" title="Escaneado"><app-xmb-icon nombre="escanear" /><span class="sr-only">Escaneado</span></span>
+                  }
+                  @if (psn.forGame(row.game.k); as p) {
+                    <span class="chip trophy" [title]="p.earned + '/' + p.total + ' trofeos en PSN'">
+                      <app-trofeo-copa tipo="oro" /> {{ p.progress }}%
+                    </span>
+                  }
+                  <span>{{ row.edition.id }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- como la PS3 sin disco: la consola en espera -->
+          <div class="empty">
+            <app-ps3-console class="consola" led="rojo" etiqueta="Consola PlayStation 3 en espera" />
+            <p class="e-title">Todavía no hay juegos en tu colección</p>
+            <p class="muted">
+              Escaneá el código de barras de tus cajas con «Agregar a Míos»: el juego
+              se reconoce y queda acá. También podés marcar «Lo tengo» en el Catálogo.
+            </p>
+            <a class="pill e-ir" routerLink="/tabs/escanear"><app-xmb-icon nombre="escanear" /> Ir a Escanear</a>
+          </div>
+        }
+      } @else {
+        <p class="v-ayuda">Lo que jugaste según tu cuenta PSN, con tus trofeos. Se actualiza al importar.</p>
+
+        <!-- vincular los juegos de la cuenta PSN (#28) -->
+        <div class="psn-line">
+          <button class="pill" [disabled]="psn.importing()" (click)="importPsn()">
+            @if (psn.importing()) { <ion-spinner name="dots" /> Importando de PSN… }
+            @else { <app-xmb-icon nombre="trofeos" /> Importar juegos de mi PSN }
+          </button>
+          @if (psnMsg()) { <span class="psn-ok">{{ psnMsg() }}</span> }
+          @if (psnErr()) { <span class="psn-err">{{ psnErr() }}</span> }
+          @if (psnUnmatched().length) {
+            <details class="psn-unmatched">
+              <summary>{{ psnUnmatched().length === 1 ? 'Ver el que no coincidió' : 'Ver los ' + psnUnmatched().length + ' que no coincidieron' }}</summary>
+              <ul>@for (n of psnUnmatched(); track n) { <li>{{ n }}</li> }</ul>
+            </details>
+          }
+          @if (psnQuitados().length) {
+            <details class="psn-unmatched psn-quitados">
+              <summary>{{ psnQuitados().length === 1 ? 'Ver el que se quitó (era de otra cuenta PSN)' : 'Ver los ' + psnQuitados().length + ' que se quitaron (eran de otra cuenta PSN)' }}</summary>
+              <ul>@for (n of psnQuitados(); track n) { <li>{{ n }}</li> }</ul>
+            </details>
           }
         </div>
-      </div>
 
-      <!-- vincular los juegos de la cuenta PSN (#28) -->
-      <div class="psn-line">
-        <button class="pill" [disabled]="psn.importing()" (click)="importPsn()">
-          @if (psn.importing()) { <ion-spinner name="dots" /> Importando de PSN… }
-          @else { <app-xmb-icon nombre="trofeos" /> Importar juegos de mi PSN }
-        </button>
-        @if (psnMsg()) { <span class="psn-ok">{{ psnMsg() }}</span> }
-        @if (psnErr()) { <span class="psn-err">{{ psnErr() }}</span> }
-        @if (psnUnmatched().length) {
-          <details class="psn-unmatched">
-            <summary>{{ psnUnmatched().length === 1 ? 'Ver el que no coincidió' : 'Ver los ' + psnUnmatched().length + ' que no coincidieron' }}</summary>
-            <ul>@for (n of psnUnmatched(); track n) { <li>{{ n }}</li> }</ul>
-          </details>
-        }
-        @if (psnQuitados().length) {
-          <details class="psn-unmatched psn-quitados">
-            <summary>{{ psnQuitados().length === 1 ? 'Ver el que se quitó (era de otra cuenta PSN)' : 'Ver los ' + psnQuitados().length + ' que se quitaron (eran de otra cuenta PSN)' }}</summary>
-            <ul>@for (n of psnQuitados(); track n) { <li>{{ n }}</li> }</ul>
-          </details>
-        }
-      </div>
+        @if (jugados().length) {
+          <div class="summary card">
+            <div class="ring" title="{{ trofeos().promedio | number: '1.1-1' }} % de trofeos en promedio">
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <circle class="track" cx="20" cy="20" r="16.5" />
+                <circle class="bar oro" cx="20" cy="20" r="16.5" [attr.stroke-dasharray]="ringDash()" />
+              </svg>
+              <span class="pct">{{ trofeos().promedio | number: '1.0-0' }}<i>%</i></span>
+            </div>
+            <div class="stats">
+              <span class="stat-pill"><app-xmb-icon nombre="catalogo" /><b>{{ jugados().length }}</b> juegos</span>
+              <span class="stat-pill"><app-trofeo-copa tipo="oro" /><b>{{ trofeos().ganados }}</b> de {{ trofeos().total }} trofeos</span>
+              @if (trofeos().completos) {
+                <span class="stat-pill"><app-trofeo-copa tipo="platino" /><b>{{ trofeos().completos }}</b> al 100 %</span>
+              }
+            </div>
+          </div>
 
+          <ng-container *ngTemplateOutlet="buscador; context: { total: jugados().length, vistos: jugadosVista().length }" />
+
+          <div class="grid">
+            @for (row of jugadosVista(); track row.game.k) {
+              <div class="item" (click)="openModal(row.game)">
+                <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
+                <div class="avance" [attr.aria-label]="row.p.progress + '% de trofeos'"><i [style.width.%]="row.p.progress"></i></div>
+                <div class="i-title">{{ row.game.t }}</div>
+                <div class="i-meta">
+                  <span class="chip trophy" [title]="row.p.earned + '/' + row.p.total + ' trofeos en PSN'">
+                    <app-trofeo-copa tipo="oro" /> {{ row.p.progress }}%
+                  </span>
+                  <span>{{ row.p.earned }}/{{ row.p.total }}</span>
+                  @if (row.enColeccion) {
+                    <span class="chip scan" title="También está en tu colección"><app-xmb-icon nombre="escanear" /><span class="sr-only">En tu colección</span></span>
+                  }
+                </div>
+                @if (row.p.lastPlayed) { <div class="i-fecha">último trofeo {{ row.p.lastPlayed | date: 'dd/MM/yyyy' }}</div> }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty">
+            <app-ps3-console class="consola" led="rojo" etiqueta="Consola PlayStation 3 en espera" />
+            <p class="e-title">Todavía no hay juegos de PSN</p>
+            <p class="muted">
+              Vinculá tu cuenta en Ajustes → Cuenta PSN y tocá «Importar juegos de mi PSN»:
+              acá aparecen los juegos de PS3 que jugaste, con tus trofeos.
+            </p>
+          </div>
+        }
+      }
+    </div>
+
+    <ng-template #buscador let-total="total" let-vistos="vistos">
       <div class="search">
         <ion-icon class="ico" name="search-outline" aria-hidden="true" />
-        <input type="search" name="buscarMios" maxlength="100" placeholder="Buscar en tu colección por título o serial…"
-               aria-label="Buscar en tu colección" [value]="query()"
+        <input type="search" name="buscarMios" maxlength="100" placeholder="Buscar por título o serial…"
+               aria-label="Buscar en esta sección de Míos" [value]="query()"
                (input)="query.set($any($event.target).value)" />
         @if (query()) {
-          <span class="count">{{ shown().length }} de {{ owned().length }}</span>
+          <span class="count">{{ vistos }} de {{ total }}</span>
           <button class="clear" type="button" (click)="query.set('')" aria-label="Limpiar búsqueda">
             <app-ps-btn tipo="cuadrado" />
           </button>
         }
       </div>
-
-      @if (!shown().length) {
-        <p class="no-match">Ningún juego de tu colección coincide con «{{ query() }}».</p>
+      @if (query() && !vistos) {
+        <p class="no-match">Nada en esta sección coincide con «{{ query() }}».</p>
       }
-
-      <div class="grid">
-        @for (row of shown(); track row.edition.id) {
-          <div class="item" (click)="openModal(row.game)">
-            <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
-            <div class="i-title">{{ row.edition.ft ?? row.game.t }}</div>
-            <div class="i-meta">
-              <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
-              @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
-              @if (psn.forGame(row.game.k); as p) {
-                <span class="chip trophy" [title]="p.earned + '/' + p.total + ' trofeos en PSN'">
-                  <app-trofeo-copa tipo="oro" /> {{ p.progress }}%
-                </span>
-              }
-              <span>{{ row.edition.id }}</span>
-            </div>
-          </div>
-        }
-      </div>
-    } @else {
-      <!-- como la PS3 sin disco: la consola en espera -->
-      <div class="empty">
-        <app-ps3-console class="consola" led="rojo" etiqueta="Consola PlayStation 3 en espera" />
-        <p class="e-title">No hay juegos en tu colección</p>
-        <p class="muted">
-          En el Catálogo, marcá «Lo tengo» en los juegos de tu colección —
-          acá vas a ver el informe de todo lo obtenido.
-        </p>
-      </div>
-    }
+    </ng-template>
 
   </div>
 </ion-content>

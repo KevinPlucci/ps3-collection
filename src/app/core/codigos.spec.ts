@@ -1,4 +1,4 @@
-import { juegoDelProducto, limpiarTituloProducto } from './codigos';
+import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto, regionesDelCodigo } from './codigos';
 import { Edition, Game, Region } from './models';
 import { normKey } from './psn-match';
 
@@ -32,5 +32,65 @@ describe('codigos (código de barras → juego)', () => {
     expect(juegoDelProducto('Far Cry 3 - Xbox 360', CATALOGO)).toBeUndefined();
     expect(juegoDelProducto('Auriculares inalámbricos', CATALOGO)).toBeUndefined();
     expect(juegoDelProducto('PS3', CATALOGO)).toBeUndefined();
+  });
+
+  it('la región de la caja sale del prefijo del código (Sony puede ser de las dos)', () => {
+    expect(regionesDelCodigo('008888349075')).toEqual(['NTSC-U']); // UPC de Ubisoft EE. UU.
+    expect(regionesDelCodigo('3307215665639')).toEqual(['PAL']); // Ubisoft Francia
+    expect(regionesDelCodigo('5030930123456')).toEqual(['PAL']); // EA Reino Unido
+    expect(regionesDelCodigo('711719117742')).toEqual(['NTSC-U', 'PAL']); // Sony: lo usa también en Europa
+    expect(regionesDelCodigo('4976219123456')).toEqual(['NTSC-J', 'NTSC-A']);
+    expect(regionesDelCodigo('8809123456789')).toEqual(['NTSC-K']);
+    expect(regionesDelCodigo('7791234567898')).toEqual(['NTSC-U']); // Argentina: ediciones americanas
+    expect(regionesDelCodigo('96385074')).toBeNull(); // EAN-8: no alcanza
+  });
+
+  describe('qué edición es la caja', () => {
+    const FC3: Game = {
+      ...juego('Far Cry 3'),
+      eds: [
+        { id: 'BLUS30687', r: 'NTSC-U', y: 0 },
+        { id: 'BLES01138', r: 'PAL', y: 2012 },
+        { id: 'BLES01137', r: 'PAL', y: 2019 },
+        { id: 'BLJM60532', r: 'NTSC-J', y: 2013 },
+        { id: 'BLJM61164', r: 'NTSC-J', y: 2014, ft: 'Far Cry 3 (UBI the Best)', v: 'The Best' },
+      ],
+    };
+    const UC2: Game = {
+      ...juego('Uncharted 2: Among Thieves'),
+      eds: [
+        { id: 'BCUS90641', r: 'NTSC-U', y: 2009, ft: 'Uncharted 2: Among Thieves (Game of the Year Edition) (Greatest Hits)', v: 'Greatest Hits' },
+        { id: 'BCUS98123', r: 'NTSC-U', y: 2009 },
+        { id: 'BCUS98257', r: 'NTSC-U', y: 2010, ft: 'Uncharted 2: Among Thieves (Game of the Year Edition)' },
+      ],
+    };
+    const ids = (r: { ediciones: Edition[] }) => r.ediciones.map((e) => e.id);
+
+    it('una sola posible en la región del código: se vincula sin preguntar', () => {
+      const r = edicionesDelProducto('008888501234', 'Far Cry 3 - PlayStation 3', FC3);
+      expect(ids(r)).toEqual(['BLUS30687']);
+      expect(r.seguro).toBeTrue();
+      expect(edicionesDelProducto('008888349075', 'FarCry Compilation (Sony PlayStation 3, 2013) PS3', FAR_CRY).seguro).toBeTrue();
+    });
+
+    it('varias de la misma región: se ofrecen solo esas, para elegir', () => {
+      const r = edicionesDelProducto('3307215665639', 'Far Cry 3 PS3', FC3);
+      expect(ids(r)).toEqual(['BLES01138', 'BLES01137']);
+      expect(r.seguro).toBeFalse();
+    });
+
+    it('la reedición que nombra la tienda, o la común si no nombra ninguna', () => {
+      expect(ids(edicionesDelProducto('4949123456789', 'Far Cry 3 (UBI the Best)', FC3))).toEqual(['BLJM61164']);
+      expect(ids(edicionesDelProducto('4949123456789', 'Far Cry 3', FC3))).toEqual(['BLJM60532']);
+      expect(ids(edicionesDelProducto('711719123451', 'Uncharted 2: Among Thieves Game of the Year Edition', UC2))).toEqual(['BCUS98257']);
+      expect(ids(edicionesDelProducto('711719123451', 'Uncharted 2 Among Thieves GOTY Edition Greatest Hits', UC2))).toEqual(['BCUS90641']);
+      expect(ids(edicionesDelProducto('711719123451', 'Uncharted 2: Among Thieves', UC2))).toEqual(['BCUS98123']);
+    });
+
+    it('si el código es de otra región que la única edición del catálogo, pregunta', () => {
+      const r = edicionesDelProducto('3307215665639', 'Far Cry Compilation PS3', FAR_CRY);
+      expect(ids(r)).toEqual(['BLUS31393']);
+      expect(r.seguro).toBeFalse();
+    });
   });
 });

@@ -312,6 +312,23 @@
   .s-titulo b { color: #fff; font-weight: 500; }
   .s-ed { border-color: rgba(52, 199, 123, 0.6); font-size: 0.8rem; padding: 7px 12px; }
   .s-fuente { margin: 8px 0 0; font-size: 0.72rem; color: var(--ps3-texto-suave); }
+  .s-todas {
+    background: none;
+    border: none;
+    color: var(--ps3-texto-suave);
+    text-decoration: underline;
+    font-family: inherit;
+    font-size: 0.76rem;
+    padding: 8px 0 0;
+    cursor: pointer;
+  }
+}
+
+// cómo se resolvió el escaneo (reconocido solo, reemplazo de PSN)
+.r-nota {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  color: var(--ps3-texto-suave);
 }
 
 .upc-preview {

@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { BarcodeService } from './barcode.service';
 import { PSN_TYPE_TO_CATEGORY } from './checklist-categories';
 import { AddOptions, ChecklistItem, ChecklistService } from './checklist.service';
 import { CollectionService } from './collection.service';
@@ -127,6 +128,7 @@ export class PsnService {
   private readonly auth = inject(AuthService);
   private readonly collection = inject(CollectionService);
   private readonly checklist = inject(ChecklistService);
+  private readonly barcodes = inject(BarcodeService);
 
   private readonly _progress = signal<ReadonlyMap<string, PsnProgress>>(this.restore());
   readonly progress = this._progress.asReadonly();
@@ -145,6 +147,24 @@ export class PsnService {
   /** % de trofeos de un juego, si se importó de PSN. */
   forGame(gameKey: string): PsnProgress | undefined {
     return this._progress().get(gameKey);
+  }
+
+  /**
+   * La edición que la importación de PSN puso en Míos para este juego y sigue
+   * ahí. Es una suposición (PSN no dice la región del disco), así que null si
+   * no puso ninguna o si esa caja se escaneó: con la caja en la mano, el juego
+   * es de tu colección y la sincronización de PSN ya no lo toca.
+   */
+  edicionPuestaPorPsn(g: Game): string | null {
+    const p = this._progress().get(g.k);
+    if (!p) return null;
+    const puesto = p.agregado === undefined
+      // importado antes de que se guardara: la importación pone la primera
+      // edición de un juego que no tenías, así que si es lo único que tenés
+      // de él, la puso PSN
+      ? (this.collection.isOwned(g.eds[0].id) && this.collection.ownedInGroup(g) === 1 ? g.eds[0].id : null)
+      : p.agregado;
+    return puesto && this.collection.isOwned(puesto) && !this.barcodes.escaneado(puesto) ? puesto : null;
   }
 
   /**
@@ -279,15 +299,10 @@ export class PsnService {
       for (const p of ajenos) {
         next.delete(p.gameKey);
         // de Míos se saca solo lo que puso la importación de esa cuenta; lo
-        // agregado a mano se respeta
+        // agregado a mano o escaneado se respeta
         const g = porClave.get(p.gameKey);
-        const puesto = p.agregado === undefined
-          // importado antes de que se guardara: la importación pone la primera
-          // edición de un juego que no tenías, así que si es lo único que tenés
-          // de él, la puso esa otra cuenta
-          ? (g && this.collection.isOwned(g.eds[0].id) && this.collection.ownedInGroup(g) === 1 ? g.eds[0].id : null)
-          : p.agregado;
-        if (g && puesto && this.collection.isOwned(puesto)) {
+        const puesto = g ? this.edicionPuestaPorPsn(g) : null;
+        if (g && puesto) {
           quitar.push(puesto);
           quitadosDeMios.push(g.t);
         }

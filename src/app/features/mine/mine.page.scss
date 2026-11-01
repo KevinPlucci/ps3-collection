@@ -3,6 +3,68 @@
   margin: 0 auto;
 }
 
+// las dos secciones de Míos, como los botones de modo del escáner pero a lo ancho
+.vistas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    color: var(--ps3-texto-suave);
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, color 0.15s;
+
+    app-xmb-icon { width: 20px; height: 20px; flex: 0 0 auto; opacity: 0.8; }
+    .v-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .v-n {
+      flex: 0 0 auto;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 0 7px;
+      font-size: 0.72rem;
+      line-height: 1.5;
+    }
+
+    &:hover { border-color: rgba(255, 255, 255, 0.4); }
+
+    &.on {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.7);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.03) 51%, rgba(255, 255, 255, 0.1) 100%);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
+
+      app-xmb-icon { opacity: 1; }
+    }
+
+    &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  }
+
+  // en el celular el nombre completo no entra con el ícono: queda el texto
+  @media (max-width: 420px) {
+    button { font-size: 0.8rem; padding: 7px 8px; gap: 6px; }
+    button app-xmb-icon { display: none; }
+  }
+}
+
+.v-ayuda {
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  color: var(--ps3-texto-suave);
+  text-align: center;
+}
+
 .card {
   background: var(--app-card);
   border: 1px solid var(--app-border);
@@ -42,6 +104,9 @@
 
     .bar {
       stroke: var(--ion-color-success);
+
+      // promedio de trofeos: dorado, como la copa
+      &.oro { stroke: #f5c842; filter: drop-shadow(0 0 3px rgba(245, 200, 66, 0.8)); }
       stroke-linecap: round;
       filter: drop-shadow(0 0 3px rgba(52, 199, 123, 0.8));
       transition: stroke-dasharray 0.4s ease;
@@ -66,10 +131,13 @@
     }
   }
 
+  // al lado del anillo: las pills se acomodan adentro en vez de bajar todas juntas
   .stats {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
+    flex: 1 1 180px;
+    min-width: 0;
   }
 
   .stat-pill {
@@ -167,6 +235,37 @@
   padding: 24px 0;
 }
 
+// botón redondeado: importar de PSN, ir a Escanear
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  box-shadow: var(--ps3-brillo);
+  color: var(--ion-text-color);
+  padding: 6px 15px 6px 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  app-xmb-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow: var(--ps3-brillo), 0 0 14px rgba(255, 255, 255, 0.18);
+  }
+
+  &:disabled { opacity: 0.6; cursor: default; }
+
+  ion-spinner { width: 15px; height: 15px; }
+}
+
 // importar juegos de PSN (#28)
 .psn-line {
   display: flex;
@@ -174,36 +273,6 @@
   gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 12px;
-
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 999px;
-    box-shadow: var(--ps3-brillo);
-    color: var(--ion-text-color);
-    padding: 6px 15px 6px 10px;
-    font-family: inherit;
-    font-size: 0.8rem;
-    cursor: pointer;
-    transition: border-color 0.15s, box-shadow 0.15s;
-
-    app-xmb-icon {
-      width: 20px;
-      height: 20px;
-    }
-
-    &:hover {
-      border-color: rgba(255, 255, 255, 0.45);
-      box-shadow: var(--ps3-brillo), 0 0 14px rgba(255, 255, 255, 0.18);
-    }
-
-    &:disabled { opacity: 0.6; cursor: default; }
-
-    ion-spinner { width: 15px; height: 15px; }
-  }
 
   .psn-ok { color: var(--ion-color-success); font-size: 0.78rem; }
   .psn-err { color: #ff8a8a; font-size: 0.78rem; }
@@ -221,6 +290,7 @@
   color: var(--ps3-texto-suave);
 
   &.trophy { color: #ffd76e; }
+  &.scan { padding: 1px 4px; app-xmb-icon { width: 13px; height: 13px; } }
 
   &.r-US { color: #ff9d9d; }
   &.r-EU { color: #8fbcff; }
@@ -283,6 +353,23 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   }
 
+  // avance de trofeos del juego, bajo la caja
+  .avance {
+    height: 3px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+
+    i { display: block; height: 100%; background: #f5c842; box-shadow: 0 0 6px rgba(245, 200, 66, 0.7); }
+  }
+
+  .i-fecha {
+    font-size: 0.6rem;
+    color: var(--ps3-texto-suave);
+    margin-top: 2px;
+  }
+
   .i-meta {
     display: flex;
     gap: 4px;
@@ -326,6 +413,8 @@
     margin: 0 auto;
     line-height: 1.6;
   }
+
+  .e-ir { margin-top: 16px; text-decoration: none; }
 }
 
 /* títulos de PSN sin coincidencia: plegado para no ensuciar, pero visible */

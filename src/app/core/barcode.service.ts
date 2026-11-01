@@ -67,8 +67,16 @@ export class BarcodeService {
     });
   }
 
+  /** ediciones con al menos un código vinculado: las cajas que se escanearon */
+  private readonly serialsEscaneados = computed(() => new Set(this._map().values()));
+
   lookup(ean: string): string | undefined {
     return this._map().get(ean);
+  }
+
+  /** ¿Esa edición se escaneó alguna vez (tiene un código vinculado)? */
+  escaneado(serial: string): boolean {
+    return this.serialsEscaneados().has(serial);
   }
 
   link(ean: string, serial: string, coverUrl?: string): void {
