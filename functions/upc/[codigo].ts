@@ -40,11 +40,19 @@ export const onRequestGet: PagesFunction = async ({ params, request, waitUntil }
   const cacheada = await cache.match(clave);
   if (cacheada) return cacheada;
 
-  let origen: Response;
-  try {
-    origen = await fetch(ORIGEN + codigo, {
+  const consultar = () =>
+    fetch(ORIGEN + codigo, {
       headers: { Accept: 'application/json', 'User-Agent': 'ps3-collection/1.0 (+https://ps3-collection.pages.dev)' },
     });
+  let origen: Response;
+  try {
+    origen = await consultar();
+    // el cupo es por IP y la salida de Cloudflare es compartida: un 429 suele
+    // ser pasajero y al segundo intento contesta (visto en la preview)
+    if (origen.status === 429) {
+      await new Promise((r) => setTimeout(r, 1200));
+      origen = await consultar();
+    }
   } catch {
     return json({ error: 'la base de códigos no respondió' }, 502, 'no-store');
   }
