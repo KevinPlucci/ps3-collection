@@ -9,7 +9,8 @@ import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { Edition, Game, REGION_LABEL, normalize } from '../../core/models';
+import { juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
+import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, normalize } from '../../core/models';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
@@ -153,6 +154,10 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly upcHint = signal<string | null>(null);
   /** foto real del producto según la base pública de códigos, si se encontró */
   protected readonly upcImage = signal<string | null>(null);
+  /** el juego del catálogo que corresponde al producto, según la base de códigos */
+  protected readonly sugerido = signal<Game | null>(null);
+  /** la base de códigos no contestó (sin red o se agotó el cupo del día) */
+  protected readonly upcSinRespuesta = signal(false);
 
   /** serial → {game, edition} para resolver escaneos */
   private readonly bySerial = computed(() => {
@@ -167,7 +172,9 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly results = computed<Game[]>(() => {
     const q = normalize(this.query().trim());
     if (q.length < 2) return [];
-    return this.catalog.games().filter((g) => g.search.includes(q)).slice(0, 10);
+    const sugerido = this.sugerido();
+    // el sugerido ya se muestra arriba con sus ediciones: no se repite en la lista
+    return this.catalog.games().filter((g) => g !== sugerido && g.search.includes(q)).slice(0, 10);
   });
 
   constructor() {
@@ -279,15 +286,22 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       );
     } else {
       this.hit.set(null);
-      this.unknownCode.set(code);
-      this.query.set('');
-      this.upcHint.set(null);
-      this.upcImage.set(null);
-      void this.lookupUpc(code);
+      this.mostrarNuevo(code);
       void this.toast(`Código ${code} leído: es nuevo, vinculalo abajo`);
     }
     // bajar hasta el resultado
     setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+  }
+
+  /** Tarjeta «Código nuevo» en limpio para `code`, y a preguntarle a la base de códigos. */
+  private mostrarNuevo(code: string): void {
+    this.unknownCode.set(code);
+    this.query.set('');
+    this.upcHint.set(null);
+    this.upcImage.set(null);
+    this.sugerido.set(null);
+    this.upcSinRespuesta.set(false);
+    void this.lookupUpc(code);
   }
 
   /**
@@ -295,33 +309,37 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
    * la búsqueda con el nombre del producto y, si trae foto, usarla como
    * carátula real de la edición al vincular (distingue Greatest Hits/Platinum
    * de la caja original aunque GameTDB comparta el mismo serial/carátula).
-   * Si falla (CORS/límite/desconocido), el flujo manual sigue igual.
+   * Si falla (sin red/límite del día/desconocido), el flujo manual sigue igual.
    */
   private async lookupUpc(code: string): Promise<void> {
     try {
-      const res = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`);
-      if (!res.ok) return;
-      const data = (await res.json()) as { items?: { title?: string; images?: string[] }[] };
-      const item = data.items?.[0];
-      const title = item?.title;
+      // por nuestra Pages Function: UPCitemdb no acepta pedidos desde otro
+      // sitio (CORS) y desde el navegador la consulta fallaba siempre en silencio
+      const res = await fetch(`${ORIGEN_FUNCIONES}/upc/${encodeURIComponent(code)}`);
       if (this.unknownCode() !== code) return;
-      const foto = urlImagenSegura(item?.images?.[0]);
+      if (!res.ok) {
+        this.upcSinRespuesta.set(true);
+        return;
+      }
+      const data = (await res.json()) as { titulo?: string | null; imagen?: string | null };
+      if (this.unknownCode() !== code) return;
+      const foto = urlImagenSegura(data.imagen);
       if (foto) this.upcImage.set(foto);
-      if (typeof title !== 'string' || !title.trim()) return;
-      this.upcHint.set(title.slice(0, 200));
-      // primeras palabras "limpias" del nombre como búsqueda inicial
-      const q = title
-        .slice(0, 200)
-        .replace(/\b(ps3|playstation\s*3|sony|videogame|video game|nuevo|new|sealed)\b/gi, ' ')
-        .replace(/[^\p{L}\p{N} ]/gu, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .split(' ')
-        .slice(0, 4)
-        .join(' ');
+      if (typeof data.titulo !== 'string' || !data.titulo.trim()) return;
+      const titulo = data.titulo.slice(0, 200);
+      this.upcHint.set(titulo);
+      // si el producto es un juego del catálogo, se muestran sus ediciones para
+      // vincular de un toque; si no, el nombre limpio queda como búsqueda
+      const juego = juegoDelProducto(titulo, this.catalog.games());
+      if (juego) {
+        this.sugerido.set(juego);
+        this.query.set(juego.t);
+        return;
+      }
+      const q = limpiarTituloProducto(titulo).split(' ').slice(0, 4).join(' ');
       if (q.length >= 3) this.query.set(q);
     } catch {
-      // sin red hacia la base pública: no pasa nada
+      if (this.unknownCode() === code) this.upcSinRespuesta.set(true);
     }
   }
 
@@ -359,8 +377,9 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.barcodes.unlink(h.code);
     // si el vínculo estaba mal, lo que sumó este escaneo tampoco va
     if (h.agregado) this.collection.toggle(h.serial, false);
-    this.unknownCode.set(h.code);
     this.hit.set(null);
+    // sin esto quedaba la sugerencia/búsqueda del código anterior
+    this.mostrarNuevo(h.code);
   }
 
   protected isOwned(serial: string): boolean {

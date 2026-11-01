@@ -300,6 +300,20 @@
   }
 }
 
+// el juego que reconoció la base de códigos, con sus ediciones a un toque
+.sugerido {
+  border: 1px solid rgba(52, 199, 123, 0.5);
+  background: rgba(52, 199, 123, 0.08);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+
+  .s-titulo { margin: 0 0 8px; font-size: 0.9rem; }
+  .s-titulo b { color: #fff; font-weight: 500; }
+  .s-ed { border-color: rgba(52, 199, 123, 0.6); font-size: 0.8rem; padding: 7px 12px; }
+  .s-fuente { margin: 8px 0 0; font-size: 0.72rem; color: var(--ps3-texto-suave); }
+}
+
 .upc-preview {
   display: block;
   max-width: 130px;

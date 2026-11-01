@@ -102,8 +102,23 @@
           se crean una sola vez y quedan para siempre. Buscá el juego y elegí la
           edición que corresponde a la caja que tenés en la mano{{ modo() === 'agregar' ? ' (se suma a Míos)' : '' }}:
         </p>
-        @if (upcHint(); as hint) {
+        @if (sugerido(); as g) {
+          <!-- la base de códigos reconoció el juego: elegir la edición y listo -->
+          <div class="sugerido">
+            <p class="s-titulo">Es <b>{{ g.t }}</b> — tocá la edición de tu caja:</p>
+            <div class="lg-eds">
+              @for (e of g.eds; track e.id) {
+                <button class="lg-ed s-ed" (click)="linkEdition(g, e)">
+                  {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}
+                </button>
+              }
+            </div>
+            @if (upcHint(); as hint) { <p class="s-fuente">Según la base de códigos: {{ hint }}</p> }
+          </div>
+        } @else if (upcHint(); as hint) {
           <p class="hint">💡 Según la base de códigos, el producto es: <b>{{ hint }}</b></p>
+        } @else if (upcSinRespuesta()) {
+          <p class="muted">La base de códigos no respondió (sin conexión o se agotaron las consultas del día): buscalo a mano.</p>
         }
         @if (upcImage(); as img) {
           <img class="upc-preview" [src]="img" alt="Foto del producto según la base de códigos" />

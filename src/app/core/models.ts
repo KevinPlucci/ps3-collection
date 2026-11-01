@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+
 export type Region = 'NTSC-U' | 'PAL' | 'NTSC-J' | 'NTSC-A' | 'NTSC-K';
 
 /** Edición física concreta (un serial en una región). */
@@ -55,11 +57,19 @@ const COVER_LANGS: Record<string, string[]> = {
   H: ['ZH', 'EN', 'JA'],
 };
 
+/**
+ * Dónde viven nuestras Pages Functions (/cover, /upc). En la web, el mismo
+ * origen. En la app de Android la página corre en https://localhost, donde
+ * esas rutas no existen (las carátulas salían todas «Sin carátula»): ahí se
+ * les pide al sitio publicado.
+ */
+export const ORIGEN_FUNCIONES = Capacitor.isNativePlatform() ? 'https://ps3-collection.pages.dev' : '';
+
 export function coverUrl(serial: string, lang: string): string {
-  // Mismo origen a propósito: lo sirve nuestra Pages Function, que cachea la
-  // imagen en Cloudflare y le pide a GameTDB una sola vez. Así navegar la app
-  // no golpea su servidor ni expone la IP del usuario a que lo bloqueen.
-  return `/cover/${lang}/${serial}.jpg`;
+  // Lo sirve nuestra Pages Function, que cachea la imagen en Cloudflare y le
+  // pide a GameTDB una sola vez. Así navegar la app no golpea su servidor ni
+  // expone la IP del usuario a que lo bloqueen.
+  return `${ORIGEN_FUNCIONES}/cover/${lang}/${serial}.jpg`;
 }
 
 /**
