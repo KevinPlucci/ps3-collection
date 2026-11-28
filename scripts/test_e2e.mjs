@@ -134,14 +134,20 @@ async function main() {
   {
     const { data: e } = await supa.from('editions').select('id').limit(1).single();
     const { error: e1 } = await supa.from('barcode_links')
-      .upsert({ user_id: uid, ean: '0123456789012', edition_id: e.id }, { onConflict: 'user_id,ean' });
-    if (e1) fail('barcodes: upsert', e1.message);
-    else ok('barcodes: upsert');
+      .upsert({ user_id: uid, ean: '0123456789012', edition_id: e.id, variante: 'Platinum' }, { onConflict: 'user_id,ean' });
+    if (e1) fail('barcodes: upsert con reedición', e1.message);
+    else ok('barcodes: upsert con reedición');
 
-    const { count } = await supa.from('barcode_links')
-      .select('*', { count: 'exact', head: true }).eq('user_id', uid);
-    if (count === 1) ok('barcodes: lectura propia');
-    else fail('barcodes: lectura propia', `count=${count}`);
+    // la cuenta puede tener sus propios códigos: se lee solo el de la prueba
+    const { data: d2 } = await supa.from('barcode_links')
+      .select('variante').eq('user_id', uid).eq('ean', '0123456789012').single();
+    if (d2?.variante === 'Platinum') ok('barcodes: lectura propia (con la reedición)');
+    else fail('barcodes: lectura propia', `variante=${d2?.variante}`);
+
+    const { error: e2 } = await supa.from('barcode_links')
+      .update({ variante: 'Inventada' }).eq('user_id', uid).eq('ean', '0123456789012');
+    if (e2) ok('barcodes: la base rechaza una reedición desconocida');
+    else fail('barcodes: reedición desconocida', '¡la base la aceptó!');
 
     const { error: e3 } = await supa.from('barcode_links')
       .delete().eq('user_id', uid).eq('ean', '0123456789012');
