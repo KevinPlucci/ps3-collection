@@ -123,6 +123,18 @@ async function main() {
     if (e2) fail('wishlist: update', e2.message);
     else ok('wishlist: update');
 
+    // la edición exacta: una de ese juego sí, una de otro juego no
+    const { data: propia } = await supa.from('editions').select('id').eq('game_id', g.id).limit(1).single();
+    const { data: ajena } = await supa.from('editions').select('id').neq('game_id', g.id).limit(1).single();
+    const { error: e4 } = await supa.from('wishlist_items')
+      .update({ edition_id: propia.id }).eq('user_id', uid).eq('game_id', g.id);
+    if (e4) fail('wishlist: edición exacta', e4.message);
+    else ok('wishlist: edición exacta del juego');
+    const { error: e5 } = await supa.from('wishlist_items')
+      .update({ edition_id: ajena.id }).eq('user_id', uid).eq('game_id', g.id);
+    if (e5) ok('wishlist: la base rechaza una edición de otro juego');
+    else fail('wishlist: edición de otro juego', '¡la base la aceptó!');
+
     const { error: e3 } = await supa.from('wishlist_items')
       .delete().eq('user_id', uid).eq('game_id', g.id);
     if (e3) fail('wishlist: delete', e3.message);

@@ -128,7 +128,6 @@ function pintar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, 
 export class XmbWaveComponent {
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
   private readonly theme = inject(ThemeService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** prende o apaga el movimiento; existe recién cuando el lienzo está listo */
   private moverOnda?: (si: boolean) => void;
 
@@ -148,7 +147,8 @@ export class XmbWaveComponent {
 
   private aplicarColores(fondo: FondoXmb): void {
     const tonos = tonosFondo(fondo, new Date());
-    const s = this.host.style;
+    // en la raíz y no solo en el fondo: las tarjetas (wishlist) también se tiñen con el mes
+    const s = document.documentElement.style;
     s.setProperty('--xmb-claro', tonos.claro);
     s.setProperty('--xmb-medio', tonos.medio);
     s.setProperty('--xmb-oscuro', tonos.oscuro);
