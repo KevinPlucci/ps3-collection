@@ -12,12 +12,13 @@ import { VideoKind, VideoService } from '../../../core/video.service';
 import { CoverImgComponent } from '../../cover-img/cover-img.component';
 import { PsBtnComponent } from '../../ps3/ps-btn.component';
 import { XmbIconComponent } from '../../ps3/xmb-icon.component';
+import { TPipe } from '../../../core/i18n';
 
 /** Tarjeta A: ficha del juego, datos de PSN y videos embebidos. */
 @Component({
   selector: 'app-info-card',
   standalone: true,
-  imports: [IonIcon, IonSpinner, CoverImgComponent, PsBtnComponent, XmbIconComponent],
+  imports: [TPipe, IonIcon, IonSpinner, CoverImgComponent, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pane">
@@ -27,64 +28,64 @@ import { XmbIconComponent } from '../../ps3/xmb-icon.component';
                          [overrideUrl]="barcodes.coverFor(game().eds[0].id)" />
         </div>
         <div class="facts">
-          <div class="fact"><span>Consola</span><b>PlayStation 3</b></div>
-          <div class="fact"><span>Lanzamiento</span><b>{{ launch() }}</b></div>
-          <div class="fact"><span>Regiones</span><b>{{ regions() }}</b></div>
-          <div class="fact"><span>Ediciones</span><b>{{ game().eds.length }}</b></div>
+          <div class="fact"><span>{{ 'Consola' | t }}</span><b>{{ 'PlayStation 3' | t }}</b></div>
+          <div class="fact"><span>{{ 'Lanzamiento' | t }}</span><b>{{ launch() }}</b></div>
+          <div class="fact"><span>{{ 'Regiones' | t }}</span><b>{{ regions() }}</b></div>
+          <div class="fact"><span>{{ 'Ediciones' | t }}</span><b>{{ game().eds.length }}</b></div>
           @if (psnInfo(); as p) {
-            <div class="fact"><span>Trofeos PSN</span><b>{{ p.progress }}% ({{ p.earned }}/{{ p.total }})</b></div>
+            <div class="fact"><span>{{ 'Trofeos PSN' | t }}</span><b>{{ p.progress }}% ({{ p.earned }}/{{ p.total }})</b></div>
           }
           @if (lastPlayed(); as lp) {
-            <div class="fact"><span>Último trofeo</span><b>{{ lp }}</b></div>
+            <div class="fact"><span>{{ 'Último trofeo' | t }}</span><b>{{ lp }}</b></div>
           }
           <div class="fact psn-row">
-            <span>Datos de PSN</span>
+            <span>{{ 'Datos de PSN' | t }}</span>
             <span class="psn-actions">
               <button class="mini-btn" [disabled]="refreshing()" (click)="refreshPsn()">
-                @if (refreshing()) { <ion-spinner name="dots" /> Actualizando… }
-                @else { Actualizar }
+                @if (refreshing()) { <ion-spinner name="dots" /> {{ 'Actualizando…' | t }} }
+                @else { {{ 'Actualizar' | t }} }
               </button>
-              @if (refreshMsg()) { <em class="saved">{{ refreshMsg() }}</em> }
+              @if (refreshMsg()) { <em class="saved">{{ refreshMsg() | t }}</em> }
             </span>
           </div>
         </div>
       </div>
 
       @if (infoLoading()) {
-        <p class="desc muted">Buscando descripción…</p>
+        <p class="desc muted">{{ 'Buscando descripción…' | t }}</p>
       } @else if (info(); as i) {
         <p class="desc">{{ i.extract }}</p>
         <a class="pill" [href]="i.url" target="_blank">
-          <ion-icon name="book-outline" aria-hidden="true" /> Leer más en Wikipedia ({{ i.lang }})
+          <ion-icon name="book-outline" aria-hidden="true" /> {{ 'Leer más en Wikipedia (' | t }}{{ i.lang }})
         </a>
       } @else {
-        <p class="desc muted">Sin descripción disponible en Wikipedia para este título.</p>
+        <p class="desc muted">{{ 'Sin descripción disponible en Wikipedia para este título.' | t }}</p>
       }
 
       <div class="row">
         <button class="pill" [class.on]="videoKind() === 'trailer'" (click)="play('trailer')">
           @if (videoLoading() === 'trailer') { <ion-spinner name="dots" /> }
           @else { <ion-icon name="film-outline" aria-hidden="true" /> }
-          Tráiler
+          {{ 'Tráiler' | t }}
         </button>
         <button class="pill" [class.on]="videoKind() === 'gameplay'" (click)="play('gameplay')">
           @if (videoLoading() === 'gameplay') { <ion-spinner name="dots" /> }
           @else { <ion-icon name="play-outline" aria-hidden="true" /> }
-          Gameplay
+          {{ 'Gameplay' | t }}
         </button>
-        <button class="pill" (click)="editions.emit()"><app-xmb-icon nombre="mios" /> Ver ediciones</button>
+        <button class="pill" (click)="editions.emit()"><app-xmb-icon nombre="mios" /> {{ 'Ver ediciones' | t }}</button>
       </div>
 
       @if (videoUrl(); as url) {
         <div class="player">
-          <iframe [src]="url" title="Video" frameborder="0"
+          <iframe [src]="url" [title]="'Video' | t" frameborder="0"
                   allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
-          <button class="player-close" (click)="closeVideo()" title="Cerrar video" aria-label="Cerrar video">
+          <button class="player-close" (click)="closeVideo()" [title]="'Cerrar video' | t" [attr.aria-label]="'Cerrar video' | t">
             <app-ps-btn tipo="circulo" />
           </button>
         </div>
       } @else if (videoError()) {
-        <p class="muted">{{ videoError() }}</p>
+        <p class="muted">{{ videoError() | t }}</p>
       }
     </section>
   `,

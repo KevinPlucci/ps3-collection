@@ -6,11 +6,12 @@ import { CollectionService } from '../../core/collection.service';
 import { Game, REGION_SHORT } from '../../core/models';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
+import { TPipe } from '../../core/i18n';
 
 @Component({
   selector: 'app-game-card',
   standalone: true,
-  imports: [CoverImgComponent, IonIcon],
+  imports: [TPipe, CoverImgComponent, IonIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card" [class.owned]="ownedCount() > 0" (click)="open.emit(game())">
@@ -24,7 +25,7 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
           <div class="tick">{{ game().eds.length > 1 ? ownedCount() + '/' + game().eds.length : '✔' }}</div>
         }
         @if (game().eds.length > 1) {
-          <div class="multi">{{ game().eds.length }} ediciones</div>
+          <div class="multi">{{ game().eds.length }} {{ 'ediciones' | t }}</div>
         }
       </div>
       <div class="info">
@@ -35,16 +36,16 @@ import { CoverImgComponent } from '../cover-img/cover-img.component';
           }
           <span class="chip">{{ yearText() }}</span>
           @for (b of boxTypes(); track b.label) {
-            <span class="chip box" [title]="b.label">{{ b.icon }}</span>
+            <span class="chip box" [title]="'Edición {0}' | t: (b.label | t)">{{ b.icon }}</span>
           }
         </div>
         <div class="own-row" [class.on]="ownedCount() > 0">
           @if (game().eds.length === 1) {
             <input type="checkbox" name="loTengo" [checked]="ownedCount() > 0"
                    (click)="$event.stopPropagation()" (change)="toggleSingle($event)" />
-            <span>Lo tengo</span>
+            <span>{{ 'Lo tengo' | t }}</span>
           } @else {
-            <span>{{ ownedCount() ? 'Tengo ' + ownedCount() + ' de ' + game().eds.length : 'Ver ediciones →' }}</span>
+            <span>{{ ownedCount() ? ('Tengo {0} de {1}' | t: ownedCount() : game().eds.length) : ('Ver ediciones →' | t) }}</span>
           }
         </div>
       </div>
@@ -89,7 +90,7 @@ export class GameCardComponent {
     for (const e of this.game().eds) {
       if (e.v && !seen.has(e.v)) {
         seen.add(e.v);
-        out.push({ icon: GameCardComponent.BOX_ICON[e.v] ?? '📦', label: `Edición ${e.v}` });
+        out.push({ icon: GameCardComponent.BOX_ICON[e.v] ?? '📦', label: e.v });
       }
       if (out.length === 2) break;
     }

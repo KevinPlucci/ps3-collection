@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { PROGRESS_CATS, categoryIcon } from '../../../core/checklist-categories';
 import { ChecklistService } from '../../../core/checklist.service';
 import { Game } from '../../../core/models';
+import { TPipe } from '../../../core/i18n';
 
 /** Tarjeta C: checklist propio para llegar al 100% del juego. */
 @Component({
   selector: 'app-progress-card',
   standalone: true,
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="pane">
@@ -17,10 +19,7 @@ import { Game } from '../../../core/models';
         </div>
       } @else {
         <p class="muted">
-          Armá el checklist para el 100%: misiones principales, secundarias,
-          objetos, etc. No existe una base pública con esta información, así
-          que cada juego se arma a medida — una sola vez, y queda sincronizado
-          en tu cuenta.
+          {{ 'Armá el checklist para el 100%: misiones principales, secundarias, objetos, etc. No existe una base pública con esta información, así que cada juego se arma a medida — una sola vez, y queda sincronizado en tu cuenta.' | t }}
         </p>
       }
 
@@ -30,18 +29,18 @@ import { Game } from '../../../core/models';
           <span class="cat">{{ icon(i.category) }}</span>
           <span class="t">{{ i.title }}</span>
           <button class="del" (click)="$event.preventDefault(); checklist.remove(i.id)"
-                  title="Borrar">✕</button>
+                  [title]="'Borrar' | t">✕</button>
         </label>
       }
 
       <form class="add" (submit)="$event.preventDefault(); add(titulo, cat.value); titulo.value = ''">
-        <select #cat name="tipoItem" aria-label="Tipo">
-          @for (c of cats; track c[0]) { <option [value]="c[0]">{{ c[1] }} {{ c[0] }}</option> }
+        <select #cat name="tipoItem" [attr.aria-label]="'Tipo' | t">
+          @for (c of cats; track c[0]) { <option [value]="c[0]">{{ c[1] }} {{ c[0] | t }}</option> }
         </select>
         <input #titulo name="descripcionItem" type="text" maxlength="300" required pattern=".*\\S.*"
-               title="Escribí qué falta hacer (misión, objeto, tarea…)" placeholder="Misión, objeto, tarea…"
-               aria-label="Descripción" />
-        <button type="submit" class="pill">＋ Agregar</button>
+               [title]="'Escribí qué falta hacer (misión, objeto, tarea…)' | t" [placeholder]="'Misión, objeto, tarea…' | t"
+               [attr.aria-label]="'Descripción' | t" />
+        <button type="submit" class="pill">{{ '＋ Agregar' | t }}</button>
       </form>
     </section>
   `,

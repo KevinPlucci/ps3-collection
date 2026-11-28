@@ -17,13 +17,14 @@ import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 import { ForgotPasswordModalComponent } from './forgot-password-modal.component';
+import { TPipe, t } from '../../core/i18n';
 
 type Mode = 'login' | 'register';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     FormsModule, IonContent, IonInput, IonButton, IonSpinner, IonIcon,
     Ps3ConsoleComponent, PsBtnComponent, XmbIconComponent,
   ],
@@ -179,7 +180,7 @@ export class LoginPage implements OnInit {
     } else {
       // bienvenida con nombre (#4) — el effect redirige; el toast es global y sobrevive
       const name = this.auth.firstName();
-      await this.toast(name ? `¡Bienvenido, ${name}!` : '¡Bienvenido!');
+      await this.toast(name ? t('¡Bienvenido, {0}!', name) : '¡Bienvenido!');
     }
   }
 
@@ -196,8 +197,7 @@ export class LoginPage implements OnInit {
     this.error.set(null);
     if (this.supabase.authSettingsLoaded() && !this.providerReady(p)) {
       this.error.set(
-        `El acceso con ${LoginPage.PROVIDER_LABEL[p]} todavía no está habilitado ` +
-        `(falta configurarlo en Supabase → Authentication → Providers).`,
+        t('El acceso con {0} todavía no está habilitado (falta configurarlo en Supabase → Authentication → Providers).', LoginPage.PROVIDER_LABEL[p]),
       );
       return;
     }
@@ -246,7 +246,7 @@ export class LoginPage implements OnInit {
     this.fabOpen.set(false);
     this.mode.set('login');
     this.email = u.email;
-    this.notice.set(u.name ? `Hola de nuevo, ${u.name} — solo falta tu contraseña.` : null);
+    this.notice.set(u.name ? t('Hola de nuevo, {0} — solo falta tu contraseña.', u.name) : null);
   }
 
   protected initials(u: RecentUser): string {

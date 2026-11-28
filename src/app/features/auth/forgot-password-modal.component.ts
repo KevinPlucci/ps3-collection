@@ -8,12 +8,13 @@ import { AuthService } from '../../core/auth.service';
 import { LIMITE, errorEmail, normalizarEmail } from '../../core/validacion';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
+import { TPipe } from '../../core/i18n';
 
 /** Modal dedicado de recuperación de contraseña (separado del formulario de login). */
 @Component({
   selector: 'app-forgot-password-modal',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     FormsModule, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent,
     IonInput, IonSpinner, PsBtnComponent, XmbIconComponent,
   ],
@@ -21,10 +22,10 @@ import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-title>Recuperar contraseña</ion-title>
+        <ion-title>{{ 'Recuperar contraseña' | t }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button class="volver" (click)="close()" aria-label="Volver">
-            <app-ps-btn tipo="circulo" />Volver
+          <ion-button class="volver" (click)="close()" [attr.aria-label]="'Volver' | t">
+            <app-ps-btn tipo="circulo" />{{ 'Volver' | t }}
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -33,24 +34,23 @@ import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
       @if (sent()) {
         <div class="done">
           <app-xmb-icon class="big" nombre="usuario" />
-          <p>Te mandamos un correo a <b>{{ email }}</b> con el link para elegir una contraseña nueva.</p>
-          <p class="muted">Si no lo ves en unos minutos, revisá spam.</p>
-          <ion-button expand="block" (click)="close()"><app-ps-btn tipo="cruz" /> Entendido</ion-button>
+          <p>{{ 'Te mandamos un correo a' | t }} <b>{{ email }}</b> {{ 'con el link para elegir una contraseña nueva.' | t }}</p>
+          <p class="muted">{{ 'Si no lo ves en unos minutos, revisá spam.' | t }}</p>
+          <ion-button expand="block" (click)="close()"><app-ps-btn tipo="cruz" /> {{ 'Entendido' | t }}</ion-button>
         </div>
       } @else {
         <p class="muted">
-          Escribí el email de tu cuenta y te mandamos un link para definir una
-          contraseña nueva.
+          {{ 'Escribí el email de tu cuenta y te mandamos un link para definir una contraseña nueva.' | t }}
         </p>
         <form (ngSubmit)="send()">
           <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
                      inputmode="email" autocapitalize="off" [spellcheck]="false" [maxlength]="maxEmail"
-                     [(ngModel)]="email" name="email" placeholder="tu@email.com"
+                     [(ngModel)]="email" name="email" [placeholder]="'tu@email.com' | t"
                      (ionBlur)="tocado.set(true)" [class.bad]="tocado() && !!emailError" />
           @if (tocado() && emailError; as e) { <p class="error">{{ e }}</p> }
-          @else if (error()) { <p class="error">{{ error() }}</p> }
+          @else if (error()) { <p class="error">{{ error() | t }}</p> }
           <ion-button expand="block" type="submit" [disabled]="busy()">
-            @if (busy()) { <ion-spinner name="dots" /> } @else { <app-ps-btn tipo="cruz" /> Enviar link }
+            @if (busy()) { <ion-spinner name="dots" /> } @else { <app-ps-btn tipo="cruz" /> {{ 'Enviar link' | t }} }
           </ion-button>
         </form>
       }

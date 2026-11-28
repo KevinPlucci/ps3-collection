@@ -8,7 +8,7 @@ dashboard y trofeos de tu cuenta PSN. Con estética del menú de la PS3 (XMB).
 |---|---|
 | **Producción** | <https://ps3-collection.pages.dev> (rama `main`) |
 | **Preview** | <https://ps3-xmb.ps3-collection.pages.dev> (rama `ps3-xmb`) |
-| **Android** | APK de debug, versión 2.0 (ver [TECNICO.md](TECNICO.md#9-app-de-android)) |
+| **Android** | APK de debug, versión 2.1 (ver [TECNICO.md](TECNICO.md#10-app-de-android)) |
 | **Stack** | Angular 20 + Ionic 8 + Capacitor 8 · Supabase · Cloudflare Pages |
 
 ## Documentación
@@ -26,6 +26,7 @@ dashboard y trofeos de tu cuenta PSN. Con estética del menú de la PS3 (XMB).
   incluida la reedición de la caja (Platinum, Essentials…).
 - **Trofeos** sincronizados con PSN, **wishlist**, **dashboard** y respaldos.
 - Funciona **sin conexión** y se sincroniza entre dispositivos.
+- En **español o inglés**, en **modo oscuro o claro**, con precios en **dólares o pesos**.
 
 ## Empezar
 
@@ -38,6 +39,5 @@ npx ng build                                           # build (www/)
 
 ## Pendiente
 
-- Aplicar la migración `20261101120000_variante_codigos.sql` en producción y
-  después publicar la rama `ps3-xmb` (variante Platinum de las cajas escaneadas).
+- Aplicar la migración `20261128150000_borrar_cuenta.sql` («Borrar mi cuenta»).
 - Precios reales: requiere la suscripción a la API de PriceCharting.

@@ -64,10 +64,23 @@ presupuesto estimado y cuáles están «al alcance».
   - Si la base no responde, se busca a mano.
 - «¿Vínculo equivocado?» deshace un vínculo; no se vuelve a vincular solo.
 - Cada código se vincula una sola vez y queda en tu cuenta.
+- La app ya trae vinculadas algunas cajas PAL (la lista de variantes de Redump, con su
+  Platinum o Essentials): esas se reconocen al instante y sin conexión.
+- Al escanear aparece un cartel con el juego, el resultado y «Escanear otro» / «Deshacer».
 
 ### Ajustes
-Cuenta y sincronización, cuenta PSN (token NPSSO), criterio de colección, tema
-del XMB (según el mes o azul PS), onda animada, respaldos (JSON y CSV) y «Acerca de».
+- **Cuenta y sincronización:** estado de la nube; cambiar nombre, cambiar contraseña
+  (pide la actual) y borrar la cuenta con todos sus datos (escribiendo BORRAR). La
+  cuenta demo no se puede modificar.
+- **Cuenta PSN:** token NPSSO.
+- **Criterio de colección.**
+- **Tema del XMB:** modo oscuro, claro o según el sistema; color según el mes o fijo;
+  onda animada.
+- **Idioma:** español o inglés (toda la app).
+- **Moneda:** dólares o pesos argentinos con la cotización que pongas. Los precios se
+  guardan siempre en dólares.
+- **Respaldos** (JSON y CSV) y **Acerca de:** versión, de dónde salen los datos, con
+  qué está hecha y dónde se guarda cada cosa.
 
 ## 3. Cuenta PSN
 
@@ -116,3 +129,4 @@ abrir, manda lo que está en la nube más lo que ese dispositivo no llegó a sub
 | 6 | Escáner, vínculos de códigos, app de Android |
 | 7 | PWA sin conexión, sync de wishlist y códigos |
 | Oct–nov 2026 | Rediseño estilo XMB, validaciones, trofeos fijos según PSN, una sola cuenta PSN, reconocimiento de juegos por código de barras, Míos en dos pestañas, reediciones (Platinum) |
+| Nov 2026 | Años del catálogo corregidos (2006–2018), Dashboard con escaneados/PSN/tipo de caja, Wishlist con edición exacta, cartel de escaneo, modo claro, inglés, moneda y gestión de la cuenta |

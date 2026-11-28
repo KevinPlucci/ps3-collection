@@ -14,6 +14,7 @@ import { Game, REGION_LABEL, Region, coincideBusqueda, normalize } from '../../c
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
 import { GameCardComponent } from '../../shared/game-card/game-card.component';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
+import { TPipe } from '../../core/i18n';
 
 type Status = '' | 'owned' | 'missing';
 type Sort = 'title' | 'yearAsc' | 'yearDesc' | 'eds';
@@ -35,7 +36,7 @@ interface SpeechRecognitionLike {
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     IonHeader, IonToolbar, IonContent, IonSearchbar, IonSelect, IonSelectOption,
     IonInfiniteScroll, IonInfiniteScrollContent, IonIcon, GameCardComponent, PsBtnComponent, DecimalPipe,
   ],

@@ -5,30 +5,28 @@
     <div class="present">
       <app-ps3-console class="consola" etiqueta="Consola PlayStation 3 encendida" />
       <div class="brand">
-        <h1><span class="mi">Mi Colección</span> <span class="ps3">PS3</span></h1>
+        <h1><span class="mi">{{ 'Mi Colección' | t }}</span> <span class="ps3">{{ 'PS3' | t }}</span></h1>
       </div>
       <p class="tag">
-        El catálogo físico mundial de PlayStation 3 — 2.142 juegos y 5.632
-        ediciones de las 5 regiones — para registrar, completar y valorar
-        tu colección.
+        {{ 'El catálogo físico mundial de PlayStation 3 — 2.142 juegos y 5.632 ediciones de las 5 regiones — para registrar, completar y valorar tu colección.' | t }}
       </p>
       <!-- lo que trae, como una columna de ítems del XMB -->
       <ul class="features">
         <li class="feat">
           <app-xmb-icon nombre="catalogo" />
-          <div><b>Catálogo mundial</b><span>América, Europa, Japón, Asia y Corea con carátulas reales.</span></div>
+          <div><b>{{ 'Catálogo mundial' | t }}</b><span>{{ 'América, Europa, Japón, Asia y Corea con carátulas reales.' | t }}</span></div>
         </li>
         <li class="feat">
           <app-xmb-icon nombre="mios" />
-          <div><b>Colección en la nube</b><span>Marcá lo que tenés y te sigue en todos tus dispositivos.</span></div>
+          <div><b>{{ 'Colección en la nube' | t }}</b><span>{{ 'Marcá lo que tenés y te sigue en todos tus dispositivos.' | t }}</span></div>
         </li>
         <li class="feat">
           <app-xmb-icon nombre="escanear" />
-          <div><b>Escáner de códigos</b><span>Apuntá a la caja en una tienda y sabé al instante si ya lo tenés.</span></div>
+          <div><b>{{ 'Escáner de códigos' | t }}</b><span>{{ 'Apuntá a la caja en una tienda y sabé al instante si ya lo tenés.' | t }}</span></div>
         </li>
         <li class="feat">
           <app-xmb-icon nombre="trofeos" />
-          <div><b>Trofeos, dashboard y wishlist</b><span>Tus trofeos de PSN, el progreso por región y tu lista de buscados.</span></div>
+          <div><b>{{ 'Trofeos, dashboard y wishlist' | t }}</b><span>{{ 'Tus trofeos de PSN, el progreso por región y tu lista de buscados.' | t }}</span></div>
         </li>
       </ul>
       <p class="symbols" aria-hidden="true">
@@ -40,7 +38,7 @@
     <div class="panel">
       @if (auth.recovering()) {
         <!-- ============ Contraseña nueva (#2) ============ -->
-        <h2 class="p-title">Definí tu contraseña nueva</h2>
+        <h2 class="p-title">{{ 'Definí tu contraseña nueva' | t }}</h2>
         <form (ngSubmit)="saveNewPassword()">
           <ion-input label="Contraseña nueva" labelPlacement="stacked" type="password"
                      autocomplete="new-password" [(ngModel)]="password" name="password"
@@ -49,36 +47,36 @@
                      autocomplete="new-password" [(ngModel)]="password2" name="password2"
                      [maxlength]="LIMITE.passwordMax" />
           <ul class="rules">
-            <li [class.ok]="passRules.len">Entre 8 y 72 caracteres</li>
-            <li [class.ok]="passRules.letters">Mínimo 4 letras</li>
-            <li [class.ok]="passRules.digits">Mínimo 2 números</li>
-            <li [class.ok]="passRules.special">Mínimo 1 carácter especial</li>
-            <li [class.ok]="password.length > 0 && password === password2">Las contraseñas coinciden</li>
+            <li [class.ok]="passRules.len">{{ 'Entre 8 y 72 caracteres' | t }}</li>
+            <li [class.ok]="passRules.letters">{{ 'Mínimo 4 letras' | t }}</li>
+            <li [class.ok]="passRules.digits">{{ 'Mínimo 2 números' | t }}</li>
+            <li [class.ok]="passRules.special">{{ 'Mínimo 1 carácter especial' | t }}</li>
+            <li [class.ok]="password.length > 0 && password === password2">{{ 'Las contraseñas coinciden' | t }}</li>
           </ul>
-          @if (error()) { <p class="error">{{ error() }}</p> }
+          @if (error()) { <p class="error">{{ error() | t }}</p> }
           <ion-button expand="block" type="submit" [disabled]="busy()">
-            @if (busy()) { <ion-spinner name="dots" /> } @else { <app-ps-btn tipo="cruz" /> Guardar contraseña }
+            @if (busy()) { <ion-spinner name="dots" /> } @else { <app-ps-btn tipo="cruz" /> {{ 'Guardar contraseña' | t }} }
           </ion-button>
         </form>
       } @else {
         <div class="tabs-switch" [class.right]="mode() === 'register'">
           <div class="indicator"></div>
-          <button type="button" [class.on]="mode() === 'login'" (click)="switchMode('login')">Iniciar sesión</button>
-          <button type="button" [class.on]="mode() === 'register'" (click)="switchMode('register')">Crear cuenta</button>
+          <button type="button" [class.on]="mode() === 'login'" (click)="switchMode('login')">{{ 'Iniciar sesión' | t }}</button>
+          <button type="button" [class.on]="mode() === 'register'" (click)="switchMode('register')">{{ 'Crear cuenta' | t }}</button>
         </div>
 
         <form (ngSubmit)="submit()">
           <!-- nombre y apellido (#3), con animación de entrada (#7) -->
           <div class="reg-extra" [class.show]="mode() === 'register'">
             <ion-input label="Nombre" labelPlacement="stacked" type="text" autocomplete="given-name"
-                       [(ngModel)]="firstName" name="firstName" placeholder="Tu nombre"
+                       [(ngModel)]="firstName" name="firstName" [placeholder]="'Tu nombre' | t"
                        [maxlength]="LIMITE.nombre" (ionBlur)="tocar('nombre')"
                        [class.bad]="mode() === 'register' && !!mostrar('nombre', firstNameError)" />
             @if (mode() === 'register' && mostrar('nombre', firstNameError); as e) {
               <p class="field-error">{{ e }}</p>
             }
             <ion-input label="Apellido" labelPlacement="stacked" type="text" autocomplete="family-name"
-                       [(ngModel)]="lastName" name="lastName" placeholder="Tu apellido"
+                       [(ngModel)]="lastName" name="lastName" [placeholder]="'Tu apellido' | t"
                        [maxlength]="LIMITE.nombre" (ionBlur)="tocar('apellido')"
                        [class.bad]="mode() === 'register' && !!mostrar('apellido', lastNameError)" />
             @if (mode() === 'register' && mostrar('apellido', lastNameError); as e) {
@@ -88,78 +86,75 @@
 
           <ion-input label="Email" labelPlacement="stacked" type="email" autocomplete="email"
                      inputmode="email" autocapitalize="off" [spellcheck]="false"
-                     [(ngModel)]="email" name="email" placeholder="tu@email.com"
+                     [(ngModel)]="email" name="email" [placeholder]="'tu@email.com' | t"
                      [maxlength]="LIMITE.email" (ionBlur)="tocar('email')"
                      [class.bad]="!!mostrar('email', emailError)" />
           @if (mostrar('email', emailError); as e) { <p class="field-error">{{ e }}</p> }
           <ion-input label="Contraseña" labelPlacement="stacked" type="password"
                      [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'"
                      [(ngModel)]="password" name="password" [maxlength]="LIMITE.passwordMax"
-                     [placeholder]="mode() === 'login' ? 'tu contraseña' : 'mínimo 8 caracteres'" />
+                     [placeholder]="(mode() === 'login' ? 'tu contraseña' : 'mínimo 8 caracteres') | t" />
 
           <div class="reg-extra" [class.show]="mode() === 'register'">
             <ion-input label="Repetir contraseña" labelPlacement="stacked" type="password"
                        autocomplete="new-password" [(ngModel)]="password2" name="password2"
-                       [maxlength]="LIMITE.passwordMax" placeholder="otra vez" />
+                       [maxlength]="LIMITE.passwordMax" [placeholder]="'otra vez' | t" />
             <!-- cuenta PSN opcional para importar trofeos (#24) -->
             <ion-input label="Token PSN (opcional, para tus trofeos)" labelPlacement="stacked"
                        type="password" autocomplete="off" [(ngModel)]="psnToken" name="psnToken"
                        [maxlength]="200" (ionBlur)="tocar('psn')"
                        [class.bad]="mode() === 'register' && !!mostrar('psn', psnError)"
-                       placeholder="npsso de tu cuenta PlayStation" />
+                       [placeholder]="'npsso de tu cuenta PlayStation' | t" />
             @if (mode() === 'register' && mostrar('psn', psnError); as e) {
               <p class="field-error">{{ e }}</p>
             }
             <p class="psn-help">
-              🏆 Con tu cuenta PSN vinculada, cada juego trae sus trofeos desde
-              la tarjeta Trofeos, con los que ya desbloqueaste marcados.
-              <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">Obtené
-              tu token acá</a> (antes iniciá sesión en playstation.com) — se puede
-              cargar después desde Ajustes.
+              {{ '🏆 Con tu cuenta PSN vinculada, cada juego trae sus trofeos desde la tarjeta Trofeos, con los que ya desbloqueaste marcados.' | t }}
+              <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">{{ 'Obtené tu token acá' | t }}</a> {{ '(antes iniciá sesión en playstation.com) — se puede cargar después desde Ajustes.' | t }}
             </p>
             <ul class="rules">
-              <li [class.ok]="passRules.len">Entre 8 y 72 caracteres</li>
-              <li [class.ok]="passRules.letters">Mínimo 4 letras</li>
-              <li [class.ok]="passRules.digits">Mínimo 2 números</li>
-              <li [class.ok]="passRules.special">Mínimo 1 carácter especial</li>
-              <li [class.ok]="password.length > 0 && password === password2">Las contraseñas coinciden</li>
+              <li [class.ok]="passRules.len">{{ 'Entre 8 y 72 caracteres' | t }}</li>
+              <li [class.ok]="passRules.letters">{{ 'Mínimo 4 letras' | t }}</li>
+              <li [class.ok]="passRules.digits">{{ 'Mínimo 2 números' | t }}</li>
+              <li [class.ok]="passRules.special">{{ 'Mínimo 1 carácter especial' | t }}</li>
+              <li [class.ok]="password.length > 0 && password === password2">{{ 'Las contraseñas coinciden' | t }}</li>
             </ul>
           </div>
 
           @if (mode() === 'login') {
-            <button type="button" class="forgot" (click)="forgot()">¿Olvidaste tu contraseña?</button>
+            <button type="button" class="forgot" (click)="forgot()">{{ '¿Olvidaste tu contraseña?' | t }}</button>
           }
 
-          @if (error()) { <p class="error">{{ error() }}</p> }
-          @if (notice()) { <p class="ok-msg">{{ notice() }}</p> }
+          @if (error()) { <p class="error">{{ error() | t }}</p> }
+          @if (notice()) { <p class="ok-msg">{{ notice() | t }}</p> }
 
           <ion-button expand="block" type="submit" [disabled]="busy()" [class.incompleto]="!formOk">
             @if (busy()) { <ion-spinner name="dots" /> }
-            @else { <app-ps-btn tipo="cruz" /> {{ mode() === 'login' ? 'Entrar' : 'Crear cuenta' }} }
+            @else { <app-ps-btn tipo="cruz" /> {{ (mode() === 'login' ? 'Entrar' : 'Crear cuenta') | t }} }
           </ion-button>
 
           <!-- proveedores sociales (#1, #8) -->
           <div class="providers">
-            <span class="or">o entrá con</span>
+            <span class="or">{{ 'o entrá con' | t }}</span>
             <div class="prov-row">
               <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('google')"
                       (click)="provider('google')" [disabled]="busy()"
-                      [title]="supabase.authSettingsLoaded() && !providerReady('google') ? 'Google: todavía no está habilitado' : 'Google'">
+                      [title]="supabase.authSettingsLoaded() && !providerReady('google') ? ('{0}: todavía no está habilitado' | t: 'Google') : 'Google'">
                 <ion-icon name="logo-google" />
               </button>
               <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('github')"
                       (click)="provider('github')" [disabled]="busy()"
-                      [title]="supabase.authSettingsLoaded() && !providerReady('github') ? 'GitHub: todavía no está habilitado' : 'GitHub'">
+                      [title]="supabase.authSettingsLoaded() && !providerReady('github') ? ('{0}: todavía no está habilitado' | t: 'GitHub') : 'GitHub'">
                 <ion-icon name="logo-github" />
               </button>
               <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('facebook')"
                       (click)="provider('facebook')" [disabled]="busy()"
-                      [title]="supabase.authSettingsLoaded() && !providerReady('facebook') ? 'Facebook: todavía no está habilitado' : 'Facebook'">
+                      [title]="supabase.authSettingsLoaded() && !providerReady('facebook') ? ('{0}: todavía no está habilitado' | t: 'Facebook') : 'Facebook'">
                 <ion-icon name="logo-facebook" />
               </button>
             </div>
             @if (supabase.authSettingsLoaded() && !providerReady('google') && !providerReady('github') && !providerReady('facebook')) {
-              <p class="prov-hint">Los proveedores sociales todavía no están habilitados en Supabase.</p>
+              <p class="prov-hint">{{ 'Los proveedores sociales todavía no están habilitados en Supabase.' | t }}</p>
             }
           </div>
         </form>
@@ -174,7 +169,7 @@
     @if (fabOpen()) {
       <div class="quick-menu">
         <button type="button" class="q-item" (click)="demo()">
-          <app-xmb-icon nombre="catalogo" /> <span>Probar con cuenta demo</span>
+          <app-xmb-icon nombre="catalogo" /> <span>{{ 'Probar con cuenta demo' | t }}</span>
         </button>
         @for (u of recent(); track u.email) {
           <button type="button" class="q-item" (click)="useRecent(u)">
@@ -185,7 +180,7 @@
       </div>
     }
     <button type="button" class="fab" (click)="fabOpen.set(!fabOpen())"
-            title="Acceso rápido: demo y usuarios de esta PC">
+            [title]="'Acceso rápido: demo y usuarios de esta PC' | t">
       <ion-icon name="person-circle-outline" />
     </button>
   </div>

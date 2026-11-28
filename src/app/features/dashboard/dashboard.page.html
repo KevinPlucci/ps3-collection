@@ -5,14 +5,14 @@
     <section class="hero card">
       <app-ps3-console class="consola" [led]="collection.ownedCount() ? 'verde' : 'rojo'" />
       <div class="hero-txt">
-        <p class="kicker">Tu PS3 · progreso de la colección</p>
+        <p class="kicker">{{ 'Tu PS3 · progreso de la colección' | t }}</p>
         <div class="big">{{ gamesPct() | number: '1.1-1' }}<span class="pct">%</span></div>
         <div class="meter">
           <i [style.width.%]="gamesPct()" [style.min-width.px]="minFillPx(modeProgress().done)"></i>
         </div>
         <p class="sub">
-          <b>{{ modeProgress().done | number }}</b> de {{ modeProgress().total | number }} {{ modeProgress().unit }}
-          según tu criterio de colección
+          <b>{{ modeProgress().done | number }}</b> {{ 'de' | t }} {{ modeProgress().total | number }} {{ modeProgress().unit | t }}
+          {{ 'según tu criterio de colección' | t }}
         </p>
       </div>
     </section>
@@ -20,37 +20,37 @@
     <!-- ================= KPIs ================= -->
     <div class="kpis">
       <div class="tile">
-        <div class="label">Ediciones que tengo</div>
+        <div class="label">{{ 'Ediciones que tengo' | t }}</div>
         <div class="value">{{ collection.ownedCount() | number }}<span class="of">/{{ catalog.totalEditions() | number }}</span></div>
-        <div class="delta">contando reediciones y regiones</div>
+        <div class="delta">{{ 'contando reediciones y regiones' | t }}</div>
       </div>
       <div class="tile">
-        <div class="label">Región más avanzada</div>
+        <div class="label">{{ 'Región más avanzada' | t }}</div>
         @if (topRegion(); as top) {
-          <div class="value">{{ top.label }}</div>
-          <div class="delta">{{ top.owned | number }} de {{ top.total | number }} ediciones ({{ top.pct | number: '1.1-1' }} %)</div>
+          <div class="value">{{ top.label | t }}</div>
+          <div class="delta">{{ top.owned | number }} {{ 'de' | t }} {{ top.total | number }} {{ 'ediciones (' | t }}{{ top.pct | number: '1.1-1' }} %)</div>
         }
       </div>
       <div class="tile">
-        <div class="label">Cajas escaneadas</div>
+        <div class="label">{{ 'Cajas escaneadas' | t }}</div>
         <div class="value">{{ escaneadas() | number }}<span class="of">/{{ collection.ownedCount() | number }}</span></div>
-        <div class="delta">de tus ediciones, con el código de barras vinculado</div>
+        <div class="delta">{{ 'de tus ediciones, con el código de barras vinculado' | t }}</div>
       </div>
       <div class="tile">
-        <div class="label">Jugados en tu PS3</div>
+        <div class="label">{{ 'Jugados en tu PS3' | t }}</div>
         @if (trofeosPsn().juegos) {
-          <div class="value">{{ trofeosPsn().juegos | number }}<span class="of"> juegos</span></div>
-          <div class="delta">{{ trofeosPsn().ganados | number }} de {{ trofeosPsn().total | number }} trofeos ganados en PSN</div>
+          <div class="value">{{ trofeosPsn().juegos | number }}<span class="of"> {{ 'juegos' | t }}</span></div>
+          <div class="delta">{{ trofeosPsn().ganados | number }} {{ 'de' | t }} {{ trofeosPsn().total | number }} {{ 'trofeos ganados en PSN' | t }}</div>
         } @else {
           <div class="value">—</div>
-          <div class="delta">Importá tu cuenta PSN desde Míos</div>
+          <div class="delta">{{ 'Importá tu cuenta PSN desde Míos' | t }}</div>
         }
       </div>
       @if (prices.available()) {
         <div class="tile">
-          <div class="label">Valor estimado</div>
+          <div class="label">{{ 'Valor estimado' | t }}</div>
           <div class="value">{{ collectionValue().sum | precio }}</div>
-          <div class="delta">{{ collectionValue().priced }} de {{ collection.ownedCount() }} ediciones con precio</div>
+          <div class="delta">{{ collectionValue().priced }} {{ 'de' | t }} {{ collection.ownedCount() }} {{ 'ediciones con precio' | t }}</div>
         </div>
       }
     </div>
@@ -59,24 +59,24 @@
     <section class="card">
       <div class="card-head">
         <div>
-          <h2 class="ps3-titulo"><app-xmb-icon nombre="dashboard" />Ediciones por año de lanzamiento</h2>
+          <h2 class="ps3-titulo"><app-xmb-icon nombre="dashboard" />{{ 'Ediciones por año de lanzamiento' | t }}</h2>
           <p class="muted">
-            Catálogo mundial {{ rangoAnios() }} · las ediciones sin fecha confiable no se grafican
+            {{ 'Catálogo mundial' | t }} {{ rangoAnios() }} {{ '· las ediciones sin fecha confiable no se grafican' | t }}
           </p>
         </div>
         <button class="table-toggle" (click)="showTable.set(!showTable())">
-          {{ showTable() ? 'Ver gráfico' : 'Ver tabla' }}
+          {{ (showTable() ? 'Ver gráfico' : 'Ver tabla') | t }}
         </button>
       </div>
 
       <div class="legend">
-        <span><i class="sw own"></i> Tengo</span>
-        <span><i class="sw rest"></i> Me falta</span>
+        <span><i class="sw own"></i> {{ 'Tengo' | t }}</span>
+        <span><i class="sw rest"></i> {{ 'Me falta' | t }}</span>
       </div>
 
       @if (!showTable()) {
         <div class="chart" role="img"
-             aria-label="Columnas de ediciones por año, con la parte que tengo destacada">
+             [attr.aria-label]="'Columnas de ediciones por año, con la parte que tengo destacada' | t">
           @for (b of yearBars(); track b.year) {
             <div class="slot">
               @if (b.year === peakYear().year) {
@@ -89,15 +89,15 @@
               <div class="x-label">’{{ b.year % 100 < 10 ? '0' + (b.year % 100) : b.year % 100 }}</div>
               <div class="tip">
                 <b>{{ b.year }}</b><br />
-                {{ b.total | number }} ediciones<br />
-                Tengo {{ b.owned }}
+                {{ b.total | number }} {{ 'ediciones' | t }}<br />
+                {{ 'Tengo' | t }} {{ b.owned }}
               </div>
             </div>
           }
         </div>
       } @else {
         <table class="data-table">
-          <thead><tr><th>Año</th><th>Ediciones</th><th>Tengo</th><th>%</th></tr></thead>
+          <thead><tr><th>{{ 'Año' | t }}</th><th>{{ 'Ediciones' | t }}</th><th>{{ 'Tengo' | t }}</th><th>%</th></tr></thead>
           <tbody>
             @for (b of yearBars(); track b.year) {
               <tr>
@@ -114,12 +114,12 @@
 
     <!-- ================= Progreso por región ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="catalogo" />Progreso por región</h2>
-      <p class="muted">Ediciones que tenés sobre el total de cada región</p>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="catalogo" />{{ 'Progreso por región' | t }}</h2>
+      <p class="muted">{{ 'Ediciones que tenés sobre el total de cada región' | t }}</p>
       <div class="meters">
         @for (m of regionMeters(); track m.region) {
           <div class="meter-row">
-            <span class="m-label">{{ m.label }} <span class="m-code">{{ m.region }}</span></span>
+            <span class="m-label">{{ m.label | t }} <span class="m-code">{{ m.region }}</span></span>
             <div class="m-bar">
               <i [style.width.%]="m.pct" [style.min-width.px]="minFillPx(m.owned)"></i>
             </div>
@@ -132,12 +132,12 @@
     <!-- ================= Tipo de caja ================= -->
     @if (tiposCaja().length) {
       <section class="card">
-        <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Tus ediciones por tipo de caja</h2>
-        <p class="muted">Original o reedición (Platinum, Greatest Hits, The Best…), según el catálogo o lo que anotó el escáner</p>
+        <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />{{ 'Tus ediciones por tipo de caja' | t }}</h2>
+        <p class="muted">{{ 'Original o reedición (Platinum, Greatest Hits, The Best…), según el catálogo o lo que anotó el escáner' | t }}</p>
         <div class="meters">
           @for (t of tiposCaja(); track t.tipo) {
             <div class="meter-row">
-              <span class="m-label">{{ t.tipo }}</span>
+              <span class="m-label">{{ t.tipo | t }}</span>
               <div class="m-bar"><i [style.width.%]="t.pct" [style.min-width.px]="minFillPx(t.n)"></i></div>
               <span class="m-value">{{ t.n | number }} · {{ t.pct | number: '1.0-0' }} %</span>
             </div>
@@ -148,7 +148,7 @@
 
     <!-- ================= Últimos agregados ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Últimos agregados</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />{{ 'Últimos agregados' | t }}</h2>
       @if (recent().length) {
         <div class="recent">
           @for (r of recent(); track r.edition.id) {
@@ -160,7 +160,7 @@
           }
         </div>
       } @else {
-        <p class="muted">Todavía no marcaste ningún juego — empezá por la pestaña Catálogo.</p>
+        <p class="muted">{{ 'Todavía no marcaste ningún juego — empezá por la pestaña Catálogo.' | t }}</p>
       }
     </section>
 

@@ -3,6 +3,7 @@ import {
   untracked,
 } from '@angular/core';
 import { Edition, coverUrls } from '../../core/models';
+import { TPipe } from '../../core/i18n';
 
 /**
  * Carátula de GameTDB con cadena de fallback de idiomas y una silueta de
@@ -12,6 +13,7 @@ import { Edition, coverUrls } from '../../core/models';
 @Component({
   selector: 'app-cover-img',
   standalone: true,
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Sin loading="lazy" a propósito: la URL se asigna recién cuando la carátula
   // está a la vista y le toca turno. Con lazy, una tarjeta que se ocultaba
@@ -53,7 +55,7 @@ import { Edition, coverUrls } from '../../core/models';
           <rect x="20" y="49" width="29" height="3" rx="1.5" fill="#3a3e47" />
           <rect x="20" y="56" width="20" height="3" rx="1.5" fill="#30343c" />
         </svg>
-        <span class="ni-txt">Sin carátula</span>
+        <span class="ni-txt">{{ 'Sin carátula' | t }}</span>
         <span class="ni-ser">{{ serial() }}</span>
       </div>
     }

@@ -59,6 +59,9 @@ Servicios principales de `core/`:
 | `codigos.ts` | Nombre de tienda → juego, región por prefijo GS1, reedición |
 | `pending-ops.ts` | Registro de cambios sin subir (reconciliación al abrir) |
 | `validacion.ts` | Reglas de validación de todos los campos |
+| `i18n.ts`, `i18n.en.ts` | Idioma: `t()` y el pipe `t`; la clave es el texto en español |
+| `theme.service.ts` | Tema: color del fondo, onda y modo claro/oscuro (`data-modo` en `<html>`) |
+| `moneda.service.ts` | Moneda para mostrar (USD/ARS); los precios se guardan en USD |
 | `wishlist.service.ts`, `checklist.service.ts`, `prices.service.ts` | Wishlist, checklist/trofeos, precios |
 
 ## 4. Sincronización
@@ -88,9 +91,8 @@ migraciones**: se aplican por SQL (SQL Editor o `npx supabase db query --linked 
 Todas con RLS por `user_id`. `20261026120000_validaciones.sql` agrega los límites de
 validación (`NOT VALID`: rigen para filas nuevas).
 
-> **Pendiente:** `20261101120000_variante_codigos.sql` (columna `barcode_links.variante`)
-> no está aplicada en producción. Hay que aplicarla **antes** de publicar la rama
-> `ps3-xmb`: la app nueva manda esa columna en cada vínculo.
+> **Pendiente:** `20261128150000_borrar_cuenta.sql` (función `borrar_mi_cuenta`, para
+> «Borrar mi cuenta» en Ajustes) no está aplicada en producción.
 
 Edge Functions (`supabase/functions/`):
 
@@ -132,12 +134,24 @@ existen: `ORIGEN_FUNCIONES` (en `models.ts`) las pide al sitio publicado.
   y la «PAL Packaging Variant List» de la wiki de Redump (edición y código de cada
   caja PAL; sin API).
 
-## 8. Carátulas y catálogo
+## 8. Idioma y tema
+
+- **Idioma:** la app está escrita en español y ese texto es la clave. Las plantillas usan
+  `{{ 'Texto' | t }}` y el código `t('Texto {0}', dato)`; `i18n.en.ts` tiene el inglés. Una
+  frase sin traducir se ve en español. Para agregar textos: envolverlos así y sumar la
+  traducción (el test de `i18n.spec.ts` verifica que los `{0}` coincidan).
+- **Modo claro:** los colores de la interfaz usan `--tinta-rgb`, `--hundido-rgb` y
+  `--texto-fuerte` (`global.scss`), que `[data-modo=claro]` invierte. Nada de blanco o
+  negro fijo en estilos nuevos, salvo los brillos (glow), que son luz.
+
+## 9. Carátulas y catálogo
 
 ```bash
 node scripts/scan_covers.mjs   # resuelve el idioma de cada carátula (índice de los ZIP de GameTDB, ~1 min)
 python scripts/build_seed.py   # descarga GameTDB + Redump y regenera supabase/seed.sql
 python scripts/build_assets.py # regenera src/assets/catalog.json (usa scripts/cache/covers.json)
+python scripts/corregir_anios.py # corrige solo los años de catalog.json (sin tocar seriales)
+python scripts/codigos_redump.py # src/assets/codigos.json: cajas PAL con su código (wiki de Redump)
 ```
 
 `scan_covers.mjs` lee solo el índice de los paquetes por idioma (pedidos Range,
@@ -148,7 +162,7 @@ El cache de descargas queda en `scripts/cache/` (borrarlo para forzar datos fres
 `seed.sql` es el seed inicial (asume tablas vacías); actualizar una base ya poblada
 con usuarios requiere el upsert por `serial_code`.
 
-## 9. App de Android
+## 10. App de Android
 
 Plataforma en `android/` con permiso de cámara. Alcanza con JDK 21 y el SDK de
 Android (plataforma 36, build-tools 35); no hace falta Android Studio:
@@ -162,7 +176,7 @@ cd android && ./gradlew assembleDebug   # con JAVA_HOME y ANDROID_HOME
 Es un APK firmado con la clave de debug de la PC que lo compila: para instalarlo
 sobre otro compilado en otra máquina, primero hay que desinstalar el anterior.
 
-## 10. Configuración de servicios (una vez)
+## 11. Configuración de servicios (una vez)
 
 1. **Supabase**: *Settings → API* → Project URL y anon key en
    `src/environments/environment*.ts`. Esquema y catálogo: ejecutar

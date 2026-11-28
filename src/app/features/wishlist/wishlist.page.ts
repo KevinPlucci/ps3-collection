@@ -13,6 +13,7 @@ import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { PrecioPipe } from '../../shared/precio.pipe';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
+import { TPipe } from '../../core/i18n';
 
 interface WishRow {
   wish: WishItem;
@@ -25,7 +26,7 @@ interface WishRow {
 @Component({
   selector: 'app-wishlist',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     IonContent, IonSelect, IonSelectOption, IonIcon, CoverImgComponent, XmbIconComponent, PrecioPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

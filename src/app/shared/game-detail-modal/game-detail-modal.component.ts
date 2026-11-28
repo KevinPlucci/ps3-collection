@@ -10,6 +10,7 @@ import { XmbIconComponent } from '../ps3/xmb-icon.component';
 import { InfoCardComponent } from './cards/info-card.component';
 import { ProgressCardComponent } from './cards/progress-card.component';
 import { TrophyCardComponent } from './cards/trophy-card.component';
+import { TPipe } from '../../core/i18n';
 
 type Tab = 'info' | 'trophy' | 'progress';
 
@@ -24,7 +25,7 @@ type Tab = 'info' | 'trophy' | 'progress';
 @Component({
   selector: 'app-game-detail-modal',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent,
     InfoCardComponent, TrophyCardComponent, ProgressCardComponent, PsBtnComponent, XmbIconComponent,
   ],
@@ -35,8 +36,8 @@ type Tab = 'info' | 'trophy' | 'progress';
         <ion-title>{{ game.t }}</ion-title>
         <ion-buttons slot="end">
           <!-- como en la PS3: ○ vuelve -->
-          <ion-button class="volver" (click)="close()" aria-label="Volver">
-            <app-ps-btn tipo="circulo" /><span class="volver-txt">Volver</span>
+          <ion-button class="volver" (click)="close()" [attr.aria-label]="'Volver' | t">
+            <app-ps-btn tipo="circulo" /><span class="volver-txt">{{ 'Volver' | t }}</span>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -46,16 +47,16 @@ type Tab = 'info' | 'trophy' | 'progress';
       <div class="cards">
         <button class="sel-card" [class.on]="tab() === 'info'" (click)="tab.set('info')">
           <app-xmb-icon class="ico" nombre="info" />
-          <span class="lbl">Información</span>
+          <span class="lbl">{{ 'Información' | t }}</span>
         </button>
         <button class="sel-card" [class.on]="tab() === 'trophy'" (click)="tab.set('trophy')">
           <app-xmb-icon class="ico" nombre="trofeos" />
-          <span class="lbl">Trofeos</span>
+          <span class="lbl">{{ 'Trofeos' | t }}</span>
           @if (trophyTotal()) { <span class="mini">{{ trophyDone() }}/{{ trophyTotal() }}</span> }
         </button>
         <button class="sel-card" [class.on]="tab() === 'progress'" (click)="tab.set('progress')">
           <app-xmb-icon class="ico" nombre="progreso" />
-          <span class="lbl">Porcentaje</span>
+          <span class="lbl">{{ 'Porcentaje' | t }}</span>
           @if (progressTotal()) { <span class="mini">{{ progressPct() }}%</span> }
         </button>
       </div>

@@ -2,22 +2,20 @@
   <div class="wrap xmb-entrada">
 
     <p class="muted intro">
-      Escaneá el código de barras de la caja y el juego se suma a Míos. Si solo
-      querés saber si ya lo tenés (por ejemplo, en una tienda), elegí «Solo
-      consultar». Los códigos que vincules quedan guardados para la próxima.
+      {{ 'Escaneá el código de barras de la caja y el juego se suma a Míos. Si solo querés saber si ya lo tenés (por ejemplo, en una tienda), elegí «Solo consultar». Los códigos que vincules quedan guardados para la próxima.' | t }}
     </p>
 
     <!-- ================= Cámara ================= -->
     <section class="card">
-      <div class="modo" role="radiogroup" aria-label="Qué hacer al escanear">
-        <span class="modo-lbl">Al escanear:</span>
+      <div class="modo" role="radiogroup" [attr.aria-label]="'Qué hacer al escanear' | t">
+        <span class="modo-lbl">{{ 'Al escanear:' | t }}</span>
         <button type="button" role="radio" [class.on]="modo() === 'agregar'"
                 [attr.aria-checked]="modo() === 'agregar'" (click)="elegirModo('agregar')">
-          <app-xmb-icon nombre="mios" /> Agregar a Míos
+          <app-xmb-icon nombre="mios" /> {{ 'Agregar a Míos' | t }}
         </button>
         <button type="button" role="radio" [class.on]="modo() === 'consultar'"
                 [attr.aria-checked]="modo() === 'consultar'" (click)="elegirModo('consultar')">
-          <app-xmb-icon nombre="info" /> Solo consultar
+          <app-xmb-icon nombre="info" /> {{ 'Solo consultar' | t }}
         </button>
       </div>
       <div class="cam-box" [class.active]="scanning()">
@@ -28,32 +26,32 @@
         @if (!scanning()) {
           <div class="cam-off">
             <app-xmb-icon nombre="escanear" />
-            <p>Cámara apagada</p>
+            <p>{{ 'Cámara apagada' | t }}</p>
           </div>
         }
       </div>
       <div class="row">
         @if (!scanning()) {
           <ion-button (click)="startCamera()">
-            <ion-icon slot="start" name="camera-outline" /> Iniciar cámara
+            <ion-icon slot="start" name="camera-outline" /> {{ 'Iniciar cámara' | t }}
           </ion-button>
         } @else {
           <ion-button color="medium" fill="outline" (click)="stopCamera()">
-            <ion-icon slot="start" name="stop-circle-outline" /> Detener
+            <ion-icon slot="start" name="stop-circle-outline" /> {{ 'Detener' | t }}
           </ion-button>
         }
         <form class="manual" (submit)="$event.preventDefault(); manualSubmit(manual)">
           <input #manual name="codigoManual" type="text" inputmode="numeric" maxlength="20" autocomplete="off"
-                 placeholder="…o escribí el código (EAN/UPC)" [class.bad]="!!manualError()"
+                 [placeholder]="'…o escribí el código (EAN/UPC)' | t" [class.bad]="!!manualError()"
                  (input)="manualError.set(null)" aria-describedby="error-codigo" />
-          <ion-button type="submit" fill="outline">Buscar</ion-button>
+          <ion-button type="submit" fill="outline">{{ 'Buscar' | t }}</ion-button>
         </form>
       </div>
-      @if (manualError()) { <p class="error" id="error-codigo">{{ manualError() }}</p> }
-      @if (cameraError()) { <p class="error">{{ cameraError() }}</p> }
+      @if (manualError()) { <p class="error" id="error-codigo">{{ manualError() | t }}</p> }
+      @if (cameraError()) { <p class="error">{{ cameraError() | t }}</p> }
       @if (!camaraDisponible) {
         <p class="muted">
-          ⚠ Este navegador no permite usar la cámara. La entrada manual funciona igual.
+          {{ '⚠ Este navegador no permite usar la cámara. La entrada manual funciona igual.' | t }}
         </p>
       }
     </section>
@@ -64,27 +62,27 @@
         <div class="r-cover"><app-cover-img [edition]="h.edition" [fallbacks]="h.game.eds" [overrideUrl]="barcodes.coverFor(h.serial)" /></div>
         <div class="r-info">
           <div class="verdict">
-            @if (h.agregado) { ✔ Agregado a Míos }
-            @else if (h.dePsn) { ✔ Pasó a tu colección }
-            @else if (isOwned(h.serial)) { ✔ {{ modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!' }} }
-            @else { ✘ No la tenés }
+            @if (h.agregado) { {{ '✔ Agregado a Míos' | t }} }
+            @else if (h.dePsn) { {{ '✔ Pasó a tu colección' | t }} }
+            @else if (isOwned(h.serial)) { ✔ {{ (modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!') | t }} }
+            @else { {{ '✘ No la tenés' | t }} }
           </div>
           <div class="r-title">
             {{ h.edition.ft ?? h.game.t }}
             @if (barcodes.varianteDe(h.code); as v) { <span class="chip-variante">{{ v }}</span> }
           </div>
           <div class="r-meta">
-            {{ REGION_LABEL[h.edition.r] }} · {{ h.edition.y || 's/f' }} · {{ h.serial }}
-            <br />código {{ h.code }} · <a (click)="unlink()">¿vínculo equivocado?</a>
+            {{ REGION_LABEL[h.edition.r] | t }} · {{ h.edition.y || ('s/f' | t) }} · {{ h.serial }}
+            <br />{{ 'código' | t }} {{ h.code }} · <a (click)="unlink()">{{ '¿vínculo equivocado?' | t }}</a>
           </div>
-          @if (h.auto) { <p class="r-nota">🔎 Lo reconoció la base de códigos.</p> }
-          @if (h.deLista) { <p class="r-nota">📦 Caja reconocida por la lista de variantes de Redump.</p> }
-          @if (h.reemplazo) { <p class="r-nota">Reemplazó a {{ h.reemplazo }}, la edición que había supuesto la importación de PSN.</p> }
-          @if (h.dePsn) { <p class="r-nota">Ya figuraba en Míos por PSN; ahora está en «Mi colección».</p> }
+          @if (h.auto) { <p class="r-nota">{{ '🔎 Lo reconoció la base de códigos.' | t }}</p> }
+          @if (h.deLista) { <p class="r-nota">{{ '📦 Caja reconocida por la lista de variantes de Redump.' | t }}</p> }
+          @if (h.reemplazo) { <p class="r-nota">{{ 'Reemplazó a' | t }} {{ h.reemplazo }}{{ ', la edición que había supuesto la importación de PSN.' | t }}</p> }
+          @if (h.dePsn) { <p class="r-nota">{{ 'Ya figuraba en Míos por PSN; ahora está en «Mi colección».' | t }}</p> }
           <label class="r-own">
             <input type="checkbox" name="tengoEdicion" [checked]="isOwned(h.serial)"
                    (change)="toggleOwned(h.serial, $event)" />
-            La tengo
+            {{ 'La tengo' | t }}
           </label>
           <div class="row">
             <ion-button size="small" fill="outline"
@@ -93,9 +91,9 @@
               {{ wished(h.game.k) ? '💔 Sacar de wishlist' : '💙 Lo quiero' }}
             </ion-button>
             @if (h.agregado) {
-              <ion-button size="small" fill="outline" (click)="deshacer()"><app-ps-btn tipo="circulo" /> Deshacer</ion-button>
+              <ion-button size="small" fill="outline" (click)="deshacer()"><app-ps-btn tipo="circulo" /> {{ 'Deshacer' | t }}</ion-button>
             }
-            <ion-button size="small" (click)="scanNext()"><app-ps-btn tipo="cruz" /> Escanear otro</ion-button>
+            <ion-button size="small" (click)="scanNext()"><app-ps-btn tipo="cruz" /> {{ 'Escanear otro' | t }}</ion-button>
           </div>
         </div>
       </section>
@@ -104,44 +102,42 @@
     <!-- ================= Código desconocido: vincular ================= -->
     @if (unknownCode(); as code) {
       <section class="card">
-        <h2>Código nuevo: {{ code }}</h2>
+        <h2>{{ 'Código nuevo:' | t }} {{ code }}</h2>
         <p class="muted">
-          Este código todavía no está vinculado a ninguna edición — los vínculos
-          se crean una sola vez y quedan para siempre. Buscá el juego y elegí la
-          edición que corresponde a la caja que tenés en la mano{{ modo() === 'agregar' ? ' (se suma a Míos)' : '' }}:
+          {{ 'Este código todavía no está vinculado a ninguna edición — los vínculos se crean una sola vez y quedan para siempre. Buscá el juego y elegí la edición que corresponde a la caja que tenés en la mano' | t }}{{ modo() === 'agregar' ? (' (se suma a Míos)' | t) : '' }}:
         </p>
         @if (sugerido(); as g) {
           <!-- la base de códigos reconoció el juego: elegir la edición y listo -->
           <div class="sugerido" #cajaSugerido>
             <p class="s-titulo">
-              Es <b>{{ g.t }}</b>@if (variante(); as v) { <span class="chip-variante">{{ v }}</span> } — tocá la edición de tu caja:
+              {{ 'Es' | t }} <b>{{ g.t }}</b>@if (variante(); as v) { <span class="chip-variante">{{ v }}</span> } {{ '— tocá la edición de tu caja:' | t }}
             </p>
             <div class="lg-eds">
               @for (e of (verTodas() ? g.eds : candidatas()); track e.id) {
                 <button class="lg-ed s-ed" (click)="linkEdition(g, e)">
-                  {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}@if (e.v) { · {{ e.v }} }
+                  {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}@if (e.v) { · {{ e.v | t }} }
                 </button>
               }
             </div>
             @if (!verTodas() && candidatas().length < g.eds.length) {
               <button type="button" class="s-todas" (click)="verTodas.set(true)">
-                Ver las {{ g.eds.length }} ediciones (no es ninguna de estas)
+                {{ 'Ver las' | t }} {{ g.eds.length }} {{ 'ediciones (no es ninguna de estas)' | t }}
               </button>
             }
             @if (variante(); as v) {
-              <p class="s-fuente">La {{ v }} lleva el mismo serial que la edición original (en la caja, con «/P»): elegí la de tu región y queda anotada como {{ v }}.</p>
+              <p class="s-fuente">{{ 'La' | t }} {{ v }} {{ 'lleva el mismo serial que la edición original (en la caja, con «/P»): elegí la de tu región y queda anotada como' | t }} {{ v }}.</p>
             }
-            @if (upcHint(); as hint) { <p class="s-fuente">Según la base de códigos: {{ hint }}</p> }
+            @if (upcHint(); as hint) { <p class="s-fuente">{{ 'Según la base de códigos:' | t }} {{ hint }}</p> }
           </div>
         } @else if (upcHint(); as hint) {
-          <p class="hint">💡 Según la base de códigos, el producto es: <b>{{ hint }}</b></p>
+          <p class="hint">{{ '💡 Según la base de códigos, el producto es:' | t }} <b>{{ hint }}</b></p>
         } @else if (upcSinRespuesta()) {
-          <p class="muted">La base de códigos no respondió (sin conexión o se agotaron las consultas del día): buscalo a mano.</p>
+          <p class="muted">{{ 'La base de códigos no respondió (sin conexión o se agotaron las consultas del día): buscalo a mano.' | t }}</p>
         }
         @if (upcImage(); as img) {
-          <img class="upc-preview" [src]="img" alt="Foto del producto según la base de códigos" />
+          <img class="upc-preview" [src]="img" [alt]="'Foto del producto según la base de códigos' | t" />
         }
-        <input class="search" name="buscarJuego" type="text" placeholder="Buscar juego por título o serial…"
+        <input class="search" name="buscarJuego" type="text" [placeholder]="'Buscar juego por título o serial…' | t"
                maxlength="100"
                [value]="query()" (input)="query.set($any($event.target).value)" />
         @for (g of results(); track g.k) {
@@ -150,20 +146,20 @@
             <div class="lg-eds">
               @for (e of g.eds; track e.id) {
                 <button class="lg-ed" (click)="linkEdition(g, e)">
-                  {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}
+                  {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}
                 </button>
               }
             </div>
           </div>
         }
         <div class="row">
-          <ion-button size="small" fill="outline" (click)="scanNext()"><app-ps-btn tipo="circulo" /> Cancelar</ion-button>
+          <ion-button size="small" fill="outline" (click)="scanNext()"><app-ps-btn tipo="circulo" /> {{ 'Cancelar' | t }}</ion-button>
         </div>
       </section>
     }
 
     <p class="muted foot">
-      Códigos vinculados hasta ahora: <b>{{ barcodes.count() }}</b> · se incluyen en tu respaldo.
+      {{ 'Códigos vinculados hasta ahora:' | t }} <b>{{ barcodes.count() }}</b> {{ '· se incluyen en tu respaldo.' | t }}
     </p>
 
   </div>
@@ -176,24 +172,24 @@
           <app-cover-img [edition]="h.edition" [fallbacks]="h.game.eds" [overrideUrl]="barcodes.coverFor(h.serial)" />
         </div>
         <div class="c-info">
-          <p class="c-kicker">Juego escaneado</p>
+          <p class="c-kicker">{{ 'Juego escaneado' | t }}</p>
           <h2 id="cartel-titulo">
             {{ h.edition.ft ?? h.game.t }}
             @if (barcodes.varianteDe(h.code); as v) { <span class="chip-variante">{{ v }}</span> }
           </h2>
-          <p class="c-meta">{{ REGION_LABEL[h.edition.r] }} · {{ h.edition.y || 's/f' }} · {{ h.serial }}</p>
+          <p class="c-meta">{{ REGION_LABEL[h.edition.r] | t }} · {{ h.edition.y || ('s/f' | t) }} · {{ h.serial }}</p>
           <p class="c-veredicto">
-            @if (h.agregado) { ✔ Agregado a Míos }
-            @else if (h.dePsn) { ✔ Pasó a tu colección }
-            @else if (isOwned(h.serial)) { ✔ {{ modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!' }} }
-            @else { ✘ No la tenés }
+            @if (h.agregado) { {{ '✔ Agregado a Míos' | t }} }
+            @else if (h.dePsn) { {{ '✔ Pasó a tu colección' | t }} }
+            @else if (isOwned(h.serial)) { ✔ {{ (modo() === 'agregar' ? 'Ya estaba en Míos' : '¡Ya la tenés!') | t }} }
+            @else { {{ '✘ No la tenés' | t }} }
           </p>
           <div class="c-botones">
-            <button type="button" class="c-btn principal" (click)="scanNext()"><app-ps-btn tipo="cruz" /> Escanear otro</button>
+            <button type="button" class="c-btn principal" (click)="scanNext()"><app-ps-btn tipo="cruz" /> {{ 'Escanear otro' | t }}</button>
             @if (h.agregado) {
-              <button type="button" class="c-btn" (click)="deshacer()"><app-ps-btn tipo="circulo" /> Deshacer</button>
+              <button type="button" class="c-btn" (click)="deshacer()"><app-ps-btn tipo="circulo" /> {{ 'Deshacer' | t }}</button>
             }
-            <button type="button" class="c-btn" (click)="cartel.set(false)">Ver detalle</button>
+            <button type="button" class="c-btn" (click)="cartel.set(false)">{{ 'Ver detalle' | t }}</button>
           </div>
         </div>
       </section>

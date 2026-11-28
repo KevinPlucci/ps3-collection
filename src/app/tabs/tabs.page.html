@@ -1,34 +1,34 @@
 <!-- Las categorías del XMB: fila de íconos arriba, el nombre solo bajo la elegida -->
 <ion-tabs>
   <ion-tab-bar slot="top" class="xmb-barra">
-    <ion-tab-button tab="catalogo" href="/tabs/catalogo" title="Catálogo">
+    <ion-tab-button tab="catalogo" href="/tabs/catalogo" [title]="'Catálogo' | t">
       <app-xmb-icon nombre="catalogo" />
-      <ion-label>Catálogo</ion-label>
+      <ion-label>{{ 'Catálogo' | t }}</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="mios" href="/tabs/mios" title="Míos">
+    <ion-tab-button tab="mios" href="/tabs/mios" [title]="'Míos' | t">
       <app-xmb-icon nombre="mios" />
-      <ion-label>Míos</ion-label>
+      <ion-label>{{ 'Míos' | t }}</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="dashboard" href="/tabs/dashboard" title="Dashboard">
+    <ion-tab-button tab="dashboard" href="/tabs/dashboard" [title]="'Dashboard' | t">
       <app-xmb-icon nombre="dashboard" />
-      <ion-label>Dashboard</ion-label>
+      <ion-label>{{ 'Dashboard' | t }}</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="wishlist" href="/tabs/wishlist" title="Wishlist">
+    <ion-tab-button tab="wishlist" href="/tabs/wishlist" [title]="'Wishlist' | t">
       <app-xmb-icon nombre="wishlist" />
-      <ion-label>Wishlist</ion-label>
+      <ion-label>{{ 'Wishlist' | t }}</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="escanear" href="/tabs/escanear" title="Escanear">
+    <ion-tab-button tab="escanear" href="/tabs/escanear" [title]="'Escanear' | t">
       <app-xmb-icon nombre="escanear" />
-      <ion-label>Escanear</ion-label>
+      <ion-label>{{ 'Escanear' | t }}</ion-label>
     </ion-tab-button>
 
-    <ion-tab-button tab="ajustes" href="/tabs/ajustes" title="Ajustes">
+    <ion-tab-button tab="ajustes" href="/tabs/ajustes" [title]="'Ajustes' | t">
       <app-xmb-icon nombre="ajustes" />
-      <ion-label>Ajustes</ion-label>
+      <ion-label>{{ 'Ajustes' | t }}</ion-label>
     </ion-tab-button>
   </ion-tab-bar>
 </ion-tabs>

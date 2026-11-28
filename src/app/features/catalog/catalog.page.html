@@ -2,18 +2,18 @@
   <ion-toolbar>
     <!-- barra única compacta (#11) -->
     <div class="bar">
-      <ion-searchbar placeholder="Buscar por título o serial…" [debounce]="150" maxlength="100"
+      <ion-searchbar [placeholder]="'Buscar por título o serial…' | t" [debounce]="150" maxlength="100"
                      [value]="query()" (ionInput)="onSearch($event)" />
       @if (voiceSupported) {
         <button class="ctl mic" [class.on]="listening()" (click)="toggleVoice()"
-                [title]="listening() ? 'Escuchando… tocá para frenar' : 'Buscar por voz'"
-                [attr.aria-label]="listening() ? 'Dejar de escuchar' : 'Buscar por voz'">
+                [title]="(listening() ? 'Escuchando… tocá para frenar' : 'Buscar por voz') | t"
+                [attr.aria-label]="(listening() ? 'Dejar de escuchar' : 'Buscar por voz') | t">
           <ion-icon name="mic-outline" aria-hidden="true" />
         </button>
       }
       <button class="ctl filters-btn" [class.open]="filtersOpen()"
-              (click)="filtersOpen.set(!filtersOpen())" title="Filtros y orden">
-        <ion-icon name="options-outline" aria-hidden="true" /><span class="lbl">Filtros</span>
+              (click)="filtersOpen.set(!filtersOpen())" [title]="'Filtros y orden' | t">
+        <ion-icon name="options-outline" aria-hidden="true" /><span class="lbl">{{ 'Filtros' | t }}</span>
         @if (activeFilters() > 0) { <span class="badge">{{ activeFilters() }}</span> }
       </button>
     </div>
@@ -22,55 +22,55 @@
     <div class="statline">
       <div class="mini-bar"><i [style.width.%]="progress() * 100"></i></div>
       <span>
-        {{ modeProgress().done | number }}/{{ modeProgress().total | number }} {{ modeProgress().unit }}
-        · {{ progress() * 100 | number: '1.1-1' }} % · mostrando {{ filtered().length | number }}
+        {{ modeProgress().done | number }}/{{ modeProgress().total | number }} {{ modeProgress().unit | t }}
+        · {{ progress() * 100 | number: '1.1-1' }} {{ '% · mostrando' | t }} {{ filtered().length | number }}
       </span>
     </div>
 
     <!-- panel desplegable de filtros (#11A) -->
     @if (filtersOpen()) {
       <div class="filters-panel">
-        <div class="chip region" [class.active]="!!region()" title="Región">
+        <div class="chip region" [class.active]="!!region()" [title]="'Región' | t">
           <ion-icon class="chip-icon" name="earth-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="region()" (ionChange)="setRegion($event)"
-                      aria-label="Región">
-            <ion-select-option value="">Todas</ion-select-option>
+                      [attr.aria-label]="'Región' | t">
+            <ion-select-option value="">{{ 'Todas' | t }}</ion-select-option>
             @for (r of regions; track r) {
-              <ion-select-option [value]="r">{{ REGION_LABEL[r] }} ({{ r }})</ion-select-option>
+              <ion-select-option [value]="r">{{ REGION_LABEL[r] | t }} ({{ r }})</ion-select-option>
             }
           </ion-select>
         </div>
-        <div class="chip year" [class.active]="!!year()" title="Año">
+        <div class="chip year" [class.active]="!!year()" [title]="'Año' | t">
           <ion-icon class="chip-icon" name="calendar-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="year()" (ionChange)="setYear($event)"
-                      aria-label="Año">
-            <ion-select-option value="">Todos</ion-select-option>
+                      [attr.aria-label]="'Año' | t">
+            <ion-select-option value="">{{ 'Todos' | t }}</ion-select-option>
             @for (y of catalog.allYears(); track y) {
               <ion-select-option [value]="y">{{ y }}</ion-select-option>
             }
           </ion-select>
         </div>
-        <div class="chip status" [class.active]="!!status()" title="Estado">
+        <div class="chip status" [class.active]="!!status()" [title]="'Estado' | t">
           <ion-icon class="chip-icon" name="checkmark-done-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="status()" (ionChange)="setStatus($event)"
-                      aria-label="Estado">
-            <ion-select-option value="">Todos</ion-select-option>
-            <ion-select-option value="owned">✔ Completos (según criterio)</ion-select-option>
-            <ion-select-option value="missing">✘ Me faltan</ion-select-option>
+                      [attr.aria-label]="'Estado' | t">
+            <ion-select-option value="">{{ 'Todos' | t }}</ion-select-option>
+            <ion-select-option value="owned">{{ '✔ Completos (según criterio)' | t }}</ion-select-option>
+            <ion-select-option value="missing">{{ '✘ Me faltan' | t }}</ion-select-option>
           </ion-select>
         </div>
-        <div class="chip sort" [class.active]="sortBy() !== 'title'" title="Orden">
+        <div class="chip sort" [class.active]="sortBy() !== 'title'" [title]="'Orden' | t">
           <ion-icon class="chip-icon" name="swap-vertical-outline" aria-hidden="true" />
           <ion-select interface="popover" [value]="sortBy()" (ionChange)="setSort($event)"
-                      aria-label="Orden">
-            <ion-select-option value="title">Título A–Z</ion-select-option>
-            <ion-select-option value="yearAsc">Año ↑</ion-select-option>
-            <ion-select-option value="yearDesc">Año ↓</ion-select-option>
-            <ion-select-option value="eds">Más ediciones</ion-select-option>
+                      [attr.aria-label]="'Orden' | t">
+            <ion-select-option value="title">{{ 'Título A–Z' | t }}</ion-select-option>
+            <ion-select-option value="yearAsc">{{ 'Año ↑' | t }}</ion-select-option>
+            <ion-select-option value="yearDesc">{{ 'Año ↓' | t }}</ion-select-option>
+            <ion-select-option value="eds">{{ 'Más ediciones' | t }}</ion-select-option>
           </ion-select>
         </div>
         @if (activeFilters() > 0) {
-          <button class="ctl clear" (click)="clearFilters()"><app-ps-btn tipo="cuadrado" /> Limpiar</button>
+          <button class="ctl clear" (click)="clearFilters()"><app-ps-btn tipo="cuadrado" /> {{ 'Limpiar' | t }}</button>
         }
       </div>
     }
@@ -79,9 +79,9 @@
 
 <ion-content>
   @if (!catalog.loaded()) {
-    <div class="empty">Cargando catálogo…</div>
+    <div class="empty">{{ 'Cargando catálogo…' | t }}</div>
   } @else if (!filtered().length) {
-    <div class="empty">No se encontraron juegos con esos filtros.</div>
+    <div class="empty">{{ 'No se encontraron juegos con esos filtros.' | t }}</div>
   } @else {
     <div class="grid xmb-entrada">
       @for (g of visible(); track g.t) {

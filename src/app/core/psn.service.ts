@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { t } from './i18n';
 import { BarcodeService } from './barcode.service';
 import { PSN_TYPE_TO_CATEGORY } from './checklist-categories';
 import { AddOptions, ChecklistItem, ChecklistService } from './checklist.service';
@@ -87,11 +88,17 @@ export interface TrophyImportResult {
 export const TextoSyncPsn = {
   resumen(r: ImportResult): string {
     const n = r.ajenos.length;
-    const base = `✓ Sincronizado con tu cuenta PSN: ${r.matched} ${r.matched === 1 ? 'juego' : 'juegos'} de PS3 encontrados.`;
-    if (!n) return base + ' No había datos de otra cuenta.';
+    const base = r.matched === 1
+      ? t('✓ Sincronizado con tu cuenta PSN: 1 juego de PS3 encontrados.')
+      : t('✓ Sincronizado con tu cuenta PSN: {0} juegos de PS3 encontrados.', r.matched);
+    if (!n) return base + t(' No había datos de otra cuenta.');
     const quitados = r.quitadosDeMios.length;
-    return base + ` Se borraron los datos de ${n} ${n === 1 ? 'juego' : 'juegos'} de otra cuenta PSN` +
-      (quitados ? ` y se ${quitados === 1 ? 'quitó 1' : `quitaron ${quitados}`} de Míos: ${r.quitadosDeMios.slice(0, 5).join(', ')}${quitados > 5 ? '…' : ''}.` : '.');
+    const borrados = n === 1
+      ? t(' Se borraron los datos de 1 juego de otra cuenta PSN')
+      : t(' Se borraron los datos de {0} juegos de otra cuenta PSN', n);
+    if (!quitados) return base + borrados + '.';
+    const lista = r.quitadosDeMios.slice(0, 5).join(', ') + (quitados > 5 ? '…' : '');
+    return base + borrados + (quitados === 1 ? t(' y se quitó 1 de Míos: {0}.', lista) : t(' y se quitaron {0} de Míos: {1}.', quitados, lista));
   },
 };
 
@@ -371,8 +378,7 @@ export class PsnService {
     const hit = name ? lista.find((g) => g.name === name) : undefined;
     if (!hit?.npCommId) {
       throw new PsnError(
-        'Ese juego no aparece entre los títulos con trofeos de tu cuenta PSN ' +
-        '(PSN solo expone los juegos que jugaste).',
+        'Ese juego no aparece entre los títulos con trofeos de tu cuenta PSN (PSN solo expone los juegos que jugaste).',
       );
     }
     // guardar el hallazgo: la próxima importación de este juego es una sola llamada
@@ -422,7 +428,7 @@ export class PsnService {
         return [k, l ? { ...p, npCommId: l.npCommId, platform: l.platform, agregado: l.agregado } : p];
       })));
     } catch (e) {
-      this.syncError.set('Progreso PSN sin sincronizar: ' + (e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('Progreso PSN sin sincronizar: {0}', e instanceof Error ? e.message : String(e)));
     }
   }
 

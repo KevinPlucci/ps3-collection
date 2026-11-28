@@ -11,6 +11,7 @@ import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
 import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
+import { TPipe, t } from '../../core/i18n';
 import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
@@ -81,8 +82,7 @@ export function mensajeErrorCamara(e: unknown): string {
   switch ((e as { name?: string })?.name) {
     case 'NotAllowedError':
     case 'SecurityError':
-      return 'No diste permiso para usar la cámara. Habilitalo desde el candado de la barra de direcciones ' +
-        '(o en los permisos de la app) y volvé a tocar «Iniciar cámara».';
+      return 'No diste permiso para usar la cámara. Habilitalo desde el candado de la barra de direcciones (o en los permisos de la app) y volvé a tocar «Iniciar cámara».';
     case 'NotFoundError':
     case 'OverconstrainedError':
       return 'No se encontró ninguna cámara en este dispositivo. Usá la entrada manual.';
@@ -130,7 +130,7 @@ type Suma = Pick<ScanHit, 'agregado' | 'reemplazo' | 'dePsn'>;
   selector: 'app-scanner',
   host: { '(document:keydown.escape)': 'cartel.set(false)' },
   standalone: true,
-  imports: [IonContent, IonButton, IonIcon, CoverImgComponent, PsBtnComponent, XmbIconComponent],
+  imports: [TPipe, IonContent, IonButton, IonIcon, CoverImgComponent, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scanner.page.html',
   styleUrls: ['./scanner.page.scss'],
@@ -312,14 +312,14 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       this.unknownCode.set(null);
       const titulo = resolved.edition.ft ?? resolved.game.t;
       void this.toast(
-        suma.agregado ? `Agregado a Míos: ${titulo}`
-        : this.modo() === 'agregar' ? `Ya estaba en Míos: ${titulo}`
-        : `Código ${code} → ${resolved.edition.id}`,
+        suma.agregado ? t('Agregado a Míos: {0}', titulo)
+        : this.modo() === 'agregar' ? t('Ya estaba en Míos: {0}', titulo)
+        : t('Código {0} → {1}', code, resolved.edition.id),
       );
     } else {
       this.hit.set(null);
       this.mostrarNuevo(code);
-      void this.toast(`Código ${code} leído: es nuevo, vinculalo abajo`);
+      void this.toast(t('Código {0} leído: es nuevo, vinculalo abajo', code));
     }
     // bajar hasta el resultado
     setTimeout(() => void this.content()?.scrollToBottom(350), 60);
@@ -404,12 +404,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.hit.set({ code, serial: edition.id, game, edition, ...suma, auto });
     this.cartel.set(true);
     this.unknownCode.set(null);
-    const titulo = (edition.ft ?? game.t) + (variante ? ` (${variante})` : '');
+    const titulo = (edition.ft ?? game.t) + (variante ? ` (${t(variante)})` : '');
     void this.toast(
-      suma.agregado ? `${auto ? 'Reconocido' : 'Código vinculado'} y agregado a Míos: ${titulo}`
-      : suma.dePsn ? `${titulo} pasó a tu colección (ya figuraba por PSN)`
-      : auto ? `Reconocido: ${titulo}`
-      : `Código ${code} vinculado a ${edition.id}.`,
+      suma.agregado ? t(auto ? 'Reconocido y agregado a Míos: {0}' : 'Código vinculado y agregado a Míos: {0}', titulo)
+      : suma.dePsn ? t('{0} pasó a tu colección (ya figuraba por PSN)', titulo)
+      : auto ? t('Reconocido: {0}', titulo)
+      : t('Código {0} vinculado a {1}.', code, edition.id),
     );
   }
 
@@ -435,7 +435,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.collection.toggle(h.serial, false);
     if (h.reemplazo) this.collection.toggle(h.reemplazo, true);
     this.hit.set({ ...h, agregado: false, reemplazo: undefined });
-    void this.toast(`Quitado de Míos: ${h.edition.ft ?? h.game.t}`);
+    void this.toast(t('Quitado de Míos: {0}', h.edition.ft ?? h.game.t));
   }
 
   protected unlink(): void {

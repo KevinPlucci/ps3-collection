@@ -15,6 +15,7 @@ import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { TrofeoCopaComponent } from '../../shared/ps3/trofeo-copa.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
+import { TPipe, t } from '../../core/i18n';
 
 interface OwnedRow {
   game: Game;
@@ -43,7 +44,7 @@ function leerVista(): VistaMios {
 @Component({
   selector: 'app-mine',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     IonContent, IonIcon, IonSpinner, CoverImgComponent, DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink,
     Ps3ConsoleComponent, PsBtnComponent, TrofeoCopaComponent, XmbIconComponent,
   ],
@@ -212,11 +213,13 @@ export class MinePage implements OnInit {
       const r = await this.psn.importAll(this.catalog.games());
       const quitados = r.quitadosDeMios.length;
       this.psnMsg.set(
-        `✓ ${r.matched} de ${r.psnGames} juegos de PSN encontrados en el catálogo` +
-        (r.unmatched.length ? ` · ${r.unmatched.length} sin coincidencia` : '') +
+        t('✓ {0} de {1} juegos de PSN encontrados en el catálogo', r.matched, r.psnGames) +
+        (r.unmatched.length ? t(' · {0} sin coincidencia', r.unmatched.length) : '') +
         (r.ajenos.length
-          ? ` · se borraron los datos de ${r.ajenos.length} ${r.ajenos.length === 1 ? 'juego' : 'juegos'} de otra cuenta PSN` +
-            (quitados ? ` (${quitados} ${quitados === 1 ? 'quitado' : 'quitados'} de Míos)` : '')
+          ? (r.ajenos.length === 1
+            ? t(' · se borraron los datos de 1 juego de otra cuenta PSN')
+            : t(' · se borraron los datos de {0} juegos de otra cuenta PSN', r.ajenos.length)) +
+            (quitados ? (quitados === 1 ? t(' (1 quitado de Míos)') : t(' ({0} quitados de Míos)', quitados)) : '')
           : ''),
       );
       // decir CUÁLES no calzaron y cuáles se fueron por ser de otra cuenta: un

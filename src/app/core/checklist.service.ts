@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { t } from './i18n';
 import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
 import { SupabaseService } from './supabase.service';
 import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
@@ -203,7 +204,7 @@ export class ChecklistService {
       this.synced.set(true);
       await this.push(uid, r.subir, r.borrar);
     } catch (e) {
-      this.syncError.set('Checklists sin sincronizar: ' + (e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('Checklists sin sincronizar: {0}', e instanceof Error ? e.message : String(e)));
     }
   }
 

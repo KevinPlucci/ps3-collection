@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
+import { t } from './i18n';
 import { DbMapsService } from './db-maps.service';
 import { downloadFile } from './download';
 import { Game, coverUrls } from './models';
@@ -204,7 +205,7 @@ export class CollectionService {
       this.synced.set(true);
       await this.push(uid, r.subir, r.borrar);
     } catch (e) {
-      this.syncError.set('No se pudo sincronizar: ' + (e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('No se pudo sincronizar: {0}', e instanceof Error ? e.message : String(e)));
     } finally {
       this.syncing.set(false);
     }

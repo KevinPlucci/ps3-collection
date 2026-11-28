@@ -21,6 +21,7 @@ import { XMB_AZUL, XMB_MESES, XmbColor, colorXmb } from '../../core/xmb-palette'
 import { avisar } from '../../shared/ps3/aviso';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
+import { TPipe, elegirIdioma, idioma, t } from '../../core/i18n';
 
 /** Lo que es de este dispositivo y no de la cuenta: sobrevive a borrar la cuenta. */
 const PREFERENCIAS = [
@@ -31,7 +32,7 @@ const PREFERENCIAS = [
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [DecimalPipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
+  imports: [TPipe, DecimalPipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
@@ -47,6 +48,8 @@ export class SettingsPage {
   protected readonly moneda = inject(MonedaService);
   private readonly psn = inject(PsnService);
   protected readonly version = VERSION;
+  protected readonly idioma = idioma;
+  protected readonly elegirIdioma = elegirIdioma;
 
   // ---------- tema del XMB ----------
   protected readonly meses = XMB_MESES;
@@ -186,7 +189,7 @@ export class SettingsPage {
       this.psnMsg.set(TextoSyncPsn.resumen(r));
     } catch (e) {
       this.psnMsg.set(null);
-      this.psnErr.set('Token guardado, pero no se pudo sincronizar: ' + (e instanceof Error ? e.message : String(e)));
+      this.psnErr.set(t('Token guardado, pero no se pudo sincronizar: {0}', t(e instanceof Error ? e.message : String(e))));
     } finally {
       this.busy.set(false);
     }
@@ -241,7 +244,7 @@ export class SettingsPage {
       void this.toast(
         file.size > LIMITE.respaldoBytes
           ? 'Ese archivo es demasiado grande para ser un respaldo (máx. 5 MB).'
-          : `Elegí un archivo .${kind} exportado desde la app.`,
+          : t('Elegí un archivo .{0} exportado desde la app.', kind),
         true,
       );
       return;
@@ -251,11 +254,11 @@ export class SettingsPage {
         if (kind === 'json') {
           const s = this.backup.import(text);
           await this.toast(
-            `Importado: ${s.owned} ediciones, ${s.wishlist} en wishlist, ${s.barcodes} códigos.`,
+            t('Importado: {0} ediciones, {1} en wishlist, {2} códigos.', s.owned, s.wishlist, s.barcodes),
           );
         } else {
           const n = this.collection.importCsv(text);
-          await this.toast(`Importado: tu colección quedó con ${n} ediciones marcadas.`);
+          await this.toast(t('Importado: tu colección quedó con {0} ediciones marcadas.', n));
         }
       } catch {
         await this.toast(

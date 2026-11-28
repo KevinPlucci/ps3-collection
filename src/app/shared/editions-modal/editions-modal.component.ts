@@ -12,6 +12,7 @@ import { MonedaService } from '../../core/moneda.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
+import { TPipe, t } from '../../core/i18n';
 
 /**
  * Nota: @Input clásico a propósito — ModalController inyecta componentProps
@@ -20,7 +21,7 @@ import { PsBtnComponent } from '../ps3/ps-btn.component';
 @Component({
   selector: 'app-editions-modal',
   standalone: true,
-  imports: [
+  imports: [TPipe, 
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonIcon, CoverImgComponent, PsBtnComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,10 +33,10 @@ import { PsBtnComponent } from '../ps3/ps-btn.component';
           <ion-button (click)="toggleWish()" [color]="wished ? 'danger' : 'medium'"
                       [attr.aria-label]="wished ? 'Sacar de la wishlist' : 'Agregar a la wishlist'">
             <ion-icon slot="start" [name]="wished ? 'heart' : 'heart-outline'" />
-            <span class="wish-label">{{ wished ? 'En wishlist' : 'Lo quiero' }}</span>
+            <span class="wish-label">{{ (wished ? 'En wishlist' : 'Lo quiero') | t }}</span>
           </ion-button>
-          <ion-button class="volver" (click)="close()" aria-label="Volver">
-            <app-ps-btn tipo="circulo" /><span class="volver-txt">Volver</span>
+          <ion-button class="volver" (click)="close()" [attr.aria-label]="'Volver' | t">
+            <app-ps-btn tipo="circulo" /><span class="volver-txt">{{ 'Volver' | t }}</span>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -52,22 +53,22 @@ import { PsBtnComponent } from '../ps3/ps-btn.component';
               <div class="ed-title">{{ e.ft ?? game.t }}</div>
               <span class="chips-row">
                 <span class="chip r-{{ short(e.r) }}">{{ label(e.r) }}</span>
-                <span class="chip box" [class.reissue]="!!e.v">{{ e.v ?? 'Black Label' }}</span>
-                <span>{{ e.y || 's/f' }}</span>
+                <span class="chip box" [class.reissue]="!!e.v">{{ (e.v ?? 'Black Label') | t }}</span>
+                <span>{{ e.y || ('s/f' | t) }}</span>
               </span>
               <span class="serial-code">{{ e.id }}</span>
               <span class="links">
                 <a class="pill" [href]="'https://www.gametdb.com/PS3/' + e.id" target="_blank"
-                   (click)="$event.stopPropagation()">Ficha</a>
+                   (click)="$event.stopPropagation()">{{ 'Ficha' | t }}</a>
                 <a class="pill" [href]="priceUrl(e)" target="_blank"
-                   (click)="$event.stopPropagation()" title="Precio de mercado en PriceCharting">Precio</a>
+                   (click)="$event.stopPropagation()" [title]="'Precio de mercado en PriceCharting' | t">{{ 'Precio' | t }}</a>
               </span>
               @if (priceLine(e.id); as pl) {
                 <span class="price">{{ pl }}</span>
               }
               <label class="ed-own" [class.on]="isOwned(e.id)">
                 <input type="checkbox" name="tengoEdicion" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
-                La tengo
+                {{ 'La tengo' | t }}
               </label>
             </div>
           </div>
@@ -104,9 +105,9 @@ export class EditionsModalComponent {
     const p = this.prices.get(serial);
     if (!p) return null;
     const parts: string[] = [];
-    if (p.loose !== undefined) parts.push(`${this.moneda.formato(p.loose)} suelto`);
-    if (p.cib !== undefined) parts.push(`${this.moneda.formato(p.cib)} completo`);
-    if (p.nuevo !== undefined) parts.push(`${this.moneda.formato(p.nuevo)} nuevo`);
+    if (p.loose !== undefined) parts.push(t('{0} suelto', this.moneda.formato(p.loose)));
+    if (p.cib !== undefined) parts.push(t('{0} completo', this.moneda.formato(p.cib)));
+    if (p.nuevo !== undefined) parts.push(t('{0} nuevo', this.moneda.formato(p.nuevo)));
     return parts.length ? parts.join(' · ') : null;
   }
 

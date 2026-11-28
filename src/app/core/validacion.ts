@@ -5,6 +5,7 @@
  */
 import { Region } from './models';
 import type { Priority, WishItem } from './wishlist.service';
+import { t as tr } from './i18n';
 
 export const LIMITE = {
   email: 254,
@@ -57,7 +58,7 @@ export function errorNombre(v: string, campo: 'nombre' | 'apellido'): string | n
   const n = normalizarNombre(v);
   if (!n) return campo === 'nombre' ? 'Escribí tu nombre.' : 'Escribí tu apellido.';
   if (n.length < 2) return 'Tiene que tener al menos 2 letras.';
-  if (n.length > LIMITE.nombre) return `Máximo ${LIMITE.nombre} caracteres.`;
+  if (n.length > LIMITE.nombre) return tr('Máximo {0} caracteres.', LIMITE.nombre);
   if (!NOMBRE_RE.test(n)) return 'Solo letras (espacios, apóstrofos y guiones entre palabras).';
   return null;
 }
@@ -105,8 +106,7 @@ export function errorNpsso(v: string): string | null {
   const t = extraerNpsso(v);
   if (!t) return 'Pegá el token primero.';
   if (!NPSSO_RE.test(t)) {
-    return `El token npsso tiene 64 letras y números (este tiene ${t.length} caracteres). ` +
-      'Copialo completo de la página de Sony, sin espacios.';
+    return tr('El token npsso tiene 64 letras y números (este tiene {0} caracteres). Copialo completo de la página de Sony, sin espacios.', t.length);
   }
   return null;
 }
@@ -157,7 +157,7 @@ export function leerPrecio(raw: string, invalido = false): { valor?: number; err
   const p = Number(t);
   if (invalido || !t || !Number.isFinite(p)) return { error: 'El precio tiene que ser un número.' };
   if (p <= 0) return { error: 'El precio tiene que ser mayor que 0 (vacío = sin tope).' };
-  if (p > LIMITE.precioMax) return { error: `Como máximo $ ${LIMITE.precioMax.toLocaleString('es-AR')}.` };
+  if (p > LIMITE.precioMax) return { error: tr('Como máximo $ {0}.', LIMITE.precioMax.toLocaleString('es-AR')) };
   return { valor: Math.round(p * 100) / 100 };
 }
 

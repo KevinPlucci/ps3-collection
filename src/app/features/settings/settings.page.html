@@ -3,127 +3,116 @@
 
     <!-- ================= Cuenta y sincronización ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="usuario" />Cuenta y sincronización</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="usuario" />{{ 'Cuenta y sincronización' | t }}</h2>
 
       @if (!supabase.isConfigured) {
         <p class="muted">
-          ⚠️ La sincronización en la nube todavía no está configurada.
-          Hay que crear el proyecto en Supabase y pegar las credenciales en la app
-          (los pasos están en el README del proyecto). Mientras tanto, tu colección
-          se guarda en este dispositivo y podés usar los respaldos de abajo.
+          {{ '⚠️ La sincronización en la nube todavía no está configurada. Hay que crear el proyecto en Supabase y pegar las credenciales en la app (los pasos están en el README del proyecto). Mientras tanto, tu colección se guarda en este dispositivo y podés usar los respaldos de abajo.' | t }}
         </p>
       } @else if (!auth.ready()) {
-        <p class="muted"><ion-spinner name="dots" /> Comprobando sesión…</p>
+        <p class="muted"><ion-spinner name="dots" /> {{ 'Comprobando sesión…' | t }}</p>
       } @else if (!auth.user()) {
         <p class="muted">
-          Iniciá sesión para guardar tu colección en la nube y verla desde cualquier
-          dispositivo. Al entrar, tus marcas locales se suben automáticamente
-          (nunca se pierde nada: se combinan con lo que ya tengas en la cuenta).
+          {{ 'Iniciá sesión para guardar tu colección en la nube y verla desde cualquier dispositivo. Al entrar, tus marcas locales se suben automáticamente (nunca se pierde nada: se combinan con lo que ya tengas en la cuenta).' | t }}
         </p>
         <!-- un solo lugar para entrar o crear la cuenta: la portada, con todas
              las validaciones (este formulario aparte creaba cuentas sin ellas) -->
-        <ion-button (click)="irAEntrar()"><app-ps-btn tipo="cruz" /> Iniciar sesión o crear cuenta</ion-button>
+        <ion-button (click)="irAEntrar()"><app-ps-btn tipo="cruz" /> {{ 'Iniciar sesión o crear cuenta' | t }}</ion-button>
       } @else {
         <p>
-          Sesión iniciada como
+          {{ 'Sesión iniciada como' | t }}
           <b>{{ auth.firstName() ? auth.firstName() + ' (' + auth.user()?.email + ')' : auth.user()?.email }}</b>
         </p>
         @if (collection.syncing()) {
-          <p class="muted"><ion-spinner name="dots" /> Sincronizando con la nube…</p>
+          <p class="muted"><ion-spinner name="dots" /> {{ 'Sincronizando con la nube…' | t }}</p>
         } @else if (collection.syncError()) {
-          <p class="error">{{ collection.syncError() }}</p>
+          <p class="error">{{ collection.syncError() | t }}</p>
         } @else if (collection.synced()) {
-          <p class="ok">✓ Colección sincronizada ({{ collection.ownedCount() }} ediciones)</p>
+          <p class="ok">{{ '✓ Colección sincronizada (' | t }}{{ collection.ownedCount() }} {{ 'ediciones)' | t }}</p>
         }
         @if (wishlist.syncError()) {
-          <p class="error">{{ wishlist.syncError() }}</p>
+          <p class="error">{{ wishlist.syncError() | t }}</p>
         } @else if (wishlist.synced()) {
-          <p class="ok">✓ Wishlist sincronizada ({{ wishlist.count() }} juegos)</p>
+          <p class="ok">{{ '✓ Wishlist sincronizada (' | t }}{{ wishlist.count() }} {{ 'juegos)' | t }}</p>
         }
         @if (barcodes.syncError()) {
-          <p class="error">{{ barcodes.syncError() }}</p>
+          <p class="error">{{ barcodes.syncError() | t }}</p>
         } @else if (barcodes.synced()) {
-          <p class="ok">✓ Códigos de barras sincronizados ({{ barcodes.count() }})</p>
+          <p class="ok">{{ '✓ Códigos de barras sincronizados (' | t }}{{ barcodes.count() }})</p>
         }
-        <ion-button fill="outline" color="medium" (click)="signOut()">Cerrar sesión</ion-button>
+        <ion-button fill="outline" color="medium" (click)="signOut()">{{ 'Cerrar sesión' | t }}</ion-button>
 
         <!-- la cuenta: nombre, contraseña y borrarla (la demo no se toca) -->
         @if (auth.esDemo()) {
-          <p class="muted small">Estás en la cuenta demo: se puede probar todo, pero no cambiar su nombre, su contraseña ni borrarla.</p>
+          <p class="muted small">{{ 'Estás en la cuenta demo: se puede probar todo, pero no cambiar su nombre, su contraseña ni borrarla.' | t }}</p>
         } @else {
           <div class="cuenta">
             <details>
-              <summary>Cambiar nombre</summary>
+              <summary>{{ 'Cambiar nombre' | t }}</summary>
               <form class="cuenta-form" (submit)="$event.preventDefault(); guardarNombre(nombre, apellido)">
-                <input #nombre name="nombre" autocomplete="given-name" maxlength="40" placeholder="Nombre" [value]="auth.firstName() ?? ''" />
-                <input #apellido name="apellido" autocomplete="family-name" maxlength="40" placeholder="Apellido" [value]="apellidoActual()" />
-                <ion-button type="submit" size="small" [disabled]="busy()">Guardar</ion-button>
+                <input #nombre name="nombre" autocomplete="given-name" maxlength="40" [placeholder]="'Nombre' | t" [value]="auth.firstName() ?? ''" />
+                <input #apellido name="apellido" autocomplete="family-name" maxlength="40" [placeholder]="'Apellido' | t" [value]="apellidoActual()" />
+                <ion-button type="submit" size="small" [disabled]="busy()">{{ 'Guardar' | t }}</ion-button>
               </form>
             </details>
             <details>
-              <summary>Cambiar contraseña</summary>
+              <summary>{{ 'Cambiar contraseña' | t }}</summary>
               <form class="cuenta-form" (submit)="$event.preventDefault(); cambiarPassword(passActual, passNueva)">
-                <input #passActual name="passwordActual" type="password" autocomplete="current-password" maxlength="72" placeholder="Contraseña actual" />
-                <input #passNueva name="passwordNueva" type="password" autocomplete="new-password" maxlength="72" placeholder="Contraseña nueva" />
-                <ion-button type="submit" size="small" [disabled]="busy()">Cambiar</ion-button>
+                <input #passActual name="passwordActual" type="password" autocomplete="current-password" maxlength="72" [placeholder]="'Contraseña actual' | t" />
+                <input #passNueva name="passwordNueva" type="password" autocomplete="new-password" maxlength="72" [placeholder]="'Contraseña nueva' | t" />
+                <ion-button type="submit" size="small" [disabled]="busy()">{{ 'Cambiar' | t }}</ion-button>
               </form>
             </details>
             <details class="peligro">
-              <summary>Borrar mi cuenta</summary>
+              <summary>{{ 'Borrar mi cuenta' | t }}</summary>
               <p class="muted small">
-                Se borran la cuenta y todo lo que guarda en la nube: colección, wishlist, códigos,
-                checklist y progreso de PSN. No se puede deshacer — si querés, exportá un respaldo antes.
+                {{ 'Se borran la cuenta y todo lo que guarda en la nube: colección, wishlist, códigos, checklist y progreso de PSN. No se puede deshacer — si querés, exportá un respaldo antes.' | t }}
               </p>
               <form class="cuenta-form" (submit)="$event.preventDefault(); borrarCuenta(passBorrar, confirmaBorrar)">
-                <input #passBorrar name="passwordBorrar" type="password" autocomplete="current-password" maxlength="72" placeholder="Tu contraseña" />
-                <input #confirmaBorrar name="confirmaBorrar" autocomplete="off" maxlength="10" placeholder="Escribí BORRAR" />
-                <ion-button type="submit" size="small" color="danger" [disabled]="busy()">Borrar la cuenta</ion-button>
+                <input #passBorrar name="passwordBorrar" type="password" autocomplete="current-password" maxlength="72" [placeholder]="'Tu contraseña' | t" />
+                <input #confirmaBorrar name="confirmaBorrar" autocomplete="off" maxlength="10" [placeholder]="'Escribí BORRAR' | t" />
+                <ion-button type="submit" size="small" color="danger" [disabled]="busy()">{{ 'Borrar la cuenta' | t }}</ion-button>
               </form>
             </details>
           </div>
         }
-        @if (cuentaMsg()) { <p class="ok">{{ cuentaMsg() }}</p> }
-        @if (cuentaErr()) { <p class="error" role="alert">{{ cuentaErr() }}</p> }
+        @if (cuentaMsg()) { <p class="ok">{{ cuentaMsg() | t }}</p> }
+        @if (cuentaErr()) { <p class="error" role="alert">{{ cuentaErr() | t }}</p> }
       }
     </section>
 
     <!-- ================= Cuenta PSN (#24) ================= -->
     @if (auth.user()) {
       <section class="card">
-        <h2 class="ps3-titulo"><app-xmb-icon nombre="trofeos" />Cuenta PSN</h2>
+        <h2 class="ps3-titulo"><app-xmb-icon nombre="trofeos" />{{ 'Cuenta PSN' | t }}</h2>
         <p class="muted">
-          Con tu cuenta PlayStation vinculada, la tarjeta Trofeos de cada juego
-          trae la lista completa con lo que ya desbloqueaste («Importar de PSN»
-          la primera vez, «Sincronizar con PSN» después). Los trofeos quedan
-          como en tu cuenta: no se marcan a mano. Iniciá sesión en
-          <a href="https://www.playstation.com" target="_blank">playstation.com</a> y después
-          <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">abrí este
-          enlace</a> para copiar tu token (npsso). Vence cada ~2 meses.
+          {{ 'Con tu cuenta PlayStation vinculada, la tarjeta Trofeos de cada juego trae la lista completa con lo que ya desbloqueaste («Importar de PSN» la primera vez, «Sincronizar con PSN» después). Los trofeos quedan como en tu cuenta: no se marcan a mano. Iniciá sesión en' | t }}
+          <a href="https://www.playstation.com" target="_blank">{{ 'playstation.com' | t }}</a> {{ 'y después' | t }}
+          <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">{{ 'abrí este enlace' | t }}</a> {{ 'para copiar tu token (npsso). Vence cada ~2 meses.' | t }}
         </p>
         @if (auth.psnToken()) {
-          <p class="ok">✓ Cuenta PSN vinculada (token cargado)</p>
+          <p class="ok">{{ '✓ Cuenta PSN vinculada (token cargado)' | t }}</p>
         }
         <form class="psn-form" (submit)="$event.preventDefault(); savePsn(npssoInput)">
           <input #npssoInput name="npsso" type="password" autocomplete="off" maxlength="200"
                  [value]="auth.psnToken() ?? ''" [class.bad]="!!psnErr()" (input)="psnErr.set(null)"
-                 placeholder="Pegá acá tu token npsso (64 caracteres)" />
-          <ion-button type="submit" size="small" [disabled]="busy()">Guardar</ion-button>
+                 [placeholder]="'Pegá acá tu token npsso (64 caracteres)' | t" />
+          <ion-button type="submit" size="small" [disabled]="busy()">{{ 'Guardar' | t }}</ion-button>
           @if (auth.psnToken()) {
             <ion-button type="button" size="small" fill="outline" color="medium"
-                        [disabled]="busy()" (click)="clearPsn(npssoInput)">Desvincular</ion-button>
+                        [disabled]="busy()" (click)="clearPsn(npssoInput)">{{ 'Desvincular' | t }}</ion-button>
           }
         </form>
-        @if (psnMsg()) { <p class="ok">{{ psnMsg() }}</p> }
-        @if (psnErr()) { <p class="error">{{ psnErr() }}</p> }
+        @if (psnMsg()) { <p class="ok">{{ psnMsg() | t }}</p> }
+        @if (psnErr()) { <p class="error">{{ psnErr() | t }}</p> }
       </section>
     }
 
     <!-- ================= Criterio de colección ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="progreso" />Criterio de colección</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="progreso" />{{ 'Criterio de colección' | t }}</h2>
       <p class="muted">
-        ¿Qué significa "tener completo" un juego para vos? El porcentaje de
-        progreso y el filtro «Completos» del catálogo se calculan con esto.
+        {{ '¿Qué significa "tener completo" un juego para vos? El porcentaje de progreso y el filtro «Completos» del catálogo se calculan con esto.' | t }}
       </p>
       <div class="modes">
         <label class="mode-opt" [class.on]="collection.mode() === 'juego'">
@@ -131,8 +120,8 @@
                  [checked]="collection.mode() === 'juego'"
                  (change)="collection.setMode('juego')" />
           <div>
-            <b>El juego concreto</b>
-            <span>Con una edición cualquiera ya cuenta como completo.</span>
+            <b>{{ 'El juego concreto' | t }}</b>
+            <span>{{ 'Con una edición cualquiera ya cuenta como completo.' | t }}</span>
           </div>
         </label>
         <label class="mode-opt" [class.on]="collection.mode() === 'regiones'">
@@ -140,8 +129,8 @@
                  [checked]="collection.mode() === 'regiones'"
                  (change)="collection.setMode('regiones')" />
           <div>
-            <b>Todas las regiones</b>
-            <span>Completo cuando tenés una edición de cada región en la que salió.</span>
+            <b>{{ 'Todas las regiones' | t }}</b>
+            <span>{{ 'Completo cuando tenés una edición de cada región en la que salió.' | t }}</span>
           </div>
         </label>
         <label class="mode-opt" [class.on]="collection.mode() === 'ediciones'">
@@ -149,8 +138,8 @@
                  [checked]="collection.mode() === 'ediciones'"
                  (change)="collection.setMode('ediciones')" />
           <div>
-            <b>Todas las regiones y ediciones</b>
-            <span>Completista total: cada reedición (The Best, limitadas…) también cuenta.</span>
+            <b>{{ 'Todas las regiones y ediciones' | t }}</b>
+            <span>{{ 'Completista total: cada reedición (The Best, limitadas…) también cuenta.' | t }}</span>
           </div>
         </label>
       </div>
@@ -158,94 +147,102 @@
 
     <!-- ================= Tema del XMB ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="tema" />Tema del XMB</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="tema" />{{ 'Tema del XMB' | t }}</h2>
       <p class="muted">
-        Como en la PS3, el fondo cambia de color cada mes y se oscurece de noche.
-        Podés dejarlo así o fijar el color que más te guste (se guarda en este dispositivo).
+        {{ 'Como en la PS3, el fondo cambia de color cada mes y se oscurece de noche. Podés dejarlo así o fijar el color que más te guste (se guarda en este dispositivo).' | t }}
       </p>
-      <div class="opciones modo" role="radiogroup" aria-label="Modo">
+      <div class="opciones modo" role="radiogroup" [attr.aria-label]="'Modo' | t">
         <button type="button" role="radio" class="opcion" [class.on]="theme.modo() === 'oscuro'"
-                [attr.aria-checked]="theme.modo() === 'oscuro'" (click)="theme.elegirModo('oscuro')">🌙 Oscuro</button>
+                [attr.aria-checked]="theme.modo() === 'oscuro'" (click)="theme.elegirModo('oscuro')">{{ '🌙 Oscuro' | t }}</button>
         <button type="button" role="radio" class="opcion" [class.on]="theme.modo() === 'claro'"
-                [attr.aria-checked]="theme.modo() === 'claro'" (click)="theme.elegirModo('claro')">☀️ Claro</button>
+                [attr.aria-checked]="theme.modo() === 'claro'" (click)="theme.elegirModo('claro')">{{ '☀️ Claro' | t }}</button>
         <button type="button" role="radio" class="opcion" [class.on]="theme.modo() === 'sistema'"
-                [attr.aria-checked]="theme.modo() === 'sistema'" (click)="theme.elegirModo('sistema')">Según el sistema</button>
+                [attr.aria-checked]="theme.modo() === 'sistema'" (click)="theme.elegirModo('sistema')">{{ 'Según el sistema' | t }}</button>
       </div>
-      <div class="temas" role="radiogroup" aria-label="Color del fondo">
+      <div class="temas" role="radiogroup" [attr.aria-label]="'Color del fondo' | t">
         <button type="button" role="radio" class="tema auto" [class.on]="theme.fondo() === 'mes'"
                 [attr.aria-checked]="theme.fondo() === 'mes'" (click)="theme.elegir('mes')"
-                [title]="'Según el mes (ahora ' + mesActual.nombre + ')'">
+                [title]="'Según el mes (ahora {0})' | t: (mesActual.nombre | t)">
           <span class="muestra" [style.background]="muestra(mesActual)"></span>
-          <span class="nombre">Según el mes</span>
+          <span class="nombre">{{ 'Según el mes' | t }}</span>
         </button>
         @for (c of meses; track c.nombre; let i = $index) {
           <button type="button" role="radio" class="tema" [class.on]="theme.fondo() === i"
                   [attr.aria-checked]="theme.fondo() === i" (click)="theme.elegir(i)"
-                  [title]="nombresMes[i] + ': ' + c.nombre">
+                  [title]="(nombresMes[i] | t) + ': ' + (c.nombre | t)">
             <span class="muestra" [style.background]="muestra(c)"></span>
-            <span class="nombre">{{ c.nombre }}</span>
+            <span class="nombre">{{ c.nombre | t }}</span>
           </button>
         }
         <button type="button" role="radio" class="tema" [class.on]="theme.fondo() === 'azul'"
                 [attr.aria-checked]="theme.fondo() === 'azul'" (click)="theme.elegir('azul')"
-                title="Azul PlayStation, fijo">
+                [title]="'Azul PlayStation, fijo' | t">
           <span class="muestra" [style.background]="muestra(azul)"></span>
-          <span class="nombre">Azul PS</span>
+          <span class="nombre">{{ 'Azul PS' | t }}</span>
         </button>
       </div>
       <label class="anim">
         <input type="checkbox" name="ondaAnimada" [checked]="theme.animada()"
                (change)="theme.animar($any($event.target).checked)" />
         <span>
-          <b>Onda animada</b>
-          <small>Apagala para ahorrar batería: la onda queda quieta.</small>
+          <b>{{ 'Onda animada' | t }}</b>
+          <small>{{ 'Apagala para ahorrar batería: la onda queda quieta.' | t }}</small>
         </span>
       </label>
     </section>
 
+    <!-- ================= Idioma ================= -->
+    <section class="card">
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="info" />{{ 'Idioma' | t }}</h2>
+      <p class="muted">{{ 'El idioma de toda la app. Se guarda en este dispositivo.' | t }}</p>
+      <div class="opciones" role="radiogroup" [attr.aria-label]="'Idioma' | t">
+        <button type="button" role="radio" class="opcion" lang="es" [class.on]="idioma() === 'es'"
+                [attr.aria-checked]="idioma() === 'es'" (click)="elegirIdioma('es')">Español</button>
+        <button type="button" role="radio" class="opcion" lang="en" [class.on]="idioma() === 'en'"
+                [attr.aria-checked]="idioma() === 'en'" (click)="elegirIdioma('en')">English</button>
+      </div>
+    </section>
+
     <!-- ================= Moneda ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="wishlist" />Moneda</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="wishlist" />{{ 'Moneda' | t }}</h2>
       <p class="muted">
-        Los precios (mercado, presupuesto y precio máximo de la wishlist) se guardan en dólares;
-        acá elegís cómo verlos. Para pesos, poné la cotización que uses (se guarda en este dispositivo).
+        {{ 'Los precios (mercado, presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. Para pesos, poné la cotización que uses (se guarda en este dispositivo).' | t }}
       </p>
-      <div class="opciones" role="radiogroup" aria-label="Moneda">
+      <div class="opciones" role="radiogroup" [attr.aria-label]="'Moneda' | t">
         <button type="button" role="radio" class="opcion" [class.on]="moneda.moneda() === 'USD'"
-                [attr.aria-checked]="moneda.moneda() === 'USD'" (click)="moneda.elegir('USD')">US$ Dólares</button>
+                [attr.aria-checked]="moneda.moneda() === 'USD'" (click)="moneda.elegir('USD')">{{ 'US$ Dólares' | t }}</button>
         <button type="button" role="radio" class="opcion" [class.on]="moneda.moneda() === 'ARS'"
-                [attr.aria-checked]="moneda.moneda() === 'ARS'" (click)="moneda.elegir('ARS')">$ Pesos argentinos</button>
+                [attr.aria-checked]="moneda.moneda() === 'ARS'" (click)="moneda.elegir('ARS')">{{ '$ Pesos argentinos' | t }}</button>
       </div>
       @if (moneda.moneda() === 'ARS') {
         <form class="cuenta-form" (submit)="$event.preventDefault(); guardarCotizacion(cotizacion)">
-          <label class="muted small" for="cotizacion">1 US$ =</label>
+          <label class="muted small" for="cotizacion">{{ '1 US$ =' | t }}</label>
           <input #cotizacion id="cotizacion" name="cotizacion" type="number" inputmode="decimal" min="1" max="1000000" step="0.01"
-                 placeholder="pesos por dólar" [value]="moneda.cotizacion() || ''" />
-          <ion-button type="submit" size="small">Guardar</ion-button>
+                 [placeholder]="'pesos por dólar' | t" [value]="moneda.cotizacion() || ''" />
+          <ion-button type="submit" size="small">{{ 'Guardar' | t }}</ion-button>
         </form>
-        @if (!moneda.cotizacion()) { <p class="muted small">Sin cotización se sigue mostrando en dólares.</p> }
-        @if (cotizacionErr()) { <p class="error" role="alert">{{ cotizacionErr() }}</p> }
+        @if (!moneda.cotizacion()) { <p class="muted small">{{ 'Sin cotización se sigue mostrando en dólares.' | t }}</p> }
+        @if (cotizacionErr()) { <p class="error" role="alert">{{ cotizacionErr() | t }}</p> }
       }
     </section>
 
     <!-- ================= Mi colección ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Mi colección</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />{{ 'Mi colección' | t }}</h2>
       <p class="muted">
-        Tenés <b class="ok">{{ collection.ownedCount() }}</b> ediciones marcadas,
-        <b class="ok">{{ wishlist.count() }}</b> juegos en wishlist y
-        <b class="ok">{{ barcodes.count() }}</b> códigos de barras vinculados.
-        El respaldo incluye las tres cosas; importar <b>suma</b>, no borra nada.
+        {{ 'Tenés' | t }} <b class="ok">{{ collection.ownedCount() }}</b> {{ 'ediciones marcadas,' | t }}
+        <b class="ok">{{ wishlist.count() }}</b> {{ 'juegos en wishlist y' | t }}
+        <b class="ok">{{ barcodes.count() }}</b> {{ 'códigos de barras vinculados. El respaldo incluye las tres cosas; importar' | t }} <b>{{ 'suma' | t }}</b>{{ ', no borra nada.' | t }}
       </p>
       <div class="row">
-        <ion-button fill="outline" (click)="backup.export()"><ion-icon slot="start" name="download-outline" />Exportar respaldo</ion-button>
-        <ion-button fill="outline" (click)="jsonInput.click()"><ion-icon slot="start" name="folder-open-outline" />Importar respaldo (JSON)</ion-button>
-        <ion-button fill="outline" (click)="csvInput.click()"><ion-icon slot="start" name="document-text-outline" />Importar CSV</ion-button>
-        <ion-button fill="outline" (click)="exportCsv()"><ion-icon slot="start" name="grid-outline" />Exportar CSV</ion-button>
+        <ion-button fill="outline" (click)="backup.export()"><ion-icon slot="start" name="download-outline" />{{ 'Exportar respaldo' | t }}</ion-button>
+        <ion-button fill="outline" (click)="jsonInput.click()"><ion-icon slot="start" name="folder-open-outline" />{{ 'Importar respaldo (JSON)' | t }}</ion-button>
+        <ion-button fill="outline" (click)="csvInput.click()"><ion-icon slot="start" name="document-text-outline" />{{ 'Importar CSV' | t }}</ion-button>
+        <ion-button fill="outline" (click)="exportCsv()"><ion-icon slot="start" name="grid-outline" />{{ 'Exportar CSV' | t }}</ion-button>
       </div>
       <p class="muted small">
-        El respaldo JSON es compatible con el de la página HTML original — si venís de ahí,
-        exportá desde la página con «Respaldar» e importalo acá.
+        {{ 'El respaldo JSON es compatible con el de la página HTML original — si venís de ahí, exportá desde la página con «Respaldar» e importalo acá.' | t }}
       </p>
       <input #jsonInput name="respaldoJson" type="file" accept=".json" hidden (change)="importFile($event, 'json')" />
       <input #csvInput name="respaldoCsv" type="file" accept=".csv" hidden (change)="importFile($event, 'csv')" />
@@ -253,42 +250,37 @@
 
     <!-- ================= Acerca de: qué usa la app ================= -->
     <section class="card">
-      <h2 class="ps3-titulo"><app-xmb-icon nombre="info" />Acerca de</h2>
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="info" />{{ 'Acerca de' | t }}</h2>
       <p class="muted small">
-        <b>Mi Colección PS3</b> · versión {{ version }} ·
-        catálogo físico mundial: {{ catalog.games().length | number }} juegos ·
-        {{ catalog.totalEditions() | number }} ediciones · 5 regiones.
+        <b>{{ 'Mi Colección PS3' | t }}</b> {{ '· versión' | t }} {{ version }} {{ '· catálogo físico mundial:' | t }} {{ catalog.games().length | number }} {{ 'juegos ·' | t }}
+        {{ catalog.totalEditions() | number }} {{ 'ediciones · 5 regiones.' | t }}
       </p>
 
-      <h3 class="sub">De dónde salen los datos</h3>
+      <h3 class="sub">{{ 'De dónde salen los datos' | t }}</h3>
       <ul class="fuentes">
-        <li><b>Catálogo y fechas:</b> <a href="https://www.gametdb.com/PS3" target="_blank" rel="noopener">GameTDB</a>
-          y <a href="https://github.com/niemasd/GameDB-PS3" target="_blank" rel="noopener">GameDB-PS3</a> (datos de Redump).
-          Las fechas de alta masiva de GameTDB se descartan.</li>
-        <li><b>Carátulas:</b> GameTDB, servidas por un proxy propio con caché en Cloudflare.</li>
-        <li><b>Códigos de barras:</b> <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">UPCitemdb</a>
-          (100 consultas gratis por día) y la lista de variantes de caja PAL de la wiki de
-          <a href="http://redump.org" target="_blank" rel="noopener">Redump</a>; lo que vinculás vos queda en tu cuenta.</li>
-        <li><b>Trofeos y juegos jugados:</b> tu cuenta PlayStation Network, con tu token npsso
-          (se guarda en tu perfil y solo lo usa nuestra función del servidor).</li>
-        <li><b>Descripciones:</b> Wikipedia. <b>Videos:</b> YouTube.</li>
-        <li><b>Precios de mercado:</b> <a href="https://www.pricecharting.com" target="_blank" rel="noopener">PriceCharting</a>
-          (todavía sin activar: requiere su suscripción).</li>
+        <li><b>{{ 'Catálogo y fechas:' | t }}</b> <a href="https://www.gametdb.com/PS3" target="_blank" rel="noopener">{{ 'GameTDB' | t }}</a>
+          {{ 'y' | t }} <a href="https://github.com/niemasd/GameDB-PS3" target="_blank" rel="noopener">{{ 'GameDB-PS3' | t }}</a> {{ '(datos de Redump). Las fechas de alta masiva de GameTDB se descartan.' | t }}</li>
+        <li><b>{{ 'Carátulas:' | t }}</b> {{ 'GameTDB, servidas por un proxy propio con caché en Cloudflare.' | t }}</li>
+        <li><b>{{ 'Códigos de barras:' | t }}</b> <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">{{ 'UPCitemdb' | t }}</a>
+          {{ '(100 consultas gratis por día) y la lista de variantes de caja PAL de la wiki de' | t }}
+          <a href="http://redump.org" target="_blank" rel="noopener">{{ 'Redump' | t }}</a>{{ '; lo que vinculás vos queda en tu cuenta.' | t }}</li>
+        <li><b>{{ 'Trofeos y juegos jugados:' | t }}</b> {{ 'tu cuenta PlayStation Network, con tu token npsso (se guarda en tu perfil y solo lo usa nuestra función del servidor).' | t }}</li>
+        <li><b>{{ 'Descripciones:' | t }}</b> {{ 'Wikipedia.' | t }} <b>{{ 'Videos:' | t }}</b> {{ 'YouTube.' | t }}</li>
+        <li><b>{{ 'Precios de mercado:' | t }}</b> <a href="https://www.pricecharting.com" target="_blank" rel="noopener">{{ 'PriceCharting' | t }}</a>
+          {{ '(todavía sin activar: requiere su suscripción).' | t }}</li>
       </ul>
 
-      <h3 class="sub">Con qué está hecha</h3>
+      <h3 class="sub">{{ 'Con qué está hecha' | t }}</h3>
       <ul class="fuentes">
-        <li>Angular 20 e Ionic 8 (la interfaz), Capacitor 8 (la app de Android).</li>
-        <li>Supabase: cuentas, base de datos Postgres con seguridad por usuario y funciones del servidor.</li>
-        <li>Cloudflare Pages: el sitio, las carátulas y la consulta de códigos.</li>
-        <li>Lector de códigos: el del navegador o ZXing en WebAssembly. Letra: M PLUS 1p.</li>
+        <li>{{ 'Angular 20 e Ionic 8 (la interfaz), Capacitor 8 (la app de Android).' | t }}</li>
+        <li>{{ 'Supabase: cuentas, base de datos Postgres con seguridad por usuario y funciones del servidor.' | t }}</li>
+        <li>{{ 'Cloudflare Pages: el sitio, las carátulas y la consulta de códigos.' | t }}</li>
+        <li>{{ 'Lector de códigos: el del navegador o ZXing en WebAssembly. Letra: M PLUS 1p.' | t }}</li>
       </ul>
 
-      <h3 class="sub">Tus datos</h3>
+      <h3 class="sub">{{ 'Tus datos' | t }}</h3>
       <p class="muted small">
-        Todo se guarda primero en este dispositivo y, con sesión, en tu cuenta (cada usuario ve
-        solo lo suyo). El tema, el idioma y la moneda quedan solo en este dispositivo.
-        Desde «Cuenta» podés borrar la cuenta con todos sus datos.
+        {{ 'Todo se guarda primero en este dispositivo y, con sesión, en tu cuenta (cada usuario ve solo lo suyo). El tema, el idioma y la moneda quedan solo en este dispositivo. Desde «Cuenta» podés borrar la cuenta con todos sus datos.' | t }}
       </p>
     </section>
 
