@@ -12,6 +12,12 @@ const LS_VARIANTES_KEY = 'ps3_barcodes_variantes_v1';
 const LS_LAST_UID = 'ps3_barcodes_last_uid';
 const LS_PENDING = 'ps3_barcodes_pendientes_v1';
 
+/** Una caja de la lista que trae la app: su edición y, si es una reedición, cuál. */
+export interface CajaConocida {
+  serial: string;
+  variante?: string;
+}
+
 /**
  * Mapeo código de barras (EAN/UPC) → serial de edición.
  * No existe una base pública buena de códigos de PS3 por región, así que el
@@ -99,6 +105,23 @@ export class BarcodeService {
 
   lookup(ean: string): string | undefined {
     return this._map().get(ean);
+  }
+
+  /** Cajas conocidas de antemano (lista de Redump), cargadas la primera vez que se piden. */
+  private lista: Promise<ReadonlyMap<string, CajaConocida>> | null = null;
+
+  /**
+   * Los códigos que la app ya trae vinculados (assets/codigos.json, generado
+   * por scripts/codigos_redump.py): esas cajas se reconocen sin red y sin
+   * preguntar. Si no se puede leer, vacía: el escáner sigue por la base online.
+   */
+  listaConocida(): Promise<ReadonlyMap<string, CajaConocida>> {
+    this.lista ??= fetch(new URL('assets/codigos.json', document.baseURI))
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then((o: Record<string, string | [string, string]>) => new Map(Object.entries(o).map(([ean, v]) =>
+        [ean, Array.isArray(v) ? { serial: v[0], variante: v[1] } : { serial: v }])));
+    return this.lista;
   }
 
   /** ¿Esa edición se escaneó alguna vez (tiene un código vinculado)? */

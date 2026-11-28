@@ -6,7 +6,7 @@ import { IonButton, IonContent, IonIcon, ToastController } from '@ionic/angular/
 import type { IonContent as IonContentEl } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
-import { BarcodeService } from '../../core/barcode.service';
+import { BarcodeService, CajaConocida } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
@@ -115,6 +115,8 @@ interface ScanHit {
   agregado: boolean;
   /** lo reconoció la base de códigos y se vinculó solo */
   auto?: boolean;
+  /** la caja estaba en la lista que trae la app (Redump) */
+  deLista?: boolean;
   /** la edición que había puesto PSN (suposición de región) y la caja reemplazó */
   reemplazo?: string;
   /** PSN ya había puesto justo esta edición: con el escaneo pasa a tu colección */
@@ -126,6 +128,7 @@ type Suma = Pick<ScanHit, 'agregado' | 'reemplazo' | 'dePsn'>;
 
 @Component({
   selector: 'app-scanner',
+  host: { '(document:keydown.escape)': 'cartel.set(false)' },
   standalone: true,
   imports: [IonContent, IonButton, IonIcon, CoverImgComponent, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -161,6 +164,10 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   /** último código leído (para vincular si es desconocido) */
   protected readonly unknownCode = signal<string | null>(null);
   protected readonly hit = signal<ScanHit | null>(null);
+  /** el cartel de «juego escaneado» encima de todo, con el resultado */
+  protected readonly cartel = signal(false);
+  /** las cajas que la app ya trae vinculadas */
+  private listaConocida: ReadonlyMap<string, CajaConocida> = new Map();
   protected readonly query = signal('');
   /** nombre del producto según la base pública de códigos, si se encontró */
   protected readonly upcHint = signal<string | null>(null);
@@ -200,6 +207,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   async ngOnInit(): Promise<void> {
     await this.catalog.load();
+    this.listaConocida = await this.barcodes.listaConocida();
   }
 
   ionViewWillLeave(): void {
@@ -289,11 +297,18 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     // feedback inmediato: el resultado aparece debajo de la cámara y sin esto
     // parecía que el escaneo "no devolvía nada"
     navigator.vibrate?.(80);
-    const serial = this.barcodes.lookup(code);
+    let serial = this.barcodes.lookup(code);
+    // una caja que la app ya trae vinculada: se vincula sola, como si ya la conociera
+    const conocida = serial ? undefined : this.listaConocida.get(code);
+    if (conocida && this.bySerial().has(conocida.serial)) serial = conocida.serial;
     const resolved = serial ? this.bySerial().get(serial) : undefined;
     if (serial && resolved) {
-      const suma = this.sumarAMios(serial, this.psn.edicionPuestaPorPsn(resolved.game));
-      this.hit.set({ code, serial, ...resolved, ...suma });
+      // antes de vincular: después, esa edición ya cuenta como escaneada
+      const puestaPorPsn = this.psn.edicionPuestaPorPsn(resolved.game);
+      if (conocida) this.barcodes.link(code, serial, undefined, conocida.variante);
+      const suma = this.sumarAMios(serial, puestaPorPsn);
+      this.hit.set({ code, serial, ...resolved, ...suma, deLista: !!conocida });
+      this.cartel.set(true);
       this.unknownCode.set(null);
       const titulo = resolved.edition.ft ?? resolved.game.t;
       void this.toast(
@@ -387,6 +402,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.barcodes.link(code, edition.id, this.upcImage() ?? undefined, variante);
     const suma = this.sumarAMios(edition.id, puestaPorPsn);
     this.hit.set({ code, serial: edition.id, game, edition, ...suma, auto });
+    this.cartel.set(true);
     this.unknownCode.set(null);
     const titulo = (edition.ft ?? game.t) + (variante ? ` (${variante})` : '');
     void this.toast(
@@ -449,6 +465,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   }
 
   protected scanNext(): void {
+    this.cartel.set(false);
     this.hit.set(null);
     this.unknownCode.set(null);
     if (this.scanning() && !this.timer) {
