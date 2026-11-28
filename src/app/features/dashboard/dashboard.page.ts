@@ -1,9 +1,11 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { IonContent } from '@ionic/angular/standalone';
+import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
+import { PsnService } from '../../core/psn.service';
 import { REGION_LABEL, Region, Edition } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
@@ -32,6 +34,13 @@ interface RegionMeter {
  */
 export const minFillPx = (owned: number) => (owned > 0 ? 4 : 0);
 
+/** Cuántas de tus ediciones son de cada tipo de caja (original, Platinum…). */
+interface TipoCaja {
+  tipo: string;
+  n: number;
+  pct: number;
+}
+
 interface RecentItem {
   edition: Edition;
   title: string;
@@ -53,6 +62,8 @@ export class DashboardPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
   protected readonly prices = inject(PricesService);
+  private readonly barcodes = inject(BarcodeService);
+  protected readonly psn = inject(PsnService);
 
   protected readonly showTable = signal(false);
 
@@ -143,6 +154,48 @@ export class DashboardPage implements OnInit {
   });
 
   protected readonly minFillPx = minFillPx;
+
+  /** primer y último año graficados (el catálogo ya no trae fechas de alta masiva) */
+  protected readonly rangoAnios = computed(() => {
+    const bars = this.yearBars();
+    return bars.length ? `${bars[0].year}–${bars[bars.length - 1].year}` : '';
+  });
+
+  /** Ediciones tuyas con la caja escaneada. */
+  protected readonly escaneadas = computed(() =>
+    [...this.collection.owned()].filter((s) => this.barcodes.escaneado(s)).length);
+
+  /** Trofeos de la cuenta PSN en los juegos de PS3. */
+  protected readonly trofeosPsn = computed(() => {
+    let ganados = 0;
+    let total = 0;
+    for (const p of this.psn.progress().values()) {
+      ganados += p.earned;
+      total += p.total;
+    }
+    return { juegos: this.psn.count(), ganados, total };
+  });
+
+  /**
+   * Tus ediciones por tipo de caja: la reedición del catálogo (The Best,
+   * Greatest Hits, edición limitada…) o la que anotó el escáner en la caja
+   * (Platinum europea, que el catálogo no separa); el resto, original.
+   */
+  protected readonly tiposCaja = computed<TipoCaja[]>(() => {
+    const owned = this.collection.owned();
+    if (!owned.size) return [];
+    const porSerial = new Map<string, Edition>();
+    for (const g of this.catalog.games()) for (const e of g.eds) porSerial.set(e.id, e);
+    const cuenta = new Map<string, number>();
+    for (const s of owned) {
+      const tipo = this.barcodes.varianteFor(s) ?? porSerial.get(s)?.v ?? 'Original';
+      cuenta.set(tipo, (cuenta.get(tipo) ?? 0) + 1);
+    }
+    return [...cuenta]
+      .map(([tipo, n]) => ({ tipo, n, pct: (n / owned.size) * 100 }))
+      // la original primero; después de más a menos
+      .sort((a, b) => Number(b.tipo === 'Original') - Number(a.tipo === 'Original') || b.n - a.n);
+  });
 
   protected readonly recent = computed<RecentItem[]>(() => {
     const bySerial = new Map<string, RecentItem>();

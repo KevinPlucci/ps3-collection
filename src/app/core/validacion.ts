@@ -180,6 +180,7 @@ export function sanearWishItem(x: unknown): WishItem | null {
   if (typeof w['k'] !== 'string' || !w['k'].trim() || w['k'].length > 200) return null;
   const priority = PRIORIDADES.includes(w['priority'] as Priority) ? (w['priority'] as Priority) : 3;
   const region = REGIONES.includes(w['region'] as Region) ? (w['region'] as Region) : undefined;
+  const serial = typeof w['serial'] === 'string' && SERIAL_RE.test(w['serial']) ? w['serial'] : undefined;
   const precio = typeof w['maxPrice'] === 'number' ? leerPrecio(String(w['maxPrice'])).valor : undefined;
   const added = typeof w['added'] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(w['added'])
     ? w['added'].slice(0, 10)
@@ -189,6 +190,7 @@ export function sanearWishItem(x: unknown): WishItem | null {
     priority,
     added,
     ...(region ? { region } : {}),
+    ...(serial ? { serial } : {}),
     ...(precio !== undefined ? { maxPrice: precio } : {}),
   };
 }

@@ -6,7 +6,7 @@ import { trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
-import { Game, REGION_LABEL } from '../../core/models';
+import { Edition, Game, REGION_LABEL, Region } from '../../core/models';
 import { LIMITE, leerPrecio } from '../../core/validacion';
 import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
@@ -17,6 +17,8 @@ interface WishRow {
   wish: WishItem;
   game: Game;
   ownedEds: number;
+  /** la edición exacta que se busca, si se eligió una */
+  edicion: Edition | undefined;
 }
 
 @Component({
@@ -36,11 +38,11 @@ export class WishlistPage implements OnInit {
   protected readonly prices = inject(PricesService);
   private readonly modalCtrl = inject(ModalController);
 
-  /** Precio de mercado más barato entre las ediciones (respetando región preferida). */
+  /** Precio de mercado más barato de lo que se busca: la edición exacta, la región o cualquiera. */
   protected market(r: WishRow): number | null {
     this.prices.prices(); // dependencia reactiva
-    const eds = r.wish.region
-      ? r.game.eds.filter((e) => e.r === r.wish.region)
+    const eds = r.edicion ? [r.edicion]
+      : r.wish.region ? r.game.eds.filter((e) => e.r === r.wish.region)
       : r.game.eds;
     const values = eds
       .map((e) => this.prices.best(e.id))
@@ -64,10 +66,15 @@ export class WishlistPage implements OnInit {
       .sorted()
       .map((wish) => {
         const game = byKey.get(wish.k);
-        return game ? { wish, game, ownedEds: this.collection.ownedInGroup(game) } : null;
+        if (!game) return null;
+        const edicion = wish.serial ? game.eds.find((e) => e.id === wish.serial) : undefined;
+        return { wish, game, ownedEds: this.collection.ownedInGroup(game), edicion };
       })
       .filter((r): r is WishRow => r !== null);
   });
+
+  /** Cuántos buscás por prioridad, para el resumen. */
+  protected readonly altas = computed(() => this.rows().filter((r) => r.wish.priority === 1).length);
 
   constructor() {
     addIcons({ trashOutline });
@@ -94,9 +101,22 @@ export class WishlistPage implements OnInit {
     this.wishlist.update(k, { priority: Number((ev.detail as { value: string }).value) as Priority });
   }
 
-  protected setRegion(k: string, ev: CustomEvent): void {
-    const value = (ev.detail as { value: string }).value;
-    this.wishlist.update(k, { region: (value || undefined) as WishItem['region'] });
+  /** Qué edición se busca, en un solo selector: '' cualquiera · 'r:PAL' una región · 'e:BLES00158' esa edición. */
+  protected edicionElegida(w: WishItem): string {
+    return w.serial ? `e:${w.serial}` : w.region ? `r:${w.region}` : '';
+  }
+
+  protected setEdicion(r: WishRow, ev: CustomEvent): void {
+    const value = String((ev.detail as { value: string }).value ?? '');
+    if (value.startsWith('e:')) {
+      const ed = r.game.eds.find((e) => e.id === value.slice(2));
+      // la edición trae su región: así el precio de mercado y el filtro siguen andando
+      if (ed) this.wishlist.update(r.wish.k, { serial: ed.id, region: ed.r });
+    } else if (value.startsWith('r:')) {
+      this.wishlist.update(r.wish.k, { serial: undefined, region: value.slice(2) as Region });
+    } else {
+      this.wishlist.update(r.wish.k, { serial: undefined, region: undefined });
+    }
   }
 
   protected readonly LIMITE = LIMITE;

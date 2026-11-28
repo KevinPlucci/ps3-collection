@@ -31,6 +31,21 @@
           <div class="delta">{{ top.owned | number }} de {{ top.total | number }} ediciones ({{ top.pct | number: '1.1-1' }} %)</div>
         }
       </div>
+      <div class="tile">
+        <div class="label">Cajas escaneadas</div>
+        <div class="value">{{ escaneadas() | number }}<span class="of">/{{ collection.ownedCount() | number }}</span></div>
+        <div class="delta">de tus ediciones, con el código de barras vinculado</div>
+      </div>
+      <div class="tile">
+        <div class="label">Jugados en tu PS3</div>
+        @if (trofeosPsn().juegos) {
+          <div class="value">{{ trofeosPsn().juegos | number }}<span class="of"> juegos</span></div>
+          <div class="delta">{{ trofeosPsn().ganados | number }} de {{ trofeosPsn().total | number }} trofeos ganados en PSN</div>
+        } @else {
+          <div class="value">—</div>
+          <div class="delta">Importá tu cuenta PSN desde Míos</div>
+        }
+      </div>
       @if (prices.available()) {
         <div class="tile">
           <div class="label">Valor estimado</div>
@@ -46,9 +61,7 @@
         <div>
           <h2 class="ps3-titulo"><app-xmb-icon nombre="dashboard" />Ediciones por año de lanzamiento</h2>
           <p class="muted">
-            Catálogo mundial 2006–2025 · las ediciones sin fecha no se grafican ·
-            ⚠ GameTDB registró lotes de ediciones con la fecha de alta en su base:
-            2014 y 2021 aparecen inflados
+            Catálogo mundial {{ rangoAnios() }} · las ediciones sin fecha confiable no se grafican
           </p>
         </div>
         <button class="table-toggle" (click)="showTable.set(!showTable())">
@@ -115,6 +128,23 @@
         }
       </div>
     </section>
+
+    <!-- ================= Tipo de caja ================= -->
+    @if (tiposCaja().length) {
+      <section class="card">
+        <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Tus ediciones por tipo de caja</h2>
+        <p class="muted">Original o reedición (Platinum, Greatest Hits, The Best…), según el catálogo o lo que anotó el escáner</p>
+        <div class="meters">
+          @for (t of tiposCaja(); track t.tipo) {
+            <div class="meter-row">
+              <span class="m-label">{{ t.tipo }}</span>
+              <div class="m-bar"><i [style.width.%]="t.pct" [style.min-width.px]="minFillPx(t.n)"></i></div>
+              <span class="m-value">{{ t.n | number }} · {{ t.pct | number: '1.0-0' }} %</span>
+            </div>
+          }
+        </div>
+      </section>
+    }
 
     <!-- ================= Últimos agregados ================= -->
     <section class="card">

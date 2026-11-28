@@ -78,6 +78,9 @@ describe('validacion', () => {
     const w = sanearWishItem({ k: 'gt6', priority: 1, region: 'PAL', maxPrice: 30, added: '2026-01-02T10:00' });
     expect(w).toEqual({ k: 'gt6', priority: 1, region: 'PAL', maxPrice: 30, added: '2026-01-02' });
     expect(Object.keys(sanearWishItem({ k: 'a', extra: 1 })!)).not.toContain('extra');
+    // la edición exacta que se busca: solo un serial de PS3
+    expect(sanearWishItem({ k: 'gt6', serial: 'BCES01893', region: 'PAL' })?.serial).toBe('BCES01893');
+    expect(sanearWishItem({ k: 'gt6', serial: "x'; drop table--" })?.serial).toBeUndefined();
     expect(sanearWishItem({ k: 5 })).toBeNull();
     expect(sanearWishItem('texto')).toBeNull();
     expect(vinculoValido('4006381333931', 'BLUS30490')).toBeTrue();

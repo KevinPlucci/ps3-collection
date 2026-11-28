@@ -4,6 +4,7 @@
     @if (rows().length) {
       <div class="summary">
         <span><app-xmb-icon nombre="wishlist" /><b>{{ wishlist.count() }}</b> juegos buscados</span>
+        @if (altas()) { <span><i class="punto alta"></i><b>{{ altas() }}</b> de prioridad alta</span> }
         @if (wishlist.budget() > 0) {
           <span>Presupuesto estimado: <b>$ {{ wishlist.budget() | number: '1.0-0' }}</b></span>
         }
@@ -11,67 +12,81 @@
 
       <div class="list">
         @for (r of rows(); track r.wish.k) {
-          <div class="row prio-{{ r.wish.priority }}">
+          <article class="wish prio-{{ r.wish.priority }}">
             <div class="cover" (click)="openModal(r.game)">
-              <app-cover-img [edition]="r.game.eds[0]" [fallbacks]="r.game.eds" />
+              <app-cover-img [edition]="r.edicion ?? r.game.eds[0]" [fallbacks]="r.game.eds" />
             </div>
 
-            <div class="info">
-              <div class="title" (click)="openModal(r.game)">{{ r.game.t }}</div>
-              <div class="meta">
-                {{ r.game.eds.length }} {{ r.game.eds.length === 1 ? 'edición' : 'ediciones' }}
-                · {{ r.game.years.length ? r.game.years[0] : 's/f' }}
-                @if (r.ownedEds > 0) {
-                  <span class="have">· ya tenés {{ r.ownedEds }}</span>
-                }
-                @if (market(r); as m) {
-                  <span class="market" [class.deal]="r.wish.maxPrice !== undefined && m <= r.wish.maxPrice">
-                    · mercado: {{ '$' + m }} USD
-                    @if (r.wish.maxPrice !== undefined && m <= r.wish.maxPrice) { — ¡al alcance! }
+            <div class="cuerpo">
+              <header class="cabeza">
+                <div class="titulos">
+                  <h3 class="title" (click)="openModal(r.game)">{{ r.edicion?.ft ?? r.game.t }}</h3>
+                  <p class="meta">
+                    {{ r.game.eds.length }} {{ r.game.eds.length === 1 ? 'edición' : 'ediciones' }}
+                    · {{ r.game.years.length ? r.game.years[0] : 's/f' }}
+                    @if (r.ownedEds > 0) { <span class="have">· ya tenés {{ r.ownedEds }}</span> }
+                  </p>
+                </div>
+                <span class="prio-badge">{{ PRIORITY_LABEL[r.wish.priority] }}</span>
+                <button class="del" title="Sacar de la wishlist" aria-label="Sacar de la wishlist" (click)="wishlist.remove(r.wish.k)">
+                  <ion-icon name="trash-outline" />
+                </button>
+              </header>
+
+              @if (r.edicion; as e) {
+                <p class="buscada">
+                  Buscás <b>{{ e.id }}</b> · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}@if (e.v) { · {{ e.v }} }
+                  @if (collection.isOwned(e.id)) { <span class="have"> — ✔ ya la tenés</span> }
+                </p>
+              }
+              @if (market(r); as m) {
+                <p class="market" [class.deal]="r.wish.maxPrice !== undefined && m <= r.wish.maxPrice">
+                  Mercado: $ {{ m }} USD
+                  @if (r.wish.maxPrice !== undefined && m <= r.wish.maxPrice) { — ¡al alcance! }
+                </p>
+              }
+
+              <div class="campos">
+                <label class="campo">
+                  <span class="c-label">Prioridad</span>
+                  <ion-select interface="popover" aria-label="Prioridad" [value]="r.wish.priority"
+                              (ionChange)="setPriority(r.wish.k, $event)">
+                    <ion-select-option [value]="1">Alta</ion-select-option>
+                    <ion-select-option [value]="3">Media</ion-select-option>
+                    <ion-select-option [value]="5">Baja</ion-select-option>
+                  </ion-select>
+                </label>
+                <label class="campo edicion">
+                  <span class="c-label">Edición</span>
+                  <ion-select interface="popover" aria-label="Edición que buscás" [value]="edicionElegida(r.wish)"
+                              (ionChange)="setEdicion(r, $event)">
+                    <ion-select-option value="">Cualquier edición</ion-select-option>
+                    @for (reg of r.game.regions; track reg) {
+                      <ion-select-option [value]="'r:' + reg">Cualquiera de {{ REGION_LABEL[reg] }}</ion-select-option>
+                    }
+                    @for (e of r.game.eds; track e.id) {
+                      <ion-select-option [value]="'e:' + e.id">
+                        {{ e.id }} · {{ REGION_LABEL[e.r] }} · {{ e.y || 's/f' }}{{ e.v ? ' · ' + e.v : '' }}
+                      </ion-select-option>
+                    }
+                  </ion-select>
+                </label>
+                <label class="campo">
+                  <span class="c-label">Precio máx.</span>
+                  <span class="precio">
+                    <span class="moneda" aria-hidden="true">$</span>
+                    <input type="number" name="topePrecio" min="0.01" [max]="LIMITE.precioMax" step="0.01"
+                           inputmode="decimal" placeholder="sin tope" aria-label="Precio máximo en dólares"
+                           [class.bad]="priceErr()?.k === r.wish.k"
+                           [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
                   </span>
-                }
+                </label>
               </div>
-            </div>
-
-            <div class="controls">
-              <label>
-                Prioridad
-                <ion-select interface="popover" [value]="r.wish.priority"
-                            (ionChange)="setPriority(r.wish.k, $event)">
-                  <ion-select-option [value]="1">Alta</ion-select-option>
-                  <ion-select-option [value]="3">Media</ion-select-option>
-                  <ion-select-option [value]="5">Baja</ion-select-option>
-                </ion-select>
-              </label>
-              <label>
-                Región preferida
-                <ion-select interface="popover" [value]="r.wish.region ?? ''"
-                            (ionChange)="setRegion(r.wish.k, $event)">
-                  <ion-select-option value="">Cualquiera</ion-select-option>
-                  @for (reg of r.game.regions; track reg) {
-                    <ion-select-option [value]="reg">{{ REGION_LABEL[reg] }} ({{ reg }})</ion-select-option>
-                  }
-                </ion-select>
-              </label>
-              <label>
-                Precio máx. ($)
-                <input type="number" name="topePrecio" min="0.01" [max]="LIMITE.precioMax" step="0.01"
-                       inputmode="decimal" placeholder="sin tope"
-                       [class.bad]="priceErr()?.k === r.wish.k"
-                       [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
-              </label>
               @if (priceErr()?.k === r.wish.k) {
                 <p class="precio-error" role="alert">{{ priceErr()?.msg }}</p>
               }
             </div>
-
-            <div class="side">
-              <span class="prio-badge">{{ PRIORITY_LABEL[r.wish.priority] }}</span>
-              <button class="del" title="Sacar de la wishlist" (click)="wishlist.remove(r.wish.k)">
-                <ion-icon name="trash-outline" />
-              </button>
-            </div>
-          </div>
+          </article>
         }
       </div>
     } @else {

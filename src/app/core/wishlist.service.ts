@@ -20,6 +20,8 @@ export interface WishItem {
   priority: Priority;
   /** región preferida; undefined = cualquiera */
   region?: Region;
+  /** edición exacta que se busca (serial); con ella, `region` es la suya */
+  serial?: string;
   /** precio máximo dispuesto a pagar; undefined = sin tope */
   maxPrice?: number;
   added: string; // ISO date
@@ -132,12 +134,13 @@ export class WishlistService {
     this.syncError.set(null);
     try {
       const keyByGameId = DbMapsService.invert(await this.maps.gameIdByKey());
+      const serialByEdition = DbMapsService.invert(await this.maps.editionIdBySerial());
       const rows = await selectAll<{
         game_id: number; preferred_region: string | null; max_price: number | null;
-        priority: number; created_at: string | null;
+        priority: number; created_at: string | null; edition_id: number | null;
       }>((desde, hasta) => client
         .from('wishlist_items')
-        .select('game_id, preferred_region, max_price, priority, created_at')
+        .select('game_id, preferred_region, max_price, priority, created_at, edition_id')
         .eq('user_id', uid)
         .range(desde, hasta));
 
@@ -151,6 +154,7 @@ export class WishlistService {
           region: (row.preferred_region ?? undefined) as Region | undefined,
           maxPrice: row.max_price ?? undefined,
           added: String(row.created_at ?? '').slice(0, 10),
+          ...(row.edition_id && serialByEdition.get(row.edition_id) ? { serial: serialByEdition.get(row.edition_id) } : {}),
         });
       }
 
@@ -179,12 +183,16 @@ export class WishlistService {
       if (!client || (!subir.length && !borrar.length)) return;
       try {
         const gameMap = await this.maps.gameIdByKey();
+        const edMap = await this.maps.editionIdBySerial();
         const items = this._items(); // valores al momento de subir: el último cambio gana
         const filas = subir.flatMap((k) => {
           const w = items.get(k);
           const game_id = gameMap.get(k);
           return w && game_id
-            ? [{ user_id: uid, game_id, priority: w.priority, preferred_region: w.region ?? null, max_price: w.maxPrice ?? null }]
+            ? [{
+                user_id: uid, game_id, priority: w.priority, preferred_region: w.region ?? null,
+                max_price: w.maxPrice ?? null, edition_id: (w.serial && edMap.get(w.serial)) || null,
+              }]
             : [];
         });
         await upsertAll(client, 'wishlist_items', filas, { onConflict: 'user_id,game_id' });

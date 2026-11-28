@@ -42,6 +42,31 @@ def fetch(name, url):
     return path
 
 
+def anio_confiable(date):
+    """
+    Año de lanzamiento de una fecha de GameTDB, o "" si no es creíble.
+
+    GameTDB carga juegos en masa con la fecha de alta: esas vienen sin mes ni
+    día («2014», «2021») o como 1 de enero (561 juegos el 1/1/2014, 90 el
+    1/1/2006, cuando la PS3 salió en noviembre de 2006). Una fecha completa se
+    cree entre noviembre de 2006 y 2018 (FIFA 19, septiembre de 2018, está
+    entre los últimos lanzamientos físicos); solo un año, o el 1 de enero, se
+    cree en 2007–2013, antes de esas cargas masivas.
+    """
+    if date is None:
+        return ""
+    y, m, d = date.get("year") or "", date.get("month") or "", date.get("day") or ""
+    if not y.isdigit():
+        return ""
+    anio = int(y)
+    completa = m.isdigit() and d.isdigit() and not (m == "1" and d == "1")
+    if completa:
+        ok = (anio == 2006 and int(m) >= 11) or 2007 <= anio <= 2018
+    else:
+        ok = 2007 <= anio <= 2013
+    return y if ok else ""
+
+
 def load_catalog():
     """GameTDB + Redump -> lista de ediciones físicas {id, title, region, year}."""
     zpath = fetch("ps3tdb.zip", "https://www.gametdb.com/ps3tdb.zip")
@@ -66,8 +91,7 @@ def load_catalog():
                 title = t
         if not title:
             title = re.sub(r"\s*\([^)]*\)\s*$", "", g.get("name", gid))
-        date = g.find("date")
-        year = date.get("year") if date is not None else ""
+        year = anio_confiable(g.find("date"))
         games[gid] = {
             "id": gid,
             # algunos títulos de GameTDB traen entidades HTML dobles (&amp;)
@@ -371,14 +395,12 @@ def build_groups(catalog):
                 "box": box_type(g["title"] + " " + g.get("namestr", "")),
                 "cover": f"https://art.gametdb.com/ps3/cover/{COVER_LANG.get(g['id'][2], 'US')}/{g['id']}.jpg",
             })
-        # Limpieza de fechas basura de GameTDB (importaciones masivas con fecha
-        # de alta): 2021 es siempre falso (PS3 ya no recibía lanzamientos);
-        # 2014 se anula solo si el resto del grupo salió >= 3 años antes.
-        real_years = [e["year"] for e in eds if e["year"] and e["year"] not in (2014, 2021)]
+        # Las fechas de alta masiva de GameTDB ya las filtra anio_confiable; acá,
+        # 5 años o más después de la primera edición del juego es la fecha de
+        # una reimpresión, no del lanzamiento.
+        real_years = [e["year"] for e in eds if e["year"]]
         for e in eds:
-            if e["year"] == 2021:
-                e["year"] = None
-            elif e["year"] == 2014 and real_years and min(real_years) <= 2011:
+            if e["year"] and e["year"] - min(real_years) >= 5:
                 e["year"] = None
         eds.sort(key=lambda e: (REGION_ORDER.get(e["region"], 9), e["year"] or 9999, e["serial"]))
         groups.append({"key": key, "title": display, "eds": eds})
