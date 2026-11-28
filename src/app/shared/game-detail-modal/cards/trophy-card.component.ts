@@ -6,6 +6,7 @@ import { TROPHY_FILTER_ORDER } from '../../../core/checklist-categories';
 import { ChecklistItem, ChecklistService } from '../../../core/checklist.service';
 import { Game, normalize } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
+import { SinTrofeosService } from '../../../core/sin-trofeos.service';
 import { PsBtnComponent } from '../../ps3/ps-btn.component';
 import { TrofeoCopaComponent } from '../../ps3/trofeo-copa.component';
 import { XmbIconComponent } from '../../ps3/xmb-icon.component';
@@ -33,12 +34,19 @@ import { TPipe, t } from '../../../core/i18n';
         <p class="muted fijos">
           {{ 'Los trofeos son los de tu cuenta PSN: no se agregan, quitan ni marcan a mano. Para traer lo último que ganaste, tocá «Sincronizar con PSN».' | t }}
         </p>
+      } @else if (sinSoporte()) {
+        <!-- PSN no lo muestra en ningún lado: se sabe por la lista publicada -->
+        <p class="sin-trofeos">
+          <app-trofeo-copa tipo="bronce" />
+          {{ 'Este juego no tiene trofeos: salió antes de que Sony los exigiera (2009) y nunca recibió un parche que los sumara.' | t }}
+        </p>
       } @else {
         <p class="muted">
           {{ 'Importá los trofeos de este juego desde tu cuenta PSN con el botón de abajo: vienen con su ícono y con los que ya desbloqueaste marcados.' | t }}
         </p>
       }
 
+      @if (!sinSoporte()) {
       <div class="row">
         <button class="pill" [disabled]="importing()" (click)="importPsn()">
           @if (importing()) { <ion-spinner name="dots" /> {{ 'Sincronizando…' | t }} }
@@ -46,6 +54,7 @@ import { TPipe, t } from '../../../core/i18n';
           @else { <app-xmb-icon nombre="trofeos" /> {{ 'Importar de PSN' | t }} }
         </button>
       </div>
+      }
       @if (importMsg()) { <p class="import-ok">{{ importMsg() | t }}</p> }
       @if (importErr()) { <p class="muted">{{ importErr() | t }}</p> }
 
@@ -110,6 +119,7 @@ export class TrophyCardComponent {
 
   protected readonly checklist = inject(ChecklistService);
   protected readonly psn = inject(PsnService);
+  private readonly sinTrofeos = inject(SinTrofeosService);
 
   protected readonly filterCats = TROPHY_FILTER_ORDER;
   protected readonly filter = signal('');
@@ -121,7 +131,15 @@ export class TrophyCardComponent {
 
   constructor() {
     addIcons({ searchOutline });
+    void this.sinTrofeos.cargar();
   }
+
+  /**
+   * Juego sin soporte de trofeos (lista publicada). Si la cuenta PSN igual
+   * tiene datos del juego (un parche posterior), manda PSN.
+   */
+  protected readonly sinSoporte = computed(() =>
+    !this.trophies().length && !this.psn.forGame(this.game().k) && this.sinTrofeos.sinTrofeos(this.game()));
 
   protected readonly trophies = computed(() => {
     this.checklist.items();

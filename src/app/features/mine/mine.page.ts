@@ -8,6 +8,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PsnProgress, PsnService } from '../../core/psn.service';
+import { SinTrofeosService } from '../../core/sin-trofeos.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, coincideBusqueda, normalize, textoBusqueda } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
@@ -57,6 +58,7 @@ export class MinePage implements OnInit {
   protected readonly collection = inject(CollectionService);
   protected readonly psn = inject(PsnService);
   protected readonly barcodes = inject(BarcodeService);
+  protected readonly sinTrofeos = inject(SinTrofeosService);
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly REGION_SHORT = REGION_SHORT;
@@ -182,6 +184,7 @@ export class MinePage implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.catalog.load();
+    void this.sinTrofeos.cargar();
     // gancho de testing visual (?testDemo=1), mismo criterio que el dashboard
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
     if (new URLSearchParams(search).has('testDemo') && this.collection.ownedCount() === 0) {

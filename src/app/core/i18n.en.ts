@@ -606,4 +606,8 @@ export const EN: Record<string, string> = {
   'Ese juego no aparece entre los títulos con trofeos de tu cuenta PSN (PSN solo expone los juegos que jugaste).':
     "That game isn't among the titles with trophies on your PSN account (PSN only exposes the games you played).",
   'PSN no tiene trofeos cargados para ese juego.': 'PSN has no trophies for that game.',
+  'Este juego no tiene trofeos: salió antes de que Sony los exigiera (2009) y nunca recibió un parche que los sumara.':
+    'This game has no trophies: it came out before Sony required them (2009) and never got a patch adding them.',
+  'Este juego no tiene trofeos': 'This game has no trophies',
+  'sin trofeos': 'no trophies',
 };

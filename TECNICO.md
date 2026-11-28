@@ -62,6 +62,7 @@ Servicios principales de `core/`:
 | `i18n.ts`, `i18n.en.ts` | Idioma: `t()` y el pipe `t`; la clave es el texto en español |
 | `theme.service.ts` | Tema: color del fondo, onda y modo claro/oscuro (`data-modo` en `<html>`) |
 | `moneda.service.ts` | Moneda para mostrar (USD/ARS); los precios se guardan en USD |
+| `sin-trofeos.service.ts` | Juegos de PS3 sin soporte de trofeos (`assets/sin-trofeos.json`, guía de PSU 2021, con alias de nombres del catálogo) |
 | `wishlist.service.ts`, `checklist.service.ts`, `prices.service.ts` | Wishlist, checklist/trofeos, precios |
 
 ## 4. Sincronización

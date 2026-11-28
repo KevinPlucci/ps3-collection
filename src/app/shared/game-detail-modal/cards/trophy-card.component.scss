@@ -174,3 +174,19 @@
   text-align: center;
   padding: 18px 8px;
 }
+
+// juego de PS3 sin soporte de trofeos: un aviso tranquilo, sin botón de importar
+.sin-trofeos {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  background: rgba(var(--hundido-rgb), 0.2);
+  color: var(--ps3-texto-suave);
+  font-size: 0.86rem;
+
+  app-trofeo-copa { width: 26px; height: 26px; flex: 0 0 auto; opacity: 0.55; filter: grayscale(1); }
+}

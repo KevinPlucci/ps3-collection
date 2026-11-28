@@ -38,7 +38,9 @@ Un juego escaneado y jugado aparece en las dos. Cada juego abre su ficha.
 Tres tarjetas:
 - **Información**: descripción (Wikipedia), datos de la edición, progreso PSN y videos.
 - **Trofeos**: la lista de la cuenta PSN, con filtros por tipo y búsqueda. Son
-  fijos: se sincronizan con PSN y no se marcan, agregan ni quitan a mano.
+  fijos: se sincronizan con PSN y no se marcan, agregan ni quitan a mano. Los juegos
+  de PS3 sin soporte de trofeos (sobre todo de 2006–2008) lo dicen («Este juego no
+  tiene trofeos») y en Mi colección llevan la etiqueta «sin trofeos».
 - **Porcentaje**: el avance del checklist del juego.
 
 ### Dashboard
@@ -90,6 +92,9 @@ presupuesto estimado y cuáles están «al alcance».
   el progreso y los trofeos de juegos que la nueva no tiene, y se saca de Míos lo
   que había puesto esa importación.
 - Lo que agregaste a mano o escaneaste **nunca** lo saca la sincronización.
+- PSN solo muestra los juegos de PS3 a través de sus trofeos (las listas de jugados y
+  de compras son de PS4/PS5): un juego sin trofeos no aparece en la cuenta. Esos se
+  reconocen por una lista publicada (guía de PSU, 2021).
 
 ## 4. Reglas y criterios
 

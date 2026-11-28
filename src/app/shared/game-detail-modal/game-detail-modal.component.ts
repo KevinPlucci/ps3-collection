@@ -4,6 +4,8 @@ import {
 } from '@ionic/angular/standalone';
 import { ChecklistService } from '../../core/checklist.service';
 import { Game } from '../../core/models';
+import { PsnService } from '../../core/psn.service';
+import { SinTrofeosService } from '../../core/sin-trofeos.service';
 import { EditionsModalComponent } from '../editions-modal/editions-modal.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
 import { XmbIconComponent } from '../ps3/xmb-icon.component';
@@ -53,6 +55,7 @@ type Tab = 'info' | 'trophy' | 'progress';
           <app-xmb-icon class="ico" nombre="trofeos" />
           <span class="lbl">{{ 'Trofeos' | t }}</span>
           @if (trophyTotal()) { <span class="mini">{{ trophyDone() }}/{{ trophyTotal() }}</span> }
+          @else if (sinTrofeos.sinTrofeos(game) && !psn.forGame(game.k)) { <span class="mini">{{ 'sin trofeos' | t }}</span> }
         </button>
         <button class="sel-card" [class.on]="tab() === 'progress'" (click)="tab.set('progress')">
           <app-xmb-icon class="ico" nombre="progreso" />
@@ -82,6 +85,12 @@ export class GameDetailModalComponent {
 
   private readonly checklist = inject(ChecklistService);
   private readonly modalCtrl = inject(ModalController);
+  protected readonly psn = inject(PsnService);
+  protected readonly sinTrofeos = inject(SinTrofeosService);
+
+  constructor() {
+    void this.sinTrofeos.cargar();
+  }
 
   protected readonly tab = signal<Tab>('info');
 

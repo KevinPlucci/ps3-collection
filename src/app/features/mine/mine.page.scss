@@ -427,3 +427,6 @@
   ul { margin: 0.35rem 0 0; padding-left: 1.1rem; }
   li { line-height: 1.5; }
 }
+
+// juego sin soporte de trofeos (lista publicada): apagado, informativo
+.chip.sin { opacity: 0.75; font-style: italic; }

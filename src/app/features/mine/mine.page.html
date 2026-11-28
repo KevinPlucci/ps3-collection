@@ -55,6 +55,9 @@
                   <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
                   @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
                   @if (barcodes.varianteFor(row.edition.id); as v) { <span class="chip reissue">{{ v }}</span> }
+                  @if (sinTrofeos.sinTrofeos(row.game) && !psn.forGame(row.game.k)) {
+                    <span class="chip sin" [title]="'Este juego no tiene trofeos' | t">{{ 'sin trofeos' | t }}</span>
+                  }
                   @if (barcodes.escaneado(row.edition.id)) {
                     <span class="chip scan" [title]="'Escaneado' | t"><app-xmb-icon nombre="escanear" /><span class="sr-only">{{ 'Escaneado' | t }}</span></span>
                   }
