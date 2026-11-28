@@ -1,0 +1,118 @@
+# Mi Colección PS3 — Funcional
+
+Qué hace la app y cómo se usa. Para instalación, arquitectura y deploy, ver [TECNICO.md](TECNICO.md).
+
+## 1. Para qué sirve
+
+Llevar la colección de juegos **físicos** de PS3: qué ediciones tenés, cuáles te
+faltan, qué querés comprar y qué jugaste según tu cuenta PSN. El catálogo cubre las
+cinco regiones (América, Europa, Japón, Asia y Corea): 2.142 juegos con 5.632
+ediciones, cada una identificada por su serial (por ejemplo `BLUS30490`).
+
+Funciona sin cuenta, guardando todo en el dispositivo. Con cuenta, se sincroniza
+entre dispositivos.
+
+## 2. Pantallas
+
+La barra de arriba imita el menú de la PS3 (XMB). Las secciones son:
+
+### Catálogo
+- Búsqueda por título o serial. Acepta las palabras en cualquier orden y sin
+  apóstrofos: «assassin creed» encuentra «Assassin's Creed».
+- Filtros por región, año y estado (tengo / me falta), y orden por título, año o
+  cantidad de ediciones. Los filtros quedan recordados.
+- Cada juego abre sus ediciones para marcar «Lo tengo».
+
+### Míos
+Dos pestañas:
+- **Mi colección**: las cajas que escaneaste y lo que marcaste «Lo tengo» a mano.
+  Muestra el % del catálogo, juegos, ediciones, escaneados y reparto por región.
+  Las escaneadas llevan un ícono de código de barras, y las reediciones (Platinum,
+  Essentials…) su etiqueta.
+- **Jugados en tu PS3**: lo que trae tu cuenta PSN, con el % de trofeos, la fecha
+  del último trofeo y un resumen de trofeos. Acá está «Importar juegos de mi PSN».
+
+Un juego escaneado y jugado aparece en las dos. Cada juego abre su ficha.
+
+### Ficha de un juego
+Tres tarjetas:
+- **Información**: descripción (Wikipedia), datos de la edición, progreso PSN y videos.
+- **Trofeos**: la lista de la cuenta PSN, con filtros por tipo y búsqueda. Son
+  fijos: se sincronizan con PSN y no se marcan, agregan ni quitan a mano.
+- **Porcentaje**: el avance del checklist del juego.
+
+### Dashboard
+Progreso de la colección según el criterio elegido, ediciones que tenés, región
+más avanzada, valor estimado (con precios de mercado), ediciones por año,
+progreso por región y últimos agregados.
+
+### Wishlist
+Juegos que querés, con prioridad, región preferida y precio máximo. Muestra el
+presupuesto estimado y cuáles están «al alcance».
+
+### Escanear
+- Cámara del celular o de la PC, o el código escrito a mano (EAN/UPC, se verifica
+  el dígito de control).
+- Dos modos: **Agregar a Míos** (lo escaneado se suma a la colección) o **Solo
+  consultar** (dice si ya lo tenés, sin tocar nada). Agregar se puede deshacer.
+- Código conocido: resultado al instante.
+- Código nuevo: la app consulta una base pública de códigos y reconoce el juego.
+  - Si la edición no deja dudas (por la región que indica el código y la
+    reedición que nombra la tienda), se vincula y se agrega sola.
+  - Si hay varias posibles, ofrece las de esa región para elegir con un toque
+    («Ver las N ediciones» muestra todas).
+  - Si la base no responde, se busca a mano.
+- «¿Vínculo equivocado?» deshace un vínculo; no se vuelve a vincular solo.
+- Cada código se vincula una sola vez y queda en tu cuenta.
+
+### Ajustes
+Cuenta y sincronización, cuenta PSN (token NPSSO), criterio de colección, tema
+del XMB (según el mes o azul PS), onda animada, respaldos (JSON y CSV) y «Acerca de».
+
+## 3. Cuenta PSN
+
+- Se vincula pegando el token NPSSO en Ajustes (64 caracteres).
+- Guardar un token distinto sincroniza solo.
+- **Solo quedan los datos de la cuenta vinculada**: al cambiar de cuenta se borran
+  el progreso y los trofeos de juegos que la nueva no tiene, y se saca de Míos lo
+  que había puesto esa importación.
+- Lo que agregaste a mano o escaneaste **nunca** lo saca la sincronización.
+
+## 4. Reglas y criterios
+
+- **Criterio de colección** (Ajustes): un juego cuenta como completo con una
+  edición cualquiera, con una por región, o con todas las ediciones.
+- **PSN no sabe la región del disco.** Al importar pone la primera edición del
+  juego (orden América → Europa → Japón → Asia → Corea), que va a «Jugados».
+  Escanear tu caja reemplaza esa suposición por la edición real («Deshacer» la devuelve).
+- **Platinum y otras reediciones.** La Platinum europea lleva el mismo serial que
+  la original (con «/P» en la caja), así que el catálogo no la separa. Al escanearla
+  se elige la edición de tu región y la caja queda anotada como Platinum. Lo mismo
+  con Greatest Hits, Essentials y The Best. Las reediciones con serial propio
+  (algunas Greatest Hits americanas, las The Best japonesas) sí son ediciones aparte.
+- **Región por el código de barras.** El prefijo del código dice dónde se registró:
+  EE. UU./Canadá/Latinoamérica → América; Europa, Rusia, Australia → Europa;
+  Japón → Japón o Asia; Corea → Corea. Excepción: Sony usa el mismo prefijo
+  americano (0711719) también en Europa, así que esos pueden ser de las dos.
+- **Validación de datos**: email, nombres, contraseña (8–72), token NPSSO, códigos
+  EAN/UPC, precios y respaldos se validan en la app y otra vez en la base.
+
+## 5. Sin conexión
+
+La app se instala como aplicación (PWA) y funciona sin red con las carátulas ya
+vistas. Lo que cambies sin red se sube al volver a abrir la app con conexión. Al
+abrir, manda lo que está en la nube más lo que ese dispositivo no llegó a subir.
+
+## 6. Historial
+
+| Fase | Qué trajo |
+|---|---|
+| 0 | Proyecto, esquema de base y catálogo de 5 regiones |
+| 1 | Catálogo con búsqueda, filtros, ediciones, carátulas y respaldos |
+| 2 | Cuentas (email y Google) y sincronización |
+| 3 | Dashboard |
+| 4 | Wishlist |
+| 5 | Precios de mercado (lista para activar con PriceCharting) |
+| 6 | Escáner, vínculos de códigos, app de Android |
+| 7 | PWA sin conexión, sync de wishlist y códigos |
+| Oct–nov 2026 | Rediseño estilo XMB, validaciones, trofeos fijos según PSN, una sola cuenta PSN, reconocimiento de juegos por código de barras, Míos en dos pestañas, reediciones (Platinum) |
