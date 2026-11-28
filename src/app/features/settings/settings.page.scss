@@ -56,8 +56,8 @@
   input {
     flex: 1 1 240px;
     min-width: 0;
-    background: rgba(0, 0, 0, 0.42);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(var(--hundido-rgb), 0.42);
+    border: 1px solid rgba(var(--tinta-rgb), 0.14);
     border-radius: 6px;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
     color: var(--ion-text-color);
@@ -66,10 +66,10 @@
     font-size: 0.86rem;
     outline: none;
 
-    &::placeholder { color: rgba(255, 255, 255, 0.45); }
+    &::placeholder { color: rgba(var(--tinta-rgb), 0.45); }
 
     &:focus {
-      border-color: rgba(255, 255, 255, 0.6);
+      border-color: rgba(var(--tinta-rgb), 0.6);
       box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 255, 255, 0.15);
     }
  
@@ -92,18 +92,18 @@
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--hundido-rgb), 0.3);
+  border: 1px solid rgba(var(--tinta-rgb), 0.08);
   border-radius: 6px;
   padding: 12px 14px;
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 
-  &:hover { border-color: rgba(255, 255, 255, 0.3); }
+  &:hover { border-color: rgba(var(--tinta-rgb), 0.3); }
 
   &.on {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 51%, rgba(255, 255, 255, 0.1) 100%);
-    border-color: rgba(255, 255, 255, 0.4);
+    background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.2) 0%, rgba(var(--tinta-rgb), 0.08) 50%, rgba(var(--tinta-rgb), 0.03) 51%, rgba(var(--tinta-rgb), 0.1) 100%);
+    border-color: rgba(var(--tinta-rgb), 0.4);
     box-shadow: 0 0 16px rgba(255, 255, 255, 0.14);
   }
 
@@ -153,15 +153,15 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 4px 10px rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(var(--tinta-rgb), 0.25);
+    box-shadow: inset 0 2px 0 rgba(var(--tinta-rgb), 0.25), 0 4px 10px rgba(0, 0, 0, 0.5);
   }
 
-  &:hover { color: #fff; }
+  &:hover { color: var(--texto-fuerte); }
 
   &.on {
-    color: #fff;
-    border-color: rgba(255, 255, 255, 0.45);
+    color: var(--texto-fuerte);
+    border-color: rgba(var(--tinta-rgb), 0.45);
     box-shadow: 0 0 16px rgba(255, 255, 255, 0.16);
 
     .muestra {
@@ -200,3 +200,93 @@
     margin-top: 2px;
   }
 }
+
+// la cuenta: cada acción plegada, para no llenar la tarjeta de formularios
+.cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+
+  details {
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: rgba(var(--hundido-rgb), 0.18);
+  }
+
+  summary {
+    cursor: pointer;
+    font-size: 0.88rem;
+  }
+
+  .peligro summary { color: #ff8a8a; }
+}
+
+.cuenta-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+
+  input {
+    flex: 1 1 180px;
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    background: rgba(var(--hundido-rgb), 0.38);
+    border: 1px solid rgba(var(--tinta-rgb), 0.16);
+    border-radius: 8px;
+    color: var(--ion-text-color);
+    font: inherit;
+    font-size: 0.86rem;
+    outline: none;
+
+    &:focus { border-color: rgba(var(--tinta-rgb), 0.6); }
+  }
+}
+
+// opciones de a dos o tres (moneda, modo claro/oscuro, idioma)
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  .opcion {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--tinta-rgb), 0.18);
+    background: rgba(var(--hundido-rgb), 0.3);
+    color: var(--ps3-texto-suave);
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+
+    &.on {
+      color: var(--texto-fuerte);
+      border-color: rgba(var(--tinta-rgb), 0.7);
+      background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.2) 0%, rgba(var(--tinta-rgb), 0.07) 50%, rgba(var(--tinta-rgb), 0.03) 51%, rgba(var(--tinta-rgb), 0.1) 100%);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
+    }
+  }
+}
+
+.sub {
+  margin: 16px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.fuentes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--ps3-texto-suave);
+
+  b { color: var(--ion-text-color); font-weight: 500; }
+  a { color: var(--ps-cruz); }
+}
+
+.opciones.modo { margin-bottom: 14px; }

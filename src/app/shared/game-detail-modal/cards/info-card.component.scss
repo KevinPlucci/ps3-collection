@@ -41,7 +41,7 @@
     gap: 10px;
     font-size: 0.8rem;
     padding-bottom: 5px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(var(--tinta-rgb), 0.06);
 
     > span:first-child {
       color: var(--ps3-texto-suave);
@@ -64,7 +64,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 6px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(var(--tinta-rgb), 0.16);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
   background: #000;
 
@@ -116,8 +116,8 @@
 }
 
 .mini-btn {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.12), rgba(var(--tinta-rgb), 0.04));
+  border: 1px solid rgba(var(--tinta-rgb), 0.2);
   border-radius: 999px;
   box-shadow: var(--ps3-brillo);
   color: var(--ion-text-color);
@@ -130,7 +130,7 @@
   gap: 5px;
 
   &:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.45);
+    border-color: rgba(var(--tinta-rgb), 0.45);
     box-shadow: var(--ps3-brillo), 0 0 12px rgba(255, 255, 255, 0.18);
   }
   &:disabled { opacity: 0.6; cursor: default; }

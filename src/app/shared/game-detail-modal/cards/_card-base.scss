@@ -36,8 +36,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.12), rgba(var(--tinta-rgb), 0.04));
+  border: 1px solid rgba(var(--tinta-rgb), 0.2);
   border-radius: 999px;
   box-shadow: var(--ps3-brillo);
   color: var(--ion-text-color);
@@ -52,7 +52,7 @@
   app-xmb-icon { width: 18px; height: 18px; }
 
   &:hover {
-    border-color: rgba(255, 255, 255, 0.45);
+    border-color: rgba(var(--tinta-rgb), 0.45);
     box-shadow: var(--ps3-brillo), 0 0 14px rgba(255, 255, 255, 0.18);
   }
 }
@@ -84,21 +84,21 @@
   .bar {
     flex: 1 1 100px;
     height: 9px;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(var(--hundido-rgb), 0.45);
+    border: 1px solid rgba(var(--tinta-rgb), 0.14);
     border-radius: 5px;
     overflow: hidden;
 
     i {
       display: block;
       height: 100%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 60%), var(--ion-color-success);
+      background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.45), rgba(var(--tinta-rgb), 0) 60%), var(--ion-color-success);
       box-shadow: 0 0 8px rgba(52, 199, 123, 0.7);
       transition: width 0.3s;
     }
 
     &.gold i {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%), #e0ad2e;
+      background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.5), rgba(var(--tinta-rgb), 0) 60%), #e0ad2e;
       box-shadow: 0 0 8px rgba(224, 173, 46, 0.7);
     }
   }

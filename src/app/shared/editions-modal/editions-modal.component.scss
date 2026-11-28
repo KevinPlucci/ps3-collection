@@ -23,7 +23,7 @@
 
   &:hover {
     transform: translateY(-2px);
-    border-color: rgba(255, 255, 255, 0.5);
+    border-color: rgba(var(--tinta-rgb), 0.5);
     box-shadow: var(--ps3-brillo), 0 0 22px rgba(255, 255, 255, 0.16), var(--ps3-sombra);
   }
 
@@ -83,8 +83,8 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.12), rgba(var(--tinta-rgb), 0.04));
+    border: 1px solid rgba(var(--tinta-rgb), 0.18);
     border-radius: 999px;
     box-shadow: var(--ps3-brillo);
     padding: 3px 11px;
@@ -94,7 +94,7 @@
     transition: border-color 0.12s, box-shadow 0.12s;
 
     &:hover {
-      border-color: rgba(255, 255, 255, 0.5);
+      border-color: rgba(var(--tinta-rgb), 0.5);
       box-shadow: var(--ps3-brillo), 0 0 12px rgba(255, 255, 255, 0.18);
     }
   }
@@ -121,8 +121,8 @@
 }
 
 .chip {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--tinta-rgb), 0.08);
+  border: 1px solid rgba(var(--tinta-rgb), 0.08);
   border-radius: 4px;
   padding: 1px 6px;
 

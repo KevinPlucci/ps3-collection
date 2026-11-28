@@ -49,8 +49,8 @@
       @if (prices.available()) {
         <div class="tile">
           <div class="label">Valor estimado</div>
-          <div class="value">$ {{ collectionValue().sum | number: '1.0-0' }}</div>
-          <div class="delta">USD · {{ collectionValue().priced }} de {{ collection.ownedCount() }} ediciones con precio</div>
+          <div class="value">{{ collectionValue().sum | precio }}</div>
+          <div class="delta">{{ collectionValue().priced }} de {{ collection.ownedCount() }} ediciones con precio</div>
         </div>
       }
     </div>

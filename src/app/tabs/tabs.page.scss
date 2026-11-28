@@ -12,8 +12,8 @@ ion-tab-bar.xmb-barra {
 }
 
 ion-tab-button {
-  --color: rgba(255, 255, 255, 0.7);
-  --color-selected: #ffffff;
+  --color: rgba(var(--tinta-rgb), 0.7);
+  --color-selected: var(--texto-fuerte);
   --background: transparent;
   --background-focused: transparent;
   --ripple-color: transparent;

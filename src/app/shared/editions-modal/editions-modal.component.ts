@@ -8,6 +8,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
 import { PricesService } from '../../core/prices.service';
+import { MonedaService } from '../../core/moneda.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
@@ -83,6 +84,7 @@ export class EditionsModalComponent {
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
   private readonly prices = inject(PricesService);
+  private readonly moneda = inject(MonedaService);
   protected readonly barcodes = inject(BarcodeService);
 
   /** Búsqueda en PriceCharting con el catálogo regional correcto (consulta gratuita). */
@@ -95,16 +97,17 @@ export class EditionsModalComponent {
     return `https://www.pricecharting.com/search-products?type=prices&q=${q}`;
   }
 
-  /** "12 USD suelto · 19 completo · 45 nuevo" o null si no hay datos. */
+  /** "US$ 12 suelto · US$ 19 completo · US$ 45 nuevo" (o en pesos) o null si no hay datos. */
   protected priceLine(serial: string): string | null {
     this.prices.prices(); // dependencia reactiva
+    this.moneda.activa();
     const p = this.prices.get(serial);
     if (!p) return null;
     const parts: string[] = [];
-    if (p.loose !== undefined) parts.push(`$${p.loose} suelto`);
-    if (p.cib !== undefined) parts.push(`$${p.cib} completo`);
-    if (p.nuevo !== undefined) parts.push(`$${p.nuevo} nuevo`);
-    return parts.length ? parts.join(' · ') + ' (USD)' : null;
+    if (p.loose !== undefined) parts.push(`${this.moneda.formato(p.loose)} suelto`);
+    if (p.cib !== undefined) parts.push(`${this.moneda.formato(p.cib)} completo`);
+    if (p.nuevo !== undefined) parts.push(`${this.moneda.formato(p.nuevo)} nuevo`);
+    return parts.length ? parts.join(' · ') : null;
   }
 
   constructor() {

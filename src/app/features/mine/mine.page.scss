@@ -16,8 +16,8 @@
     justify-content: center;
     gap: 8px;
     min-width: 0;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(var(--hundido-rgb), 0.35);
+    border: 1px solid rgba(var(--tinta-rgb), 0.14);
     border-radius: 999px;
     color: var(--ps3-texto-suave);
     padding: 8px 12px;
@@ -30,19 +30,19 @@
     .v-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .v-n {
       flex: 0 0 auto;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(var(--tinta-rgb), 0.12);
       border-radius: 999px;
       padding: 0 7px;
       font-size: 0.72rem;
       line-height: 1.5;
     }
 
-    &:hover { border-color: rgba(255, 255, 255, 0.4); }
+    &:hover { border-color: rgba(var(--tinta-rgb), 0.4); }
 
     &.on {
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.7);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 50%, rgba(255, 255, 255, 0.03) 51%, rgba(255, 255, 255, 0.1) 100%);
+      color: var(--texto-fuerte);
+      border-color: rgba(var(--tinta-rgb), 0.7);
+      background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.2) 0%, rgba(var(--tinta-rgb), 0.07) 50%, rgba(var(--tinta-rgb), 0.03) 51%, rgba(var(--tinta-rgb), 0.1) 100%);
       box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
 
       app-xmb-icon { opacity: 1; }
@@ -120,7 +120,7 @@
       justify-content: center;
       font-size: 0.66rem;
       font-weight: 700;
-      color: #fff;
+      color: var(--texto-fuerte);
 
       i {
         font-style: normal;
@@ -144,8 +144,8 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(var(--hundido-rgb), 0.35);
+    border: 1px solid rgba(var(--tinta-rgb), 0.12);
     border-radius: 999px;
     padding: 5px 13px 5px 9px;
     font-size: 0.76rem;
@@ -157,7 +157,7 @@
     }
 
     b {
-      color: #fff;
+      color: var(--texto-fuerte);
       font-size: 0.9rem;
       font-weight: 500;
     }
@@ -178,8 +178,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.42);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(var(--hundido-rgb), 0.42);
+  border: 1px solid rgba(var(--tinta-rgb), 0.14);
   border-radius: 6px;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
   padding: 6px 12px;
@@ -187,7 +187,7 @@
   transition: border-color 0.18s, box-shadow 0.18s;
 
   &:focus-within {
-    border-color: rgba(255, 255, 255, 0.6);
+    border-color: rgba(var(--tinta-rgb), 0.6);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 255, 255, 0.16);
   }
 
@@ -204,7 +204,7 @@
     font-size: 0.88rem;
     padding: 5px 0;
 
-    &::placeholder { color: rgba(255, 255, 255, 0.45); }
+    &::placeholder { color: rgba(var(--tinta-rgb), 0.45); }
     &::-webkit-search-cancel-button { display: none; }
   }
 
@@ -240,8 +240,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.12), rgba(var(--tinta-rgb), 0.04));
+  border: 1px solid rgba(var(--tinta-rgb), 0.2);
   border-radius: 999px;
   box-shadow: var(--ps3-brillo);
   color: var(--ion-text-color);
@@ -257,7 +257,7 @@
   }
 
   &:hover {
-    border-color: rgba(255, 255, 255, 0.45);
+    border-color: rgba(var(--tinta-rgb), 0.45);
     box-shadow: var(--ps3-brillo), 0 0 14px rgba(255, 255, 255, 0.18);
   }
 
@@ -282,8 +282,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--tinta-rgb), 0.08);
+  border: 1px solid rgba(var(--tinta-rgb), 0.08);
   border-radius: 4px;
   padding: 1px 6px;
   font-size: 0.7rem;
@@ -358,7 +358,7 @@
     height: 3px;
     margin-top: 6px;
     border-radius: 2px;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(var(--hundido-rgb), 0.45);
     overflow: hidden;
 
     i { display: block; height: 100%; background: #f5c842; box-shadow: 0 0 6px rgba(245, 200, 66, 0.7); }

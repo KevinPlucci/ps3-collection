@@ -1,15 +1,16 @@
-import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { IonContent, IonIcon, IonSelect, IonSelectOption, ModalController } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
+import { MonedaService } from '../../core/moneda.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
 import { Edition, Game, REGION_LABEL, Region } from '../../core/models';
 import { LIMITE, leerPrecio } from '../../core/validacion';
 import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+import { PrecioPipe } from '../../shared/precio.pipe';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
@@ -25,7 +26,7 @@ interface WishRow {
   selector: 'app-wishlist',
   standalone: true,
   imports: [
-    IonContent, IonSelect, IonSelectOption, IonIcon, CoverImgComponent, XmbIconComponent, DecimalPipe,
+    IonContent, IonSelect, IonSelectOption, IonIcon, CoverImgComponent, XmbIconComponent, PrecioPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wishlist.page.html',
@@ -36,6 +37,7 @@ export class WishlistPage implements OnInit {
   protected readonly collection = inject(CollectionService);
   protected readonly wishlist = inject(WishlistService);
   protected readonly prices = inject(PricesService);
+  protected readonly moneda = inject(MonedaService);
   private readonly modalCtrl = inject(ModalController);
 
   /** Precio de mercado más barato de lo que se busca: la edición exacta, la región o cualquiera. */
@@ -123,18 +125,30 @@ export class WishlistPage implements OnInit {
   /** precio rechazado y por qué (en la fila de ese juego) */
   protected readonly priceErr = signal<{ k: string; msg: string } | null>(null);
 
+  /** El precio máximo (guardado en dólares) en la moneda elegida, para el campo. */
+  protected enMoneda(usd: number | undefined): string {
+    if (usd === undefined) return '';
+    const v = this.moneda.desdeUsd(usd);
+    return String(this.moneda.activa() === 'ARS' ? Math.round(v) : v);
+  }
+
   protected setMaxPrice(k: string, ev: Event): void {
     const input = ev.target as HTMLInputElement;
+    // se escribe en la moneda elegida y se guarda en dólares (lo que va a la nube)
+    const escrito = input.value.trim().replace(',', '.');
+    const enUsd = escrito && Number.isFinite(Number(escrito)) && Number(escrito) > 0
+      ? String(this.moneda.aUsd(Number(escrito)))
+      : input.value;
     // badInput: el campo numérico tiene texto que no pudo leer (queda value = '')
-    const { valor, error } = leerPrecio(input.value, input.validity.badInput);
+    const { valor, error } = leerPrecio(enUsd, input.validity.badInput);
     if (error) {
       // antes un valor inválido borraba el tope sin avisar: ahora vuelve el anterior
       this.priceErr.set({ k, msg: error });
-      input.value = String(this.wishlist.items().get(k)?.maxPrice ?? '');
+      input.value = this.enMoneda(this.wishlist.items().get(k)?.maxPrice);
       return;
     }
     this.priceErr.set(null);
-    input.value = valor === undefined ? '' : String(valor);
+    input.value = this.enMoneda(valor);
     this.wishlist.update(k, { maxPrice: valor });
   }
 

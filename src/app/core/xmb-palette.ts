@@ -73,6 +73,19 @@ export function mezclar(a: string, b: string, t: number): string {
   return aHex(ca.map((v, i) => v + (cb[i] - v) * t));
 }
 
+/**
+ * Los tonos del fondo en modo claro: el color del mes lavado con blanco, como
+ * los temas claros de la PS3; sin la luz del día (de noche no se oscurece).
+ */
+export function tonosFondoClaro(fondo: FondoXmb, fecha: Date): { claro: string; medio: string; oscuro: string } {
+  const c = colorXmb(fondo, fecha);
+  return {
+    claro: mezclar('#ffffff', c.claro, 0.22),
+    medio: mezclar('#f3f5f9', c.claro, 0.38),
+    oscuro: mezclar('#dfe4ee', c.oscuro, 0.42),
+  };
+}
+
 /** Los tres tonos del degradé de fondo para ese momento, ya con la luz del día. */
 export function tonosFondo(fondo: FondoXmb, fecha: Date): { claro: string; medio: string; oscuro: string } {
   const c = colorXmb(fondo, fecha);

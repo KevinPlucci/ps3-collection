@@ -25,7 +25,7 @@
   }
 
   b {
-    color: #fff;
+    color: var(--texto-fuerte);
     font-weight: 500;
   }
 
@@ -47,7 +47,7 @@
 // Cada juego buscado: un panel del XMB teñido con el color del mes (las
 // variables --xmb-* cambian con el tema), con el acento de su prioridad.
 .wish {
-  --acento: rgba(255, 255, 255, 0.25);
+  --acento: rgba(var(--tinta-rgb), 0.25);
 
   position: relative;
   display: grid;
@@ -55,7 +55,7 @@
   gap: 16px;
   padding: 14px 16px 14px 18px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--xmb-claro) 45%, rgba(255, 255, 255, 0.12));
+  border: 1px solid color-mix(in srgb, var(--xmb-claro) 45%, rgba(var(--tinta-rgb), 0.12));
   background:
     linear-gradient(118deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 33%),
     linear-gradient(160deg,
@@ -144,7 +144,7 @@
   font-size: 0.78rem;
   color: var(--ps3-texto-suave);
 
-  b { color: #fff; font-weight: 500; }
+  b { color: var(--texto-fuerte); font-weight: 500; }
 }
 
 .market.deal {
@@ -158,14 +158,14 @@
   border: 1px solid var(--acento);
   border-radius: 999px;
   padding: 2px 10px;
-  color: #fff;
+  color: var(--texto-fuerte);
   background: color-mix(in srgb, var(--acento) 22%, transparent);
 }
 
 .del {
   flex: 0 0 auto;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(var(--hundido-rgb), 0.25);
+  border: 1px solid rgba(var(--tinta-rgb), 0.18);
   border-radius: 8px;
   width: 32px;
   height: 32px;
@@ -209,8 +209,8 @@
   height: 40px;
   min-height: 40px;
   width: 100%;
-  background: rgba(0, 0, 0, 0.38);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(var(--hundido-rgb), 0.38);
+  border: 1px solid rgba(var(--tinta-rgb), 0.16);
   border-radius: 8px;
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
   font-family: inherit;
@@ -219,7 +219,7 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 
   &:focus-within {
-    border-color: rgba(255, 255, 255, 0.6);
+    border-color: rgba(var(--tinta-rgb), 0.6);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(255, 255, 255, 0.15);
   }
 }
@@ -256,7 +256,7 @@
     color: inherit;
     text-align: center;
 
-    &::placeholder { color: rgba(255, 255, 255, 0.45); }
+    &::placeholder { color: rgba(var(--tinta-rgb), 0.45); }
 
     // sin las flechitas del campo numérico: se escribe el monto
     &::-webkit-inner-spin-button,
@@ -324,4 +324,14 @@
 
     .edicion { grid-column: 1 / -1; order: -1; }
   }
+}
+
+// en modo claro: el color del mes mezclado con blanco, no con negro
+:host-context([data-modo='claro']) .wish {
+  background:
+    linear-gradient(118deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.1) 32%, transparent 33%),
+    linear-gradient(160deg,
+      color-mix(in srgb, var(--xmb-claro) 30%, rgba(255, 255, 255, 0.85)) 0%,
+      color-mix(in srgb, var(--xmb-oscuro) 35%, rgba(255, 255, 255, 0.7)) 100%);
+  border-color: color-mix(in srgb, var(--xmb-oscuro) 40%, rgba(255, 255, 255, 0.6));
 }

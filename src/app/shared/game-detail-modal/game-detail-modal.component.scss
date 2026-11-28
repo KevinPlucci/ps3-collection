@@ -44,9 +44,9 @@
 
   // la elegida: el ícono crece y brilla, con la barra de selección detrás
   &.on {
-    color: #fff;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02) 51%, rgba(255, 255, 255, 0.07) 100%);
-    border-color: rgba(255, 255, 255, 0.28);
+    color: var(--texto-fuerte);
+    background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.14) 0%, rgba(var(--tinta-rgb), 0.05) 50%, rgba(var(--tinta-rgb), 0.02) 51%, rgba(var(--tinta-rgb), 0.07) 100%);
+    border-color: rgba(var(--tinta-rgb), 0.28);
     box-shadow: 0 0 18px rgba(255, 255, 255, 0.1);
 
     .ico {

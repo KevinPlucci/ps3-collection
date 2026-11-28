@@ -12,7 +12,7 @@ const HORA = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digi
   styles: [`
     :host {
       display: block;
-      color: #fff;
+      color: var(--texto-fuerte);
       font-size: 1rem;
       font-weight: 300;
       letter-spacing: 0.04em;

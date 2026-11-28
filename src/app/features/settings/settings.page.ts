@@ -10,15 +10,23 @@ import { BackupService } from '../../core/backup.service';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
+import { MonedaService } from '../../core/moneda.service';
 import { PsnService, TextoSyncPsn } from '../../core/psn.service';
 import { SupabaseService } from '../../core/supabase.service';
 import { ThemeService } from '../../core/theme.service';
-import { LIMITE, errorNpsso, extraerNpsso } from '../../core/validacion';
+import { LIMITE, errorNombre, errorNpsso, extraerNpsso, normalizarNombre, passwordOk } from '../../core/validacion';
+import { VERSION } from '../../core/version';
 import { WishlistService } from '../../core/wishlist.service';
 import { XMB_AZUL, XMB_MESES, XmbColor, colorXmb } from '../../core/xmb-palette';
 import { avisar } from '../../shared/ps3/aviso';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
+
+/** Lo que es de este dispositivo y no de la cuenta: sobrevive a borrar la cuenta. */
+const PREFERENCIAS = [
+  'ps3_fondo_v1', 'ps3_onda_v1', 'ps3_moneda_v1', 'ps3_cotizacion_v1', 'ps3_modo_v1', 'ps3_idioma_v1',
+  'ps3_escaner_modo_v1', 'ps3_mios_vista_v1',
+];
 
 @Component({
   selector: 'app-settings',
@@ -36,7 +44,9 @@ export class SettingsPage {
   protected readonly backup = inject(BackupService);
   protected readonly wishlist = inject(WishlistService);
   protected readonly theme = inject(ThemeService);
+  protected readonly moneda = inject(MonedaService);
   private readonly psn = inject(PsnService);
+  protected readonly version = VERSION;
 
   // ---------- tema del XMB ----------
   protected readonly meses = XMB_MESES;
@@ -57,6 +67,75 @@ export class SettingsPage {
   protected readonly busy = signal(false);
   protected readonly psnMsg = signal<string | null>(null);
   protected readonly psnErr = signal<string | null>(null);
+  protected readonly cuentaMsg = signal<string | null>(null);
+  protected readonly cuentaErr = signal<string | null>(null);
+  protected readonly cotizacionErr = signal<string | null>(null);
+
+  protected apellidoActual(): string {
+    const v = (this.auth.user()?.user_metadata as Record<string, unknown> | undefined)?.['last_name'];
+    return typeof v === 'string' ? v : '';
+  }
+
+  protected guardarCotizacion(input: HTMLInputElement): void {
+    this.cotizacionErr.set(this.moneda.fijarCotizacion(input.value));
+  }
+
+  protected async guardarNombre(nombreEl: HTMLInputElement, apellidoEl: HTMLInputElement): Promise<void> {
+    this.cuentaMsg.set(null);
+    const nombre = normalizarNombre(nombreEl.value);
+    const apellido = normalizarNombre(apellidoEl.value);
+    const error = errorNombre(nombre, 'nombre') ?? errorNombre(apellido, 'apellido');
+    this.cuentaErr.set(error);
+    if (error) return;
+    this.busy.set(true);
+    const err = await this.auth.updateName(nombre, apellido);
+    this.busy.set(false);
+    this.cuentaErr.set(err);
+    if (!err) this.cuentaMsg.set('✓ Nombre actualizado.');
+  }
+
+  protected async cambiarPassword(actualEl: HTMLInputElement, nuevaEl: HTMLInputElement): Promise<void> {
+    this.cuentaMsg.set(null);
+    if (!passwordOk(nuevaEl.value)) {
+      this.cuentaErr.set('La contraseña nueva: de 8 a 72 caracteres, con al menos 4 letras, 2 números y 1 símbolo.');
+      return;
+    }
+    this.busy.set(true);
+    const err = await this.auth.changePassword(actualEl.value, nuevaEl.value);
+    this.busy.set(false);
+    this.cuentaErr.set(err);
+    if (!err) {
+      actualEl.value = '';
+      nuevaEl.value = '';
+      this.cuentaMsg.set('✓ Contraseña cambiada.');
+    }
+  }
+
+  protected async borrarCuenta(passEl: HTMLInputElement, confirmaEl: HTMLInputElement): Promise<void> {
+    this.cuentaMsg.set(null);
+    if (confirmaEl.value.trim().toUpperCase() !== 'BORRAR') {
+      this.cuentaErr.set('Para confirmar, escribí BORRAR.');
+      return;
+    }
+    this.busy.set(true);
+    const err = await this.auth.deleteAccount(passEl.value);
+    this.busy.set(false);
+    if (err) {
+      this.cuentaErr.set(err);
+      return;
+    }
+    // la copia local era de esa cuenta: se va también (quedan tema, idioma y moneda)
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith('ps3_') && !PREFERENCIAS.includes(k))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // sin almacenamiento: no había copia
+    }
+    await this.dismissAllOverlays();
+    await this.navCtrl.navigateRoot('/entrar', { animated: false });
+    await this.toast('Tu cuenta y todos sus datos se borraron.');
+  }
 
   constructor() {
     addIcons({ documentTextOutline, downloadOutline, folderOpenOutline, gridOutline });

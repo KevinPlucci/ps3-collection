@@ -159,6 +159,50 @@ export class AuthService {
     await this.supabase.client?.auth.signOut();
   }
 
+  // ---------- la cuenta, desde Ajustes ----------
+
+  /** La cuenta demo la comparte todo el que prueba la app: no se cambia ni se borra. */
+  readonly esDemo = computed(() => this.user()?.email === environment.demoEmail);
+
+  /** Nombre y apellido del perfil. */
+  async updateName(nombre: string, apellido: string): Promise<string | null> {
+    if (!this.supabase.client) return 'Sincronización no configurada.';
+    if (this.esDemo()) return 'La cuenta demo no se puede modificar.';
+    const { error } = await this.supabase.client.auth.updateUser({ data: { first_name: nombre, last_name: apellido } });
+    if (error) return friendly(error.message);
+    const { data } = await this.supabase.client.auth.getSession();
+    this.session.set(data.session);
+    return null;
+  }
+
+  /** Cambia la contraseña, confirmando antes la actual (una sesión abierta no alcanza). */
+  async changePassword(actual: string, nueva: string): Promise<string | null> {
+    const error = await this.confirmarPassword(actual);
+    if (error) return error;
+    return this.updatePassword(nueva);
+  }
+
+  /**
+   * Borra la cuenta y todos sus datos (función borrar_mi_cuenta de la base),
+   * confirmando antes la contraseña. Después cierra la sesión.
+   */
+  async deleteAccount(password: string): Promise<string | null> {
+    const error = await this.confirmarPassword(password);
+    if (error) return error;
+    const { error: e2 } = await this.supabase.client!.rpc('borrar_mi_cuenta');
+    if (e2) return friendly(e2.message);
+    await this.signOut();
+    return null;
+  }
+
+  private async confirmarPassword(password: string): Promise<string | null> {
+    const email = this.user()?.email;
+    if (!this.supabase.client || !email) return 'Iniciá sesión primero.';
+    if (this.esDemo()) return 'La cuenta demo no se puede modificar.';
+    const { error } = await this.supabase.client.auth.signInWithPassword({ email, password });
+    return error ? 'La contraseña actual no es correcta.' : null;
+  }
+
   // ---------- últimos usuarios de esta PC (#9) ----------
 
   /** Máx. 2, solo email+nombre, anclado a este dispositivo vía localStorage. */

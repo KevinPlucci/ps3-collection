@@ -94,7 +94,7 @@ export type XmbIcono =
     </svg>
   `,
   styles: [`
-    :host { display: inline-block; width: 2.4rem; height: 2.4rem; color: #fff; flex: 0 0 auto; }
+    :host { display: inline-block; width: 2.4rem; height: 2.4rem; color: var(--texto-fuerte); flex: 0 0 auto; }
     svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .cuerpo { fill: currentColor; }
     .trazo { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }

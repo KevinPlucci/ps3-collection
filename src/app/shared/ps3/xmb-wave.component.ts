@@ -3,7 +3,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ThemeService } from '../../core/theme.service';
-import { FondoXmb, tonosFondo } from '../../core/xmb-palette';
+import { FondoXmb, tonosFondo, tonosFondoClaro } from '../../core/xmb-palette';
 
 /** Una cinta de la onda: un haz de líneas finas que se tuerce sobre sí mismo. */
 interface Cinta {
@@ -47,9 +47,18 @@ function yLinea(c: Cinta, k: number, u: number, t: number, h: number, amp: numbe
     + u * abre * Math.sin(k * c.torsion * TAU + t * c.vTorsion + c.fase * 0.6);
 }
 
-function pintar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, chispas: readonly Chispa[]): void {
+/** Con qué se dibuja la onda: luz que se suma (oscuro) o tinta del mes (claro). */
+interface Tinta {
+  rgb: string;
+  mezcla: GlobalCompositeOperation;
+}
+const LUZ: Tinta = { rgb: '255,255,255', mezcla: 'lighter' };
+
+function pintar(
+  ctx: CanvasRenderingContext2D, w: number, h: number, t: number, chispas: readonly Chispa[], tinta: Tinta,
+): void {
   ctx.clearRect(0, 0, w, h);
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = tinta.mezcla;
   const amp = Math.min(h * 0.07, 64);
   const escala = 0.55 + 0.45 * Math.min(1, w / 1280);
   const paso = Math.max(8, w / 140);
@@ -67,7 +76,7 @@ function pintar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, 
     trazar(c, -0.5, abre, -paso, w + paso);
     trazar(c, 0.5, abre, w + paso, -paso);
     ctx.closePath();
-    ctx.fillStyle = `rgba(255,255,255,${(c.alfa * 0.22).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${tinta.rgb},${(c.alfa * 0.22).toFixed(3)})`;
     ctx.fill();
 
     ctx.lineWidth = 1;
@@ -76,7 +85,7 @@ function pintar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, 
       ctx.beginPath();
       trazar(c, u, abre, -paso, w + paso);
       // las líneas del centro brillan más que las del borde
-      ctx.strokeStyle = `rgba(255,255,255,${(c.alfa * (0.3 + 0.7 * (1 - Math.abs(u) * 2))).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${tinta.rgb},${(c.alfa * (0.3 + 0.7 * (1 - Math.abs(u) * 2))).toFixed(3)})`;
       ctx.stroke();
     }
   }
@@ -84,7 +93,7 @@ function pintar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, 
   for (const s of chispas) {
     const x = (((s.x + t * s.v) % 1.1) - 0.05) * w;
     const y = yLinea(CINTAS[0], x / w, 0, t, h, amp, 0) + s.y * 90 * escala;
-    ctx.fillStyle = `rgba(255,255,255,${(0.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 1.3 + s.fase))).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${tinta.rgb},${(0.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 1.3 + s.fase))).toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(x, y, s.r, 0, TAU);
     ctx.fill();
@@ -119,7 +128,7 @@ function pintar(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, 
       pointer-events: none;
       overflow: hidden;
       background:
-        linear-gradient(180deg, transparent 48%, rgba(0, 0, 0, 0.42) 100%),
+        linear-gradient(180deg, transparent 48%, var(--fondo-pie) 100%),
         radial-gradient(125% 75% at 50% 14%, var(--xmb-claro) 0%, var(--xmb-medio) 50%, var(--xmb-oscuro) 100%);
     }
     canvas { display: block; width: 100%; height: 100%; will-change: transform; }
@@ -130,10 +139,19 @@ export class XmbWaveComponent {
   private readonly theme = inject(ThemeService);
   /** prende o apaga el movimiento; existe recién cuando el lienzo está listo */
   private moverOnda?: (si: boolean) => void;
+  /** vuelve a pintar el cuadro actual (al cambiar de modo con la onda quieta) */
+  private repintar?: () => void;
+  private claro = false;
+  /** la tinta de la onda: en modo claro, el tono oscuro del mes en vez de luz */
+  private tinta: Tinta = LUZ;
 
   constructor() {
     // el color: al elegir otro fondo en Ajustes y cada minuto, por la luz del día
-    effect(() => this.aplicarColores(this.theme.fondo()));
+    effect(() => {
+      this.claro = this.theme.claro();
+      this.aplicarColores(this.theme.fondo());
+      this.repintar?.();
+    });
     effect(() => {
       const animada = this.theme.animada();
       untracked(() => this.moverOnda?.(animada));
@@ -146,7 +164,9 @@ export class XmbWaveComponent {
   }
 
   private aplicarColores(fondo: FondoXmb): void {
-    const tonos = tonosFondo(fondo, new Date());
+    const tonos = this.claro ? tonosFondoClaro(fondo, new Date()) : tonosFondo(fondo, new Date());
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(tonos.oscuro.slice(i, i + 2), 16) * 0.55);
+    this.tinta = this.claro ? { rgb: `${r | 0},${g | 0},${b | 0}`, mezcla: 'source-over' } : LUZ;
     // en la raíz y no solo en el fondo: las tarjetas (wishlist) también se tiñen con el mes
     const s = document.documentElement.style;
     s.setProperty('--xmb-claro', tonos.claro);
@@ -181,7 +201,8 @@ export class XmbWaveComponent {
     };
     // la onda quieta se queda en el último momento que se dibujó
     let t = 8;
-    const fotoFija = () => pintar(ctx, w, h, t, chispas);
+    const fotoFija = () => pintar(ctx, w, h, t, chispas, this.tinta);
+    this.repintar = fotoFija;
 
     let corriendo = false;
     let raf = 0;
@@ -192,7 +213,7 @@ export class XmbWaveComponent {
     const cuadro = (ahora: number) => {
       if (!corriendo) return;
       t = (ahora - base) / 1000;
-      pintar(ctx, w, h, t, chispas);
+      pintar(ctx, w, h, t, chispas, this.tinta);
       espera = setTimeout(() => {
         if (corriendo) raf = requestAnimationFrame(cuadro);
       }, Math.max(0, 33 - (performance.now() - ahora)));

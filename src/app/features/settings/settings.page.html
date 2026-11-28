@@ -46,6 +46,44 @@
           <p class="ok">✓ Códigos de barras sincronizados ({{ barcodes.count() }})</p>
         }
         <ion-button fill="outline" color="medium" (click)="signOut()">Cerrar sesión</ion-button>
+
+        <!-- la cuenta: nombre, contraseña y borrarla (la demo no se toca) -->
+        @if (auth.esDemo()) {
+          <p class="muted small">Estás en la cuenta demo: se puede probar todo, pero no cambiar su nombre, su contraseña ni borrarla.</p>
+        } @else {
+          <div class="cuenta">
+            <details>
+              <summary>Cambiar nombre</summary>
+              <form class="cuenta-form" (submit)="$event.preventDefault(); guardarNombre(nombre, apellido)">
+                <input #nombre name="nombre" autocomplete="given-name" maxlength="40" placeholder="Nombre" [value]="auth.firstName() ?? ''" />
+                <input #apellido name="apellido" autocomplete="family-name" maxlength="40" placeholder="Apellido" [value]="apellidoActual()" />
+                <ion-button type="submit" size="small" [disabled]="busy()">Guardar</ion-button>
+              </form>
+            </details>
+            <details>
+              <summary>Cambiar contraseña</summary>
+              <form class="cuenta-form" (submit)="$event.preventDefault(); cambiarPassword(passActual, passNueva)">
+                <input #passActual name="passwordActual" type="password" autocomplete="current-password" maxlength="72" placeholder="Contraseña actual" />
+                <input #passNueva name="passwordNueva" type="password" autocomplete="new-password" maxlength="72" placeholder="Contraseña nueva" />
+                <ion-button type="submit" size="small" [disabled]="busy()">Cambiar</ion-button>
+              </form>
+            </details>
+            <details class="peligro">
+              <summary>Borrar mi cuenta</summary>
+              <p class="muted small">
+                Se borran la cuenta y todo lo que guarda en la nube: colección, wishlist, códigos,
+                checklist y progreso de PSN. No se puede deshacer — si querés, exportá un respaldo antes.
+              </p>
+              <form class="cuenta-form" (submit)="$event.preventDefault(); borrarCuenta(passBorrar, confirmaBorrar)">
+                <input #passBorrar name="passwordBorrar" type="password" autocomplete="current-password" maxlength="72" placeholder="Tu contraseña" />
+                <input #confirmaBorrar name="confirmaBorrar" autocomplete="off" maxlength="10" placeholder="Escribí BORRAR" />
+                <ion-button type="submit" size="small" color="danger" [disabled]="busy()">Borrar la cuenta</ion-button>
+              </form>
+            </details>
+          </div>
+        }
+        @if (cuentaMsg()) { <p class="ok">{{ cuentaMsg() }}</p> }
+        @if (cuentaErr()) { <p class="error" role="alert">{{ cuentaErr() }}</p> }
       }
     </section>
 
@@ -125,6 +163,14 @@
         Como en la PS3, el fondo cambia de color cada mes y se oscurece de noche.
         Podés dejarlo así o fijar el color que más te guste (se guarda en este dispositivo).
       </p>
+      <div class="opciones modo" role="radiogroup" aria-label="Modo">
+        <button type="button" role="radio" class="opcion" [class.on]="theme.modo() === 'oscuro'"
+                [attr.aria-checked]="theme.modo() === 'oscuro'" (click)="theme.elegirModo('oscuro')">🌙 Oscuro</button>
+        <button type="button" role="radio" class="opcion" [class.on]="theme.modo() === 'claro'"
+                [attr.aria-checked]="theme.modo() === 'claro'" (click)="theme.elegirModo('claro')">☀️ Claro</button>
+        <button type="button" role="radio" class="opcion" [class.on]="theme.modo() === 'sistema'"
+                [attr.aria-checked]="theme.modo() === 'sistema'" (click)="theme.elegirModo('sistema')">Según el sistema</button>
+      </div>
       <div class="temas" role="radiogroup" aria-label="Color del fondo">
         <button type="button" role="radio" class="tema auto" [class.on]="theme.fondo() === 'mes'"
                 [attr.aria-checked]="theme.fondo() === 'mes'" (click)="theme.elegir('mes')"
@@ -157,6 +203,31 @@
       </label>
     </section>
 
+    <!-- ================= Moneda ================= -->
+    <section class="card">
+      <h2 class="ps3-titulo"><app-xmb-icon nombre="wishlist" />Moneda</h2>
+      <p class="muted">
+        Los precios (mercado, presupuesto y precio máximo de la wishlist) se guardan en dólares;
+        acá elegís cómo verlos. Para pesos, poné la cotización que uses (se guarda en este dispositivo).
+      </p>
+      <div class="opciones" role="radiogroup" aria-label="Moneda">
+        <button type="button" role="radio" class="opcion" [class.on]="moneda.moneda() === 'USD'"
+                [attr.aria-checked]="moneda.moneda() === 'USD'" (click)="moneda.elegir('USD')">US$ Dólares</button>
+        <button type="button" role="radio" class="opcion" [class.on]="moneda.moneda() === 'ARS'"
+                [attr.aria-checked]="moneda.moneda() === 'ARS'" (click)="moneda.elegir('ARS')">$ Pesos argentinos</button>
+      </div>
+      @if (moneda.moneda() === 'ARS') {
+        <form class="cuenta-form" (submit)="$event.preventDefault(); guardarCotizacion(cotizacion)">
+          <label class="muted small" for="cotizacion">1 US$ =</label>
+          <input #cotizacion id="cotizacion" name="cotizacion" type="number" inputmode="decimal" min="1" max="1000000" step="0.01"
+                 placeholder="pesos por dólar" [value]="moneda.cotizacion() || ''" />
+          <ion-button type="submit" size="small">Guardar</ion-button>
+        </form>
+        @if (!moneda.cotizacion()) { <p class="muted small">Sin cotización se sigue mostrando en dólares.</p> }
+        @if (cotizacionErr()) { <p class="error" role="alert">{{ cotizacionErr() }}</p> }
+      }
+    </section>
+
     <!-- ================= Mi colección ================= -->
     <section class="card">
       <h2 class="ps3-titulo"><app-xmb-icon nombre="mios" />Mi colección</h2>
@@ -180,14 +251,44 @@
       <input #csvInput name="respaldoCsv" type="file" accept=".csv" hidden (change)="importFile($event, 'csv')" />
     </section>
 
-    <!-- ================= Acerca de ================= -->
+    <!-- ================= Acerca de: qué usa la app ================= -->
     <section class="card">
       <h2 class="ps3-titulo"><app-xmb-icon nombre="info" />Acerca de</h2>
       <p class="muted small">
-        Catálogo físico mundial de PS3: {{ catalog.games().length | number }} juegos ·
-        {{ catalog.totalEditions() | number }} ediciones · 5 regiones.<br />
-        Datos: GameTDB + Redump (GameDB-PS3). Carátulas: GameTDB, servidas desde
-        nuestro propio proxy con caché.
+        <b>Mi Colección PS3</b> · versión {{ version }} ·
+        catálogo físico mundial: {{ catalog.games().length | number }} juegos ·
+        {{ catalog.totalEditions() | number }} ediciones · 5 regiones.
+      </p>
+
+      <h3 class="sub">De dónde salen los datos</h3>
+      <ul class="fuentes">
+        <li><b>Catálogo y fechas:</b> <a href="https://www.gametdb.com/PS3" target="_blank" rel="noopener">GameTDB</a>
+          y <a href="https://github.com/niemasd/GameDB-PS3" target="_blank" rel="noopener">GameDB-PS3</a> (datos de Redump).
+          Las fechas de alta masiva de GameTDB se descartan.</li>
+        <li><b>Carátulas:</b> GameTDB, servidas por un proxy propio con caché en Cloudflare.</li>
+        <li><b>Códigos de barras:</b> <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">UPCitemdb</a>
+          (100 consultas gratis por día) y la lista de variantes de caja PAL de la wiki de
+          <a href="http://redump.org" target="_blank" rel="noopener">Redump</a>; lo que vinculás vos queda en tu cuenta.</li>
+        <li><b>Trofeos y juegos jugados:</b> tu cuenta PlayStation Network, con tu token npsso
+          (se guarda en tu perfil y solo lo usa nuestra función del servidor).</li>
+        <li><b>Descripciones:</b> Wikipedia. <b>Videos:</b> YouTube.</li>
+        <li><b>Precios de mercado:</b> <a href="https://www.pricecharting.com" target="_blank" rel="noopener">PriceCharting</a>
+          (todavía sin activar: requiere su suscripción).</li>
+      </ul>
+
+      <h3 class="sub">Con qué está hecha</h3>
+      <ul class="fuentes">
+        <li>Angular 20 e Ionic 8 (la interfaz), Capacitor 8 (la app de Android).</li>
+        <li>Supabase: cuentas, base de datos Postgres con seguridad por usuario y funciones del servidor.</li>
+        <li>Cloudflare Pages: el sitio, las carátulas y la consulta de códigos.</li>
+        <li>Lector de códigos: el del navegador o ZXing en WebAssembly. Letra: M PLUS 1p.</li>
+      </ul>
+
+      <h3 class="sub">Tus datos</h3>
+      <p class="muted small">
+        Todo se guarda primero en este dispositivo y, con sesión, en tu cuenta (cada usuario ve
+        solo lo suyo). El tema, el idioma y la moneda quedan solo en este dispositivo.
+        Desde «Cuenta» podés borrar la cuenta con todos sus datos.
       </p>
     </section>
 

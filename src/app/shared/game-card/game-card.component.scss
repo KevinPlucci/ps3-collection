@@ -15,7 +15,7 @@
   // la selección del XMB: se agranda apenas y brilla en blanco
   &:hover {
     transform: translateY(-3px) scale(1.015);
-    border-color: rgba(255, 255, 255, 0.55);
+    border-color: rgba(var(--tinta-rgb), 0.55);
     box-shadow: var(--ps3-brillo), 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 26px rgba(255, 255, 255, 0.2),
       0 18px 40px -16px rgba(0, 0, 0, 0.8);
   }
@@ -73,8 +73,8 @@
   height: 30px;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 30%, rgba(60, 64, 74, 0.92), rgba(10, 11, 14, 0.92));
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  color: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(var(--tinta-rgb), 0.24);
+  color: rgba(var(--tinta-rgb), 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -104,7 +104,7 @@
   height: 24px;
   border-radius: 12px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(180deg, rgba(var(--tinta-rgb), 0.45), rgba(var(--tinta-rgb), 0) 55%),
     var(--ion-color-success);
   color: #04140b;
   display: flex;
@@ -122,7 +122,7 @@
   bottom: 7px;
   right: 7px;
   background: rgba(6, 7, 10, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(var(--tinta-rgb), 0.18);
   color: var(--ion-text-color);
   font-size: 0.68rem;
   border-radius: 4px;
@@ -154,8 +154,8 @@
 }
 
 .chip {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(var(--tinta-rgb), 0.08);
+  border: 1px solid rgba(var(--tinta-rgb), 0.08);
   border-radius: 4px;
   padding: 1px 6px;
 

@@ -8,6 +8,7 @@ import { PricesService } from '../../core/prices.service';
 import { PsnService } from '../../core/psn.service';
 import { REGION_LABEL, Region, Edition } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
+import { PrecioPipe } from '../../shared/precio.pipe';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
@@ -53,7 +54,7 @@ const CHART_H = 150; // altura máx. de columna en px
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe],
+  imports: [IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe, PrecioPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],

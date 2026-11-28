@@ -6,7 +6,7 @@
         <span><app-xmb-icon nombre="wishlist" /><b>{{ wishlist.count() }}</b> juegos buscados</span>
         @if (altas()) { <span><i class="punto alta"></i><b>{{ altas() }}</b> de prioridad alta</span> }
         @if (wishlist.budget() > 0) {
-          <span>Presupuesto estimado: <b>$ {{ wishlist.budget() | number: '1.0-0' }}</b></span>
+          <span>Presupuesto estimado: <b>{{ wishlist.budget() | precio }}</b></span>
         }
       </div>
 
@@ -41,7 +41,7 @@
               }
               @if (market(r); as m) {
                 <p class="market" [class.deal]="r.wish.maxPrice !== undefined && m <= r.wish.maxPrice">
-                  Mercado: $ {{ m }} USD
+                  Mercado: {{ m | precio }}
                   @if (r.wish.maxPrice !== undefined && m <= r.wish.maxPrice) { — ¡al alcance! }
                 </p>
               }
@@ -74,11 +74,11 @@
                 <label class="campo">
                   <span class="c-label">Precio máx.</span>
                   <span class="precio">
-                    <span class="moneda" aria-hidden="true">$</span>
+                    <span class="moneda" aria-hidden="true">{{ moneda.simbolo() }}</span>
                     <input type="number" name="topePrecio" min="0.01" [max]="LIMITE.precioMax" step="0.01"
-                           inputmode="decimal" placeholder="sin tope" aria-label="Precio máximo en dólares"
+                           inputmode="decimal" placeholder="sin tope" [attr.aria-label]="'Precio máximo en ' + (moneda.activa() === 'ARS' ? 'pesos' : 'dólares')"
                            [class.bad]="priceErr()?.k === r.wish.k"
-                           [value]="r.wish.maxPrice ?? ''" (change)="setMaxPrice(r.wish.k, $event)" />
+                           [value]="enMoneda(r.wish.maxPrice)" (change)="setMaxPrice(r.wish.k, $event)" />
                   </span>
                 </label>
               </div>

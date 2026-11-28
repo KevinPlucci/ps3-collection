@@ -72,14 +72,14 @@ $viz-track: rgba(150, 170, 210, 0.12);
     height: 10px;
     margin: 10px 0 10px;
     background: $viz-track;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(var(--tinta-rgb), 0.12);
     border-radius: 5px;
     overflow: hidden;
 
     i {
       display: block;
       height: 100%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 60%), $viz-own;
+      background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.4), rgba(var(--tinta-rgb), 0) 60%), $viz-own;
       border-radius: 5px;
       box-shadow: 0 0 10px rgba(22, 160, 95, 0.8);
     }
@@ -90,7 +90,7 @@ $viz-track: rgba(150, 170, 210, 0.12);
     font-size: 0.86rem;
     color: var(--ps3-texto-suave);
 
-    b { color: #fff; font-weight: 500; }
+    b { color: var(--texto-fuerte); font-weight: 500; }
   }
 
   @media (max-width: 720px) {
@@ -154,9 +154,9 @@ $viz-track: rgba(150, 170, 210, 0.12);
 
 .table-toggle {
   flex: 0 0 auto;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+  background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.12), rgba(var(--tinta-rgb), 0.04));
   color: var(--ion-text-color);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(var(--tinta-rgb), 0.2);
   border-radius: 6px;
   box-shadow: var(--ps3-brillo);
   padding: 6px 12px;
@@ -165,7 +165,7 @@ $viz-track: rgba(150, 170, 210, 0.12);
   cursor: pointer;
 
   &:hover {
-    border-color: rgba(255, 255, 255, 0.45);
+    border-color: rgba(var(--tinta-rgb), 0.45);
     box-shadow: var(--ps3-brillo), 0 0 12px rgba(255, 255, 255, 0.18);
   }
 }
@@ -253,7 +253,7 @@ $viz-track: rgba(150, 170, 210, 0.12);
   left: 50%;
   transform: translateX(-50%);
   background: rgba(8, 9, 13, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(var(--tinta-rgb), 0.16);
   border-radius: 6px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
   padding: 7px 10px;
@@ -326,7 +326,7 @@ $viz-track: rgba(150, 170, 210, 0.12);
   i {
     display: block;
     height: 100%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%), $viz-own;
+    background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.35), rgba(var(--tinta-rgb), 0) 60%), $viz-own;
     border-radius: 5px;
   }
 }
