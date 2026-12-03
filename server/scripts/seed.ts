@@ -1,4 +1,4 @@
-// Carga el catálogo (games + editions) desde supabase/seed.sql, que genera
+// Carga el catálogo (games + editions) desde catalogo/catalogo.sql, que genera
 // scripts/build_seed.py. Solo con las tablas vacías: una base con usuarios
 // se actualiza con un upsert por serial_code, no con esto.
 //   DATABASE_URL=... npm run db:seed
@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Client } from 'pg';
 
-export const SEED_SQL = join(__dirname, '..', '..', 'supabase', 'seed.sql');
+export const SEED_SQL = join(__dirname, '..', 'catalogo', 'catalogo.sql');
 
 export async function sembrar(url: string, archivo = SEED_SQL): Promise<number> {
   const cliente = new Client({ connectionString: url });

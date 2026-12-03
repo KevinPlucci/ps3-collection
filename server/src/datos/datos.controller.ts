@@ -1,7 +1,11 @@
 import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { Sesion, SesionActual } from '../auth/decoradores';
-import { DatosService } from './datos.service';
+import { ChecklistService } from './checklist.service';
+import { CodigosService } from './codigos.service';
+import { ColeccionService } from './coleccion.service';
 import { ChecklistPatchDto, CodigosPatchDto, ColeccionPatchDto, PsnProgresoPatchDto, WishlistPatchDto } from './dto';
+import { PsnProgresoService } from './psn-progreso.service';
+import { WishlistService } from './wishlist.service';
 
 /**
  * Datos de la cuenta, para la sincronización del front: GET trae todo lo del
@@ -9,56 +13,61 @@ import { ChecklistPatchDto, CodigosPatchDto, ColeccionPatchDto, PsnProgresoPatch
  */
 @Controller()
 export class DatosController {
-  constructor(private readonly datos: DatosService) {}
+  constructor(
+    private readonly coleccion: ColeccionService,
+    private readonly wishlist: WishlistService,
+    private readonly codigos: CodigosService,
+    private readonly checklist: ChecklistService,
+    private readonly psnProgreso: PsnProgresoService,
+  ) {}
 
-  /** Seriales de la colección, en el orden en que se agregaron. */
   @Get('coleccion')
-  coleccion(@SesionActual() s: Sesion) {
-    return this.datos.coleccion(s.uid);
+  verColeccion(@SesionActual() s: Sesion) {
+    return this.coleccion.listar(s.uid);
   }
 
   @Patch('coleccion')
-  patchColeccion(@SesionActual() s: Sesion, @Body() dto: ColeccionPatchDto) {
-    return this.datos.patchColeccion(s.uid, dto);
+  cambiarColeccion(@SesionActual() s: Sesion, @Body() dto: ColeccionPatchDto) {
+    return this.coleccion.aplicar(s.uid, dto);
   }
 
   @Get('wishlist')
-  wishlist(@SesionActual() s: Sesion) {
-    return this.datos.wishlist(s.uid);
+  verWishlist(@SesionActual() s: Sesion) {
+    return this.wishlist.listar(s.uid);
   }
 
   @Patch('wishlist')
-  patchWishlist(@SesionActual() s: Sesion, @Body() dto: WishlistPatchDto) {
-    return this.datos.patchWishlist(s.uid, dto);
+  cambiarWishlist(@SesionActual() s: Sesion, @Body() dto: WishlistPatchDto) {
+    return this.wishlist.aplicar(s.uid, dto);
   }
 
   @Get('codigos')
-  codigos(@SesionActual() s: Sesion) {
-    return this.datos.codigos(s.uid);
+  verCodigos(@SesionActual() s: Sesion) {
+    return this.codigos.listar(s.uid);
   }
 
   @Patch('codigos')
-  patchCodigos(@SesionActual() s: Sesion, @Body() dto: CodigosPatchDto) {
-    return this.datos.patchCodigos(s.uid, dto);
+  cambiarCodigos(@SesionActual() s: Sesion, @Body() dto: CodigosPatchDto) {
+    return this.codigos.aplicar(s.uid, dto);
   }
 
   @Get('checklist')
-  checklist(@SesionActual() s: Sesion) {
-    return this.datos.checklist(s.uid);
+  verChecklist(@SesionActual() s: Sesion) {
+    return this.checklist.listar(s.uid);
   }
 
   @Patch('checklist')
-  patchChecklist(@SesionActual() s: Sesion, @Body() dto: ChecklistPatchDto) {
-    return this.datos.patchChecklist(s.uid, dto);
+  cambiarChecklist(@SesionActual() s: Sesion, @Body() dto: ChecklistPatchDto) {
+    return this.checklist.aplicar(s.uid, dto);
   }
 
   @Get('psn/progreso')
-  psnProgreso(@SesionActual() s: Sesion) {
-    return this.datos.psnProgreso(s.uid);
+  verPsnProgreso(@SesionActual() s: Sesion) {
+    return this.psnProgreso.listar(s.uid);
   }
 
   @Patch('psn/progreso')
-  patchPsnProgreso(@SesionActual() s: Sesion, @Body() dto: PsnProgresoPatchDto) {
-    return this.datos.patchPsnProgreso(s.uid, dto);
+  cambiarPsnProgreso(@SesionActual() s: Sesion, @Body() dto: PsnProgresoPatchDto) {
+    return this.psnProgreso.aplicar(s.uid, dto);
   }
 }

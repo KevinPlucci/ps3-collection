@@ -1,0 +1,63 @@
+# CI de la API (server/): tipos, tests e2e contra Postgres real, build y la imagen Docker.
+# Render despliega main solo si esto pasa (autoDeployTrigger: checksPass en render.yaml).
+name: API
+
+on:
+  push:
+    branches: [main, backend-propio]
+    paths: ['server/**', '.github/workflows/api.yml']
+  pull_request:
+    paths: ['server/**', '.github/workflows/api.yml']
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Tests e2e (Postgres 17 embebido)
+        run: npm test
+        env:
+          NODE_ENV: test
+      - name: Build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Imagen Docker
+        run: docker build -t ps3-api server
+      - name: La imagen arranca, migra y responde
+        run: |
+          docker network create red
+          docker run -d --name db --network red -e POSTGRES_PASSWORD=pg -e POSTGRES_DB=ps3 postgres:17-alpine
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres -d ps3 && break; sleep 1; done
+          docker run -d --name api --network red -p 3000:3000 \
+            -e DATABASE_URL=postgres://postgres:pg@db:5432/ps3 \
+            -e JWT_SECRET=secreto-de-ci-con-mas-de-treinta-y-dos-caracteres \
+            -e FRONT_URL=http://localhost:8100 ps3-api
+          for i in $(seq 1 30); do curl -fs localhost:3000/salud && break; sleep 1; done
+          curl -fs localhost:3000/salud
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/coleccion)" = 401
+          docker exec db psql -U postgres -d ps3 -tc "select count(*) from drizzle.__drizzle_migrations" | grep -q 1
+      - name: Logs si falló
+        if: failure()
+        run: docker logs api || true

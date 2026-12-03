@@ -1,0 +1,23 @@
+# Cron de precios: cada 6 horas le pide a la API que actualice un lote de
+# PriceCharting (Render gratis no tiene cron propio). Se activa solo cuando
+# están la variable API_URL y el secreto CRON_SECRET del repositorio.
+name: Precios
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_URL != '' }}
+    timeout-minutes: 15
+    steps:
+      - name: Despertar la API (Render gratis duerme a los 15 minutos)
+        run: |
+          for i in $(seq 1 12); do curl -fs "${{ vars.API_URL }}/ping" && break; sleep 10; done
+      - name: Actualizar un lote
+        run: |
+          curl -fsS -X POST "${{ vars.API_URL }}/catalogo/precios/actualizar?lote=100" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" --max-time 600

@@ -10,12 +10,12 @@ cd server
 npm install
 npm run db:local          # Postgres 17 en localhost:5433 (embedded-postgres, sin Docker); queda corriendo
 cp .env.example .env      # y completar JWT_SECRET, FRONT_URL=http://localhost:8100, DATABASE_URL de desarrollo
-npm run db:seed           # carga el catálogo (supabase/seed.sql) en la base vacía
+npm run db:seed           # carga el catálogo (catalogo/catalogo.sql) en la base vacía
 npm run dev               # API en http://localhost:3000 (aplica las migraciones al arrancar)
 npm test                  # tests de punta a punta, con un Postgres propio en el puerto 5434
 ```
 
-Sin `RESEND_API_KEY` no se mandan emails: el link de confirmar o recuperar sale en el log.
+Con `MAIL_PROVEEDOR=ninguno` no se mandan emails: el link de confirmar o recuperar sale en el log.
 
 ### Cambiar el esquema
 
@@ -28,14 +28,18 @@ Sin `RESEND_API_KEY` no se mandan emails: el link de confirmar o recuperar sale 
 ```
 src/
   config.ts         variables de entorno, validadas al arrancar
+  common/           errores { code, message } y el fetch inyectable
   db/               esquema de Drizzle, conexión y migrador
-  auth/             registro, login, sesiones, Google y la cuenta (/auth, /cuenta)
-  mail/             emails por Resend
-  catalogo/         traducción serial/norm_key ↔ id y precios
-  datos/            colección, wishlist, códigos, checklist y progreso de PSN
+  auth/             AuthService (entrar), SesionesService, LinksService (un solo uso),
+                    CuentaService (Ajustes), GoogleService, UsuariosRepo, JwtGuard
+  mail/             MailService (qué dicen) + EnvioMail (Brevo, Resend o buzón en memoria)
+  catalogo/         serial/norm_key ↔ id, precios públicos y actualización de PriceCharting
+  datos/            un servicio por recurso: colección, wishlist, códigos, checklist, progreso PSN
   psn/              trofeos de PSN y videos de YouTube (eran Edge Functions)
+catalogo/           catalogo.sql: el catálogo (lo genera scripts/build_seed.py)
 drizzle/            migraciones SQL generadas (con historial)
-test/               tests e2e (Jest + Supertest) contra Postgres real
+scripts/            base local, migrar, seed y la migración única desde Supabase
+test/               tests e2e (Jest + Supertest) contra Postgres real; servicios externos falsos
 ```
 
 ## API
@@ -96,7 +100,9 @@ aplicado en una transacción. Las ediciones se identifican por **serial** y los 
 | `POST /psn/trofeos` | `{ npCommId, platform }` → trofeos del juego |
 | `GET /videos?q=` | `{ videoId }` del primer resultado de YouTube |
 | `GET /catalogo/precios` | público: último precio de cada edición |
+| `POST /catalogo/precios/actualizar?lote=100` | solo el cron (`Authorization: Bearer CRON_SECRET`) |
 | `GET /salud` | público: `{ ok: true }` si la base responde |
+| `GET /ping` | público: responde sin tocar la base (healthcheck de Render) |
 
 ## Producción (servidor con Docker)
 

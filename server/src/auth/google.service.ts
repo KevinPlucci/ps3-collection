@@ -1,19 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { CONFIG, Config } from '../config';
+import { FETCH, Fetch } from '../common/fetch';
 import { invalido, prohibido } from '../common/errores';
+import type { PerfilExterno } from './auth.service';
 import { tokenAleatorio } from './tokens';
 
 const AUTORIZAR = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
-
-export interface PerfilGoogle {
-  sub: string;
-  email: string;
-  emailVerificado: boolean;
-  nombre?: string;
-  apellido?: string;
-}
 
 /**
  * Login con Google (OAuth 2.0, flujo "authorization code") sin librerías:
@@ -27,6 +21,7 @@ export class GoogleService {
   constructor(
     @Inject(CONFIG) private readonly config: Config,
     private readonly jwt: JwtService,
+    @Inject(FETCH) private readonly fetchFn: Fetch,
   ) {}
 
   get habilitado(): boolean {
@@ -65,15 +60,15 @@ export class GoogleService {
     }
   }
 
-  async perfil(code: string): Promise<PerfilGoogle> {
+  async perfil(code: string): Promise<PerfilExterno> {
     const g = this.credenciales();
-    const res = await fetch(TOKEN, {
+    const res = await this.fetchFn(TOKEN, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code, client_id: g.clientId, client_secret: g.clientSecret,
         redirect_uri: this.redirectUri, grant_type: 'authorization_code',
-      }),
+      }).toString(),
     });
     const idToken = res.ok ? ((await res.json()) as { id_token?: string }).id_token : undefined;
     if (!idToken) throw invalido('google_code', 'Google no confirmó el inicio de sesión. Probá de nuevo.');

@@ -1,0 +1,43 @@
+# Render Blueprint: la API (server/) como servicio Docker gratuito.
+# La base es Neon (Postgres gratis): su connection string va en DATABASE_URL.
+# Render despliega solo cuando el CI de GitHub (.github/workflows/ci.yml) pasa en main.
+services:
+  - type: web
+    name: ps3-collection-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: server
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    autoDeployTrigger: checksPass
+    # /ping no toca la base: así el chequeo de Render no despierta a Neon
+    healthCheckPath: /ping
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: FRONT_URL
+        value: https://ps3-collection.pages.dev
+      - key: API_URL
+        value: https://ps3-collection-api.onrender.com
+      - key: CORS_ORIGINS
+        value: https://ps3-collection.pages.dev,https://ps3-xmb.ps3-collection.pages.dev,https://localhost,http://localhost:8100
+      - key: DEMO_EMAIL
+        sync: false
+      - key: MAIL_PROVEEDOR
+        value: brevo
+      - key: MAIL_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: PRICECHARTING_TOKEN
+        sync: false

@@ -1,8 +1,7 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { invalido } from '../common/errores';
-import { Fetch } from './psn';
-import { FETCH } from './psn.controller';
+import { FETCH, Fetch } from '../common/fetch';
 
 /**
  * Primer video de YouTube para una búsqueda (era la Edge Function yt-search).

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Genera supabase/seed.sql con el catálogo físico completo de PS3.
+Genera server/catalogo/catalogo.sql con el catálogo físico completo de PS3.
 
 Fuentes:
   - GameTDB (https://www.gametdb.com/ps3tdb.zip): títulos, región, año.
@@ -8,7 +8,7 @@ Fuentes:
 
 Uso:  python scripts/build_seed.py
 Las descargas se cachean en scripts/cache/ (borrá esa carpeta para refrescar).
-El seed asume base vacía (es el seed inicial de Supabase, no un actualizador).
+El seed asume base vacía (es la carga inicial de la API, no un actualizador).
 """
 import html
 import io
@@ -23,7 +23,7 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
-SEED_PATH = os.path.join(HERE, "..", "supabase", "seed.sql")
+SEED_PATH = os.path.join(HERE, "..", "server", "catalogo", "catalogo.sql")
 os.makedirs(CACHE, exist_ok=True)
 
 PHYSICAL_ID = re.compile(r"^B[CL][A-Z][SMD]\d{5}$")
@@ -451,4 +451,4 @@ if __name__ == "__main__":
     assert all(g["title"] and g["key"] for g in groups), "grupo sin título"
     write_seed(groups)
     size_kb = os.path.getsize(SEED_PATH) // 1024
-    print(f"[OK] {len(groups)} juegos | {n_eds} ediciones -> supabase/seed.sql ({size_kb} KB)")
+    print(f"[OK] {len(groups)} juegos | {n_eds} ediciones -> server/catalogo/catalogo.sql ({size_kb} KB)")

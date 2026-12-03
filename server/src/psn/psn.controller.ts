@@ -1,12 +1,11 @@
 import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { IsOptional, IsString, Length } from 'class-validator';
-import { AuthService } from '../auth/auth.service';
+import { CuentaService } from '../auth/cuenta.service';
 import { Sesion, SesionActual } from '../auth/decoradores';
 import { NPSSO_RE } from '../auth/dto';
-import { Fetch, PsnApiError, accessToken, gameTrophies, listPs3Games } from './psn';
-
-export const FETCH = Symbol('FETCH');
+import { FETCH, Fetch } from '../common/fetch';
+import { PsnApiError, accessToken, gameTrophies, listPs3Games } from './psn';
 
 class TrofeosDto {
   @IsString() @Length(1, 40)
@@ -25,7 +24,7 @@ class TrofeosDto {
 @Controller('psn')
 export class PsnController {
   constructor(
-    private readonly auth: AuthService,
+    private readonly cuenta: CuentaService,
     @Inject(FETCH) private readonly fetchFn: Fetch,
   ) {}
 
@@ -47,7 +46,7 @@ export class PsnController {
   }
 
   private async conPsn<T>(uid: string, pedir: (access: string) => Promise<T>) {
-    const npsso = (await this.auth.cuenta(uid)).psnNpsso?.trim();
+    const npsso = await this.cuenta.npsso(uid);
     if (!npsso) return { error: 'sin_token', message: 'No hay token PSN configurado (Ajustes → Cuenta PSN).' };
     if (!NPSSO_RE.test(npsso)) {
       return {

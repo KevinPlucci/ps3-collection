@@ -1,27 +1,31 @@
 import { Controller, DynamicModule, Get, Global, Inject, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { SkipThrottle, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { sql } from 'drizzle-orm';
 import { AuthModule } from './auth/auth.module';
 import { Publico } from './auth/decoradores';
-import { CatalogoController } from './catalogo/catalogo.controller';
-import { CatalogoService } from './catalogo/catalogo.service';
+import { CatalogoModule } from './catalogo/catalogo.module';
+import { FETCH, Fetch } from './common/fetch';
 import { CONFIG, Config } from './config';
-import { DatosController } from './datos/datos.controller';
-import { DatosService } from './datos/datos.service';
+import { DatosModule } from './datos/datos.module';
 import { DB, Db, DbModule } from './db/db.module';
-import { Fetch } from './psn/psn';
-import { FETCH, PsnController } from './psn/psn.controller';
-import { VideosController } from './psn/videos.controller';
+import { PsnModule } from './psn/psn.module';
 
+@SkipThrottle()
 @Controller()
 class SaludController {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  /** Para el healthcheck del contenedor: responde si la base responde. */
+  /** Healthcheck completo: responde si la base responde. */
   @Publico() @Get('salud')
   async salud() {
     await this.db.execute(sql`select 1`);
+    return { ok: true };
+  }
+
+  /** Solo la API, sin tocar la base (para despertar el servicio sin despertar Postgres). */
+  @Publico() @Get('ping')
+  ping() {
     return { ok: true };
   }
 }
@@ -41,7 +45,7 @@ class EntornoModule {
 
 @Module({})
 export class AppModule {
-  /** fetchFn: en los tests, un PSN/YouTube falso. */
+  /** fetchFn: en los tests, servicios externos falsos. */
   static con(config: Config, fetchFn: Fetch = fetch): DynamicModule {
     return {
       module: AppModule,
@@ -54,9 +58,12 @@ export class AppModule {
         }),
         DbModule,
         AuthModule,
+        CatalogoModule,
+        DatosModule,
+        PsnModule,
       ],
-      controllers: [SaludController, CatalogoController, DatosController, PsnController, VideosController],
-      providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, CatalogoService, DatosService],
+      controllers: [SaludController],
+      providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
     };
   }
 }

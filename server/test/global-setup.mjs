@@ -1,5 +1,5 @@
 // Postgres 17 descartable para los tests: carpeta temporal, puerto 5434,
-// migraciones de drizzle/ y el catálogo de supabase/seed.sql.
+// migraciones de drizzle/ y el catálogo de catalogo/catalogo.sql.
 import EmbeddedPostgres from 'embedded-postgres';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
@@ -25,7 +25,7 @@ export default async function () {
 
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   await migrate(drizzle(pool), { migrationsFolder: join(aqui, '..', 'drizzle') });
-  await pool.query(readFileSync(join(aqui, '..', '..', 'supabase', 'seed.sql'), 'utf8'));
+  await pool.query(readFileSync(join(aqui, '..', 'catalogo', 'catalogo.sql'), 'utf8'));
   await pool.end();
 
   process.env.TEST_DATABASE_URL = url;

@@ -2,7 +2,7 @@
 // supabase/functions/psn-trophies/psn.ts). Recibe el fetch por parámetro para
 // poder probarlo sin red.
 
-export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+import type { Fetch } from '../common/fetch';
 
 /** Error de PSN con un mensaje listo para mostrarle al usuario. */
 export class PsnApiError extends Error {}

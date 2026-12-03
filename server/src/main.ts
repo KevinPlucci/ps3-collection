@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { AppModule } from './app.module';
 import { cargarConfig, Config } from './config';
 import { migrar } from './db/migrar';
-import { Fetch } from './psn/psn';
+import type { Fetch } from './common/fetch';
 
 /** Arma la app con todo lo de producción (también la usan los tests). */
 export async function crearApp(config: Config, fetchFn?: Fetch): Promise<INestApplication> {

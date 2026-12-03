@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { Publico, Sesion, SesionActual } from './decoradores';
 import { EmailDto, LoginDto, NuevaPasswordDto, RefreshDto, RegistroDto, TokenDto } from './dto';
 import { GoogleService } from './google.service';
+import { SesionesService } from './sesiones.service';
 
 const COOKIE_GOOGLE = 'g_nonce';
 
@@ -17,6 +18,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly google: GoogleService,
+    private readonly sesiones: SesionesService,
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
@@ -46,12 +48,12 @@ export class AuthController {
   @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Publico() @Post('renovar') @HttpCode(200)
   renovar(@Body() dto: RefreshDto) {
-    return this.auth.renovar(dto.refreshToken);
+    return this.sesiones.renovar(dto.refreshToken);
   }
 
   @Post('logout') @HttpCode(204)
   async logout(@SesionActual() s: Sesion) {
-    await this.auth.logout(s.sid);
+    await this.sesiones.cerrar(s.sid);
   }
 
   @Publico() @Post('recuperar') @HttpCode(204)
