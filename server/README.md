@@ -104,6 +104,58 @@ aplicado en una transacción. Las ediciones se identifican por **serial** y los 
 | `GET /salud` | público: `{ ok: true }` si la base responde |
 | `GET /ping` | público: responde sin tocar la base (healthcheck de Render) |
 
+## Deploy
+
+Todo en planes gratuitos, sin servidor propio:
+
+| Pieza | Servicio | Plan gratis |
+|---|---|---|
+| API | Render (Docker, `render.yaml`) | 750 h/mes; duerme tras 15 min sin pedidos y tarda ~50 s en despertar |
+| Base | Neon (Postgres 17) | 0,5 GB, se suspende sola sin uso |
+| Emails | Brevo | 300 por día, sin dominio propio (remitente verificado: un Gmail alcanza) |
+| CI y cron de precios | GitHub Actions | `api.yml` en cada push; `precios.yml` cada 6 h |
+
+Una sola vez:
+
+1. **Neon**: crear el proyecto (región `us-east-1`, cerca de Render Virginia) y copiar la
+   connection string *pooled* con `?sslmode=require`.
+2. **Catálogo en Neon**: `DATABASE_URL=<la de Neon> npm run db:migrate && DATABASE_URL=<…> npm run db:seed`.
+3. **Brevo**: crear la cuenta, verificar el remitente (*Senders*) y crear una API key (*SMTP & API*).
+4. **Render**: *New → Blueprint* con este repo (toma `render.yaml`). Completar `DATABASE_URL`,
+   `DEMO_EMAIL`, `MAIL_API_KEY`, `MAIL_FROM` (`Mi Colección PS3 <tu-gmail@gmail.com>`) y, si
+   se usa, `GOOGLE_CLIENT_ID/SECRET`. Render despliega solo cuando el CI pasa en `main`.
+5. **Google** (opcional): en Google Cloud, cliente OAuth web con redirect URI
+   `https://ps3-collection-api.onrender.com/auth/google/vuelta`.
+6. **Cron de precios** (opcional): en GitHub, *Settings → Secrets and variables → Actions*:
+   variable `API_URL` y secreto `CRON_SECRET` (el mismo valor que generó Render).
+7. **Front**: `apiUrl` en `src/environments/environment.prod.ts` y redeploy de Cloudflare Pages.
+
+Verificación: `API_URL=https://ps3-collection-api.onrender.com node scripts/test_e2e.mjs`
+(desde la raíz, con una cuenta de prueba) recorre login, datos, sesión y logout.
+
+## Migrar los datos desde Supabase
+
+Una sola vez, en el corte. Copia catálogo, precios, usuarios (mismo id, mismo hash
+bcrypt: las contraseñas siguen sirviendo, y el vínculo con Google) y todos sus datos,
+en una sola transacción. Se niega si el destino ya tiene usuarios, salvo `--forzar`.
+
+```bash
+# SUPABASE_DB_URL: Supabase → Project Settings → Database → Connection string (URI, session pooler)
+SUPABASE_DB_URL='postgresql://…' DATABASE_URL='<Neon>' npm run migrar:supabase
+```
+
+Después: probar con la cuenta propia, publicar el front con la `apiUrl` nueva y recién
+ahí pausar y borrar el proyecto de Supabase. El script y sus fixtures
+(`scripts/migrar-desde-supabase.ts`, `test/migracion.e2e-spec.ts`, `test/fixtures/supabase-*`)
+se borran una vez hecho el corte.
+
+## Observabilidad
+
+- `GET /salud` (con base) y `GET /ping` (sin base) para monitores de uptime.
+- Logs de Render (stdout de Nest). Errores 5xx salen con su stack en el log.
+- Sugerido: un monitor gratis de UptimeRobot o Better Stack sobre `/salud` cada 5 min
+  (además mantiene la API despierta en horario de uso).
+
 ## Producción (servidor con Docker)
 
 `docker-compose.yml` levanta Postgres, la API, Caddy (HTTPS automático) y un respaldo

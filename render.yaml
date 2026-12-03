@@ -1,6 +1,6 @@
 # Render Blueprint: la API (server/) como servicio Docker gratuito.
 # La base es Neon (Postgres gratis): su connection string va en DATABASE_URL.
-# Render despliega solo cuando el CI de GitHub (.github/workflows/ci.yml) pasa en main.
+# Render despliega solo cuando el CI de GitHub (.github/workflows/api.yml) pasa en main.
 services:
   - type: web
     name: ps3-collection-api
