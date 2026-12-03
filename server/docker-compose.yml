@@ -1,0 +1,66 @@
+# Todo el backend en un servidor: Postgres, la API, Caddy (HTTPS con Let's
+# Encrypt) y un respaldo diario de la base. Configuración en .env (ver .env.example).
+#   docker compose up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ps3
+      POSTGRES_USER: ps3
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ps3 -d ps3"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://ps3:${POSTGRES_PASSWORD}@db:5432/ps3
+      API_URL: https://${API_DOMINIO:?falta API_DOMINIO en .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMINIO: ${API_DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+  # pg_dump comprimido una vez por día; guarda los últimos 14 en ./respaldos
+  respaldo:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./respaldos:/respaldos
+    entrypoint: >
+      sh -c 'while true; do
+        pg_dump -h db -U ps3 -d ps3 -Fc -f /respaldos/ps3-$$(date +%F).dump &&
+        ls -1t /respaldos/ps3-*.dump | tail -n +15 | xargs -r rm -f;
+        sleep 86400; done'
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

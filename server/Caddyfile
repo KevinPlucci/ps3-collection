@@ -1,0 +1,5 @@
+# HTTPS automático (Let's Encrypt) para la API. El dominio sale de API_DOMINIO.
+{$API_DOMINIO} {
+	encode gzip
+	reverse_proxy api:3000
+}
