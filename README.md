@@ -39,5 +39,4 @@ npx ng build                                           # build (www/)
 
 ## Pendiente
 
-- Aplicar la migración `20261128150000_borrar_cuenta.sql` («Borrar mi cuenta»).
 - Precios reales: requiere la suscripción a la API de PriceCharting.

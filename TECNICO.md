@@ -92,8 +92,9 @@ migraciones**: se aplican por SQL (SQL Editor o `npx supabase db query --linked 
 Todas con RLS por `user_id`. `20261026120000_validaciones.sql` agrega los límites de
 validación (`NOT VALID`: rigen para filas nuevas).
 
-> **Pendiente:** `20261128150000_borrar_cuenta.sql` (función `borrar_mi_cuenta`, para
-> «Borrar mi cuenta» en Ajustes) no está aplicada en producción.
+`20261128150000_borrar_cuenta.sql` crea `borrar_mi_cuenta()` («Borrar mi cuenta» en
+Ajustes): solo `authenticated` puede ejecutarla y la cuenta demo no se borra. Aplicada en
+producción el 2026-12-03.
 
 Edge Functions (`supabase/functions/`):
 
