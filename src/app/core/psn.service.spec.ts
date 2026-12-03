@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeDb, hasta, provideFakeBackend } from '../testing/fake-supabase';
+import { ErrorApi } from './api/api.service';
+import { FakeApi, hasta, provideFakeBackend } from '../testing/fake-api';
 import { BarcodeService } from './barcode.service';
 import { ChecklistService } from './checklist.service';
 import { CollectionService } from './collection.service';
@@ -44,7 +45,7 @@ const TROFEOS_GT6 = [
 ];
 
 describe('PsnService (importar de PSN)', () => {
-  let db: FakeDb;
+  let api: FakeApi;
   let psn: PsnService;
   let collection: CollectionService;
   let checklist: ChecklistService;
@@ -54,19 +55,17 @@ describe('PsnService (importar de PSN)', () => {
   let lista: typeof LISTA;
 
   /** `preparar` carga la nube antes de que arranquen los servicios */
-  async function arrancar(psnToken: string | null = 'npsso-valido', preparar?: (db: FakeDb) => void) {
+  async function arrancar(psnToken: string | null = 'npsso-valido', preparar?: (api: FakeApi) => void) {
     lista = LISTA;
-    db = new FakeDb();
-    db.tablas['editions'] = CATALOGO.flatMap((g) => g.eds).map((e, i) => ({ id: i + 1, serial_code: e.id }));
-    preparar?.(db);
+    api = new FakeApi();
+    preparar?.(api);
     trofeos = TROFEOS_GT6.map((t) => ({ ...t }));
-    db.funciones = (_nombre, body) => {
-      const b = body as { list?: boolean; npCommId?: string };
-      if (b.list) return { data: { games: lista, totalTitles: lista.length }, error: null };
-      if (b.npCommId === 'NPWR_GT6') return { data: { npCommId: 'NPWR_GT6', platform: 'PS3', trophies: trofeos }, error: null };
-      return { data: { error: 'sin_trofeos', message: 'PSN no tiene trofeos cargados para ese juego.' }, error: null };
+    api.posts = (ruta, cuerpo) => {
+      if (ruta === '/psn/juegos') return { games: lista, totalTitles: lista.length };
+      if ((cuerpo as { npCommId?: string }).npCommId === 'NPWR_GT6') return { npCommId: 'NPWR_GT6', platform: 'PS3', trophies: trofeos };
+      return { error: 'sin_trofeos', message: 'PSN no tiene trofeos cargados para ese juego.' };
     };
-    TestBed.configureTestingModule({ providers: provideFakeBackend(db, UID, { psnToken: psnToken ?? undefined }) });
+    TestBed.configureTestingModule({ providers: provideFakeBackend(api, UID, { psnToken: psnToken ?? undefined }) });
     psn = TestBed.inject(PsnService);
     collection = TestBed.inject(CollectionService);
     checklist = TestBed.inject(ChecklistService);
@@ -74,8 +73,10 @@ describe('PsnService (importar de PSN)', () => {
     TestBed.tick();
     await hasta(() => collection.synced() && checklist.synced() && barcodes.synced());
   }
-  const listas = () => db.invocaciones.filter((i) => (i.body as { list?: boolean }).list).length;
-  const idDe = (serial: string) => CATALOGO.flatMap((g) => g.eds).findIndex((e) => e.id === serial) + 1;
+  const listas = () => api.pedidos.filter((p) => p.ruta === '/psn/juegos').length;
+  type FilaProgreso = { gameKey: string; lastTrophyAt?: string | null };
+  const progresoEnNube = () => (api.datos['/psn/progreso'] ?? []) as FilaProgreso[];
+  const coleccionEnNube = () => (api.datos['/coleccion'] ?? []) as string[];
   const trofeosDe = (g: Game) => checklist.forGame(g.k, 'trophy');
 
   beforeEach(() => LS.forEach((k) => localStorage.removeItem(k)));
@@ -92,8 +93,8 @@ describe('PsnService (importar de PSN)', () => {
     expect([...collection.owned()].sort()).toEqual(['BCUS99247', 'BLUS30127']);
     expect(psn.forGame(GT6.k)?.progress).toBe(12);
     expect(psn.forGame(GTA4.k)?.npCommId).toBe('NPWR_GTA4');
-    await hasta(() => (db.tablas['psn_progress'] ?? []).length === 2);
-    expect(db.tablas['psn_progress'].find((f) => f['game_key'] === GT6.k)?.['last_trophy_at']).toBe('2026-08-01T10:00:00Z');
+    await hasta(() => progresoEnNube().length === 2);
+    expect(progresoEnNube().find((f) => f.gameKey === GT6.k)?.lastTrophyAt).toBe('2026-08-01T10:00:00Z');
   });
 
   it('no vuelve a agregar un juego que ya tenés en otra edición', async () => {
@@ -112,20 +113,24 @@ describe('PsnService (importar de PSN)', () => {
     expect(psn.forGame(GT6.k)?.progress).toBe(12);
   });
 
-  it('sin token de PSN avisa dónde cargarlo, sin llamar a la función', async () => {
+  it('sin token de PSN avisa dónde cargarlo, sin llamar a la API', async () => {
     await arrancar(null);
     await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /Ajustes → Cuenta PSN/);
     await expectAsync(psn.importTrophies(GT6)).toBeRejectedWithError(PsnError, /Ajustes → Cuenta PSN/);
-    expect(db.invocaciones.length).toBe(0);
+    expect(api.pedidos.length).toBe(0);
   });
 
-  it('traduce las fallas de la función a mensajes legibles', async () => {
+  it('traduce las fallas de la API a mensajes legibles', async () => {
     await arrancar();
-    db.funciones = () => ({ data: null, error: { message: 'Edge Function returned a non-2xx status code' } });
-    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /no respondió bien/);
-    db.funciones = () => ({ data: null, error: { message: 'Request failed with status 504' } });
+    api.posts = () => {
+      throw new ErrorApi(0, 'sin_red', 'No pudimos conectar con el servidor.');
+    };
+    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /No pudimos conectar/);
+    api.posts = () => {
+      throw new ErrorApi(504, 'http_504', 'El servidor tuvo un problema.');
+    };
     await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /tardó demasiado/);
-    db.funciones = () => ({ data: { error: 'psn', message: 'Tu token de PSN venció' }, error: null });
+    api.posts = () => ({ error: 'psn', message: 'Tu token de PSN venció' });
     await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, 'Tu token de PSN venció');
     expect(psn.importing()).toBeFalse(); // el spinner no queda colgado
   });
@@ -138,7 +143,7 @@ describe('PsnService (importar de PSN)', () => {
     await psn.importAll(CATALOGO);
     expect([...collection.owned()].sort()).toEqual(['BCUS99247', 'BLUS31170', 'BLUS31570']); // GT6, FIFA, WWE
     checklist.add(FIFA.k, 'trophy', 'Golazo'); // trofeos importados con esa cuenta
-    await hasta(() => (db.tablas['psn_progress'] ?? []).length === 3);
+    await hasta(() => progresoEnNube().length === 3);
 
     lista = LISTA; // vuelve a su propio token
     const r = await psn.importAll(CATALOGO);
@@ -149,9 +154,8 @@ describe('PsnService (importar de PSN)', () => {
     expect(psn.forGame(WWE.k)).toBeUndefined();
     expect(psn.forGame(GT6.k)?.progress).toBe(12); // el de SU cuenta, no el 80 % de la otra
     expect(checklist.forGame(FIFA.k, 'trophy')).toEqual([]);
-    await hasta(() => !(db.tablas['psn_progress'] ?? []).some((f) => f['game_key'] === FIFA.k || f['game_key'] === WWE.k));
-    const fuera = [idDe('BLUS31170'), idDe('BLUS31570')];
-    await hasta(() => !(db.tablas['collection_items'] ?? []).some((f) => fuera.includes(f['edition_id'] as number)));
+    await hasta(() => !progresoEnNube().some((f) => f.gameKey === FIFA.k || f.gameKey === WWE.k));
+    await hasta(() => !coleccionEnNube().some((s) => s === 'BLUS31170' || s === 'BLUS31570'));
   });
 
   it('lo que agregaste a mano no se toca aunque la otra cuenta lo haya tenido', async () => {
@@ -173,16 +177,16 @@ describe('PsnService (importar de PSN)', () => {
     // lo que dejó la prueba con el otro token, guardado por la versión anterior
     // (sin registrar qué puso PSN): el progreso y los juegos, en la nube
     await arrancar('npsso-valido', (nube) => {
-      nube.tablas['psn_progress'] = [FIFA, WWE].map((g) => ({
-        user_id: UID, game_key: g.k, progress: 40, earned: 20, total: 50, psn_title: g.t,
+      nube.datos['/psn/progreso'] = [FIFA, WWE].map((g) => ({
+        gameKey: g.k, progress: 40, earned: 20, total: 50, psnTitle: g.t, lastTrophyAt: null,
       }));
-      nube.tablas['collection_items'] = ['BLUS31170', 'BLUS31570'].map((serial) => ({ user_id: UID, edition_id: idDe(serial) }));
+      nube.datos['/coleccion'] = ['BLUS31170', 'BLUS31570'];
     });
     await hasta(() => psn.forGame(FIFA.k) !== undefined && collection.isOwned('BLUS31570'));
     const r = await psn.importAll(CATALOGO);
     expect(r.quitadosDeMios).toEqual(['FIFA 14', 'WWE 2K17']);
     expect([...collection.owned()].sort()).toEqual(['BCUS99247', 'BLUS30127']);
-    await hasta(() => (db.tablas['psn_progress'] ?? []).every((f) => f['game_key'] !== FIFA.k && f['game_key'] !== WWE.k));
+    await hasta(() => progresoEnNube().every((f) => f.gameKey !== FIFA.k && f.gameKey !== WWE.k));
   });
 
   it('un juego escaneado no se saca al cambiar de cuenta PSN, aunque lo haya puesto la importación', async () => {
@@ -229,11 +233,11 @@ describe('PsnService (importar de PSN)', () => {
     lista = OTRA_CUENTA;
     await psn.importAll(CATALOGO);
     lista = LISTA;
-    const antes = db.invocaciones.length;
+    const antes = api.pedidos.length;
     const r = await psn.importAll(CATALOGO, { agregarAMios: false, trofeos: false });
     expect(r.ajenos.length).toBe(2);
     expect(r.added).toBe(0);
-    expect(db.invocaciones.length - antes).toBe(1); // solo la lista
+    expect(api.pedidos.length - antes).toBe(1); // solo la lista
   });
 
   it('al abrir la app manda la nube: el progreso borrado en otro dispositivo no vuelve', async () => {
@@ -242,9 +246,9 @@ describe('PsnService (importar de PSN)', () => {
       { gameKey: FIFA.k, progress: 40, earned: 20, total: 50, psnTitle: 'FIFA 14' },
       { gameKey: GT6.k, progress: 12, earned: 5, total: 40, psnTitle: 'Gran Turismo®6', npCommId: 'NPWR_GT6', platform: 'PS3' },
     ]));
-    db = new FakeDb();
-    db.tablas['psn_progress'] = [{ user_id: UID, game_key: GT6.k, progress: 12, earned: 5, total: 40, psn_title: 'Gran Turismo®6' }];
-    TestBed.configureTestingModule({ providers: provideFakeBackend(db, UID, { psnToken: 'npsso-valido' }) });
+    api = new FakeApi();
+    api.datos['/psn/progreso'] = [{ gameKey: GT6.k, progress: 12, earned: 5, total: 40, psnTitle: 'Gran Turismo®6', lastTrophyAt: null }];
+    TestBed.configureTestingModule({ providers: provideFakeBackend(api, UID, { psnToken: 'npsso-valido' }) });
     psn = TestBed.inject(PsnService);
     TestBed.tick();
     await hasta(() => psn.forGame(FIFA.k) === undefined);
@@ -264,7 +268,7 @@ describe('PsnService (importar de PSN)', () => {
     await arrancar();
     await psn.importAll(CATALOGO);
     const antes = listas();
-    const escriturasAntes = db.escrituras.length;
+    const escriturasAntes = api.escrituras.length;
 
     const r = await psn.importTrophies(GT6);
     expect(r).toEqual({ added: 3, updated: 0, removed: 0, total: 3 });
@@ -280,9 +284,9 @@ describe('PsnService (importar de PSN)', () => {
     expect(t[1].detail).toBe('Ganá una carrera');
     expect(t[2].iconUrl).toBeUndefined();
 
-    await hasta(() => (db.tablas['checklist_items'] ?? []).length === 3);
-    const subidas = db.escrituras.slice(escriturasAntes).filter((e) => e.tabla === 'checklist_items');
-    expect(subidas).toEqual([{ tabla: 'checklist_items', op: 'upsert', filas: 3 }]);
+    await hasta(() => (api.datos['/checklist'] ?? []).length === 3);
+    const subidas = api.escrituras.slice(escriturasAntes).filter((e) => e.ruta === '/checklist');
+    expect(subidas).toEqual([{ ruta: '/checklist', upsert: 3, remove: 0 }]);
   });
 
   it('regresión: re-importar marca los trofeos ganados desde la última vez', async () => {
@@ -349,7 +353,7 @@ describe('PsnService (importar de PSN)', () => {
     await expectAsync(psn.importTrophies(NIER)).toBeRejectedWithError(PsnError, /no aparece entre los títulos/);
   });
 
-  it('si PSN no tiene trofeos para ese juego, muestra el mensaje de la función', async () => {
+  it('si PSN no tiene trofeos para ese juego, muestra el mensaje de la API', async () => {
     await arrancar();
     await psn.importAll(CATALOGO);
     await expectAsync(psn.importTrophies(GTA4)).toBeRejectedWithError(PsnError, /no tiene trofeos cargados/);

@@ -2,8 +2,8 @@ import { Injectable, signal } from '@angular/core';
 import { Edition, Game, Region, textoBusqueda } from './models';
 
 /**
- * Catálogo maestro (solo lectura). Fase 1: se carga desde assets/catalog.json.
- * Fase 2+: pasará a leer de Supabase con este mismo contrato.
+ * Catálogo maestro (solo lectura), desde assets/catalog.json. Sus seriales y
+ * claves (norm_key) son los mismos del catálogo de la API (server/catalogo).
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogService {

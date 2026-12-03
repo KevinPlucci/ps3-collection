@@ -1,49 +1,5 @@
 import { computed, effect, untracked } from '@angular/core';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { AuthService } from './auth.service';
-
-const PAGE = 1000; // límite de filas por request de Supabase
-const LOTE = 500;  // filas por upsert/delete: un request gigante choca con el límite de payload/URL
-
-/** Trae todas las páginas de una consulta (Supabase corta en 1000 filas por request). */
-export async function selectAll<T>(
-  pagina: (desde: number, hasta: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
-): Promise<T[]> {
-  const filas: T[] = [];
-  for (let desde = 0; ; desde += PAGE) {
-    const { data, error } = await pagina(desde, desde + PAGE - 1);
-    if (error) throw error;
-    filas.push(...(data ?? []));
-    if (!data || data.length < PAGE) return filas;
-  }
-}
-
-/** Upsert en tandas. */
-export async function upsertAll(
-  client: SupabaseClient,
-  tabla: string,
-  filas: object[],
-  opciones: { onConflict: string; ignoreDuplicates?: boolean },
-): Promise<void> {
-  for (let i = 0; i < filas.length; i += LOTE) {
-    const { error } = await client.from(tabla).upsert(filas.slice(i, i + LOTE), opciones);
-    if (error) throw error;
-  }
-}
-
-/** Borra las filas propias cuya `columna` esté en `valores`, en tandas. */
-export async function deleteAll(
-  client: SupabaseClient,
-  tabla: string,
-  uid: string,
-  columna: string,
-  valores: (string | number)[],
-): Promise<void> {
-  for (let i = 0; i < valores.length; i += LOTE) {
-    const { error } = await client.from(tabla).delete().eq('user_id', uid).in(columna, valores.slice(i, i + LOTE));
-    if (error) throw error;
-  }
-}
 
 /**
  * Aísla los datos locales por cuenta: si la cuenta actual no es la última que

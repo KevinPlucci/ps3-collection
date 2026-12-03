@@ -1,30 +1,28 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeDb, hasta, provideFakeBackend } from '../testing/fake-supabase';
+import { FakeApi, hasta, provideFakeBackend } from '../testing/fake-api';
 import { CollectionService } from './collection.service';
 
 const UID = 'usuario-1';
-const EDICIONES = ['BLUS30404', 'BLUS30127', 'BLUS30805', 'BLUS30610'];
 const LS = ['ps3_coleccion_v1', 'ps3_coleccion_last_uid', 'ps3_coleccion_pendientes_v1'];
 
 describe('CollectionService (sincronización)', () => {
-  let db: FakeDb;
+  let api: FakeApi;
 
   /** Arranca el servicio como si la app abriera con este estado local y en la nube. */
   async function abrirApp(local: string[], nube: string[], pendientes?: [string, 'put' | 'del'][]) {
     localStorage.setItem('ps3_coleccion_v1', JSON.stringify(local));
     localStorage.setItem('ps3_coleccion_last_uid', UID);
     if (pendientes) localStorage.setItem('ps3_coleccion_pendientes_v1', JSON.stringify(pendientes));
-    db = new FakeDb();
-    db.tablas['editions'] = EDICIONES.map((serial_code, i) => ({ id: i + 1, serial_code }));
-    db.tablas['collection_items'] = nube.map((s) => ({ user_id: UID, edition_id: EDICIONES.indexOf(s) + 1 }));
-    TestBed.configureTestingModule({ providers: provideFakeBackend(db, UID) });
+    api = new FakeApi();
+    api.datos['/coleccion'] = [...nube];
+    TestBed.configureTestingModule({ providers: provideFakeBackend(api, UID) });
     const svc = TestBed.inject(CollectionService);
     TestBed.tick(); // corre el effect de cuenta → arranca la sync
     await hasta(() => svc.synced() && !svc.syncing());
     await hasta(() => true); // deja terminar el push encolado
     return svc;
   }
-  const enNube = () => db.tablas['collection_items'].map((f) => EDICIONES[(f['edition_id'] as number) - 1]).sort();
+  const enNube = () => [...(api.datos['/coleccion'] as string[])].sort();
 
   beforeEach(() => LS.forEach((k) => localStorage.removeItem(k)));
   afterEach(() => LS.forEach((k) => localStorage.removeItem(k)));
@@ -60,7 +58,7 @@ describe('CollectionService (sincronización)', () => {
     svc.toggle('BLUS30805', true);
     await hasta(() => enNube().includes('BLUS30805'));
 
-    db.sinRed = true;
+    api.sinRed = true;
     svc.toggle('BLUS30805', false);
     await hasta(() => svc.syncError() !== null);
     expect(enNube()).toEqual(['BLUS30805']); // no llegó

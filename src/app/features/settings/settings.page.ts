@@ -5,6 +5,7 @@ import {
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { documentTextOutline, downloadOutline, folderOpenOutline, gridOutline } from 'ionicons/icons';
+import { ApiService } from '../../core/api/api.service';
 import { AuthService } from '../../core/auth.service';
 import { BackupService } from '../../core/backup.service';
 import { BarcodeService } from '../../core/barcode.service';
@@ -12,7 +13,6 @@ import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { MonedaService } from '../../core/moneda.service';
 import { PsnService, TextoSyncPsn } from '../../core/psn.service';
-import { SupabaseService } from '../../core/supabase.service';
 import { ThemeService } from '../../core/theme.service';
 import { LIMITE, errorNombre, errorNpsso, extraerNpsso, normalizarNombre, passwordOk } from '../../core/validacion';
 import { VERSION } from '../../core/version';
@@ -38,7 +38,7 @@ const PREFERENCIAS = [
   styleUrls: ['./settings.page.scss'],
 })
 export class SettingsPage {
-  protected readonly supabase = inject(SupabaseService);
+  protected readonly api = inject(ApiService);
   protected readonly auth = inject(AuthService);
   protected readonly collection = inject(CollectionService);
   protected readonly catalog = inject(CatalogService);
@@ -73,11 +73,6 @@ export class SettingsPage {
   protected readonly cuentaMsg = signal<string | null>(null);
   protected readonly cuentaErr = signal<string | null>(null);
   protected readonly cotizacionErr = signal<string | null>(null);
-
-  protected apellidoActual(): string {
-    const v = (this.auth.user()?.user_metadata as Record<string, unknown> | undefined)?.['last_name'];
-    return typeof v === 'string' ? v : '';
-  }
 
   protected guardarCotizacion(input: HTMLInputElement): void {
     this.cotizacionErr.set(this.moneda.fijarCotizacion(input.value));

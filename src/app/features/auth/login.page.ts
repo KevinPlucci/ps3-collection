@@ -1,13 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonButton, IonContent, IonIcon, IonInput, IonSpinner, ModalController, NavController,
   ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { logoFacebook, logoGithub, logoGoogle, personCircleOutline } from 'ionicons/icons';
-import { AuthService, OAuthProvider, RecentUser } from '../../core/auth.service';
-import { SupabaseService } from '../../core/supabase.service';
+import { logoGoogle, personCircleOutline } from 'ionicons/icons';
+import { AuthService, RecentUser } from '../../core/auth.service';
 import {
   LIMITE, PassRules, errorEmail, errorNombre, errorNpsso, extraerNpsso, normalizarEmail, normalizarNombre,
   passwordOk, reglasPassword,
@@ -34,7 +33,6 @@ type Mode = 'login' | 'register';
 })
 export class LoginPage implements OnInit {
   protected readonly auth = inject(AuthService);
-  protected readonly supabase = inject(SupabaseService);
   private readonly navCtrl = inject(NavController);
   private readonly toastCtrl = inject(ToastController);
   private readonly modalCtrl = inject(ModalController);
@@ -56,7 +54,7 @@ export class LoginPage implements OnInit {
   protected readonly recent = signal<RecentUser[]>([]);
 
   constructor() {
-    addIcons({ logoGoogle, logoGithub, logoFacebook, personCircleOutline });
+    addIcons({ logoGoogle, personCircleOutline });
     // gancho de testing visual: ?testRegister=1 abre en modo Crear cuenta
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
     if (new URLSearchParams(search).has('testRegister')) {
@@ -70,6 +68,16 @@ export class LoginPage implements OnInit {
         // sin animación: evita la superposición de páginas transparentes (XMB)
         void this.navCtrl.navigateRoot('/tabs/catalogo', { animated: false });
       }
+    });
+    // vuelta de un email de confirmación o de Google (llega cuando la API responde)
+    effect(() => {
+      const aviso = this.auth.aviso();
+      if (!aviso) return;
+      untracked(() => {
+        this.auth.aviso.set(null);
+        if (aviso.tipo === 'ok') void this.toast(aviso.texto);
+        else this.error.set(aviso.texto);
+      });
     });
   }
 
@@ -159,16 +167,16 @@ export class LoginPage implements OnInit {
     const problema = this.primerError();
     if (problema) return this.error.set(problema);
 
-    // lo que viaja a Supabase va normalizado: email en minúsculas y sin
+    // lo que viaja a la API va normalizado: email en minúsculas y sin
     // espacios, nombres sin espacios de más y el token solo (sin comillas)
     const email = normalizarEmail(this.email);
     this.busy.set(true);
     const result = this.mode() === 'login'
       ? await this.auth.signIn(email, this.password)
       : await this.auth.signUp(email, this.password, {
-          first_name: normalizarNombre(this.firstName),
-          last_name: normalizarNombre(this.lastName),
-          ...(this.psnToken.trim() ? { psn_npsso: extraerNpsso(this.psnToken) } : {}),
+          firstName: normalizarNombre(this.firstName),
+          lastName: normalizarNombre(this.lastName),
+          ...(this.psnToken.trim() ? { psnNpsso: extraerNpsso(this.psnToken) } : {}),
         });
     this.busy.set(false);
 
@@ -184,27 +192,18 @@ export class LoginPage implements OnInit {
     }
   }
 
-  private static readonly PROVIDER_LABEL: Record<OAuthProvider, string> = {
-    google: 'Google', github: 'GitHub', facebook: 'Facebook',
-  };
-
-  /** false hasta confirmar con Supabase que el proveedor está habilitado. */
-  protected providerReady(p: OAuthProvider): boolean {
-    return this.supabase.enabledProviders().has(p);
+  protected google(): void {
+    this.error.set(this.auth.signInWithGoogle());
   }
 
-  protected async provider(p: OAuthProvider): Promise<void> {
-    this.error.set(null);
-    if (this.supabase.authSettingsLoaded() && !this.providerReady(p)) {
-      this.error.set(
-        t('El acceso con {0} todavía no está habilitado (falta configurarlo en Supabase → Authentication → Providers).', LoginPage.PROVIDER_LABEL[p]),
-      );
-      return;
-    }
+  protected async reenviar(): Promise<void> {
+    const email = this.auth.sinConfirmar();
+    if (!email) return;
     this.busy.set(true);
-    const result = await this.auth.signInWithProvider(p);
+    const err = await this.auth.reenviarConfirmacion(email);
     this.busy.set(false);
-    if (result) this.error.set(result);
+    this.error.set(err);
+    if (!err) this.notice.set(t('Te mandamos otro email de confirmación a {0}.', email));
   }
 
   /** #2: modal dedicado, ya no un flujo inline dentro del propio formulario */

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Game } from '../../../core/models';
-import { provideSupabaseOffline } from '../../../testing/offline';
+import { provideApiOffline } from '../../../testing/fake-api';
 import { ProgressCardComponent } from './progress-card.component';
 
 const GAME: Game = {
@@ -22,7 +22,7 @@ describe('ProgressCardComponent (pestaña Porcentaje)', () => {
 
   beforeEach(() => {
     LS.forEach((k) => localStorage.removeItem(k));
-    TestBed.configureTestingModule({ providers: [provideSupabaseOffline()] });
+    TestBed.configureTestingModule({ providers: [provideApiOffline()] });
     f = TestBed.createComponent(ProgressCardComponent);
     f.componentRef.setInput('game', GAME);
     f.detectChanges();

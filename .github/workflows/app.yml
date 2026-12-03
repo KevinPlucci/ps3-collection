@@ -1,0 +1,66 @@
+name: App
+
+on:
+  push:
+    branches: [main, frontend-propio]
+    paths-ignore: ['server/**', '**/*.md', 'docs/**']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx ng lint
+      - run: npx ng test --watch=false --browsers=ChromeHeadless
+      - run: npx ng build
+
+  # La app contra la API real. Necesita server/: corre una vez unidas las ramas.
+  e2e:
+    needs: test
+    if: hashFiles('server/package.json') != ''
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ps3
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/ps3
+      JWT_SECRET: secreto-de-ci-que-tiene-mas-de-32-caracteres
+      FRONT_URL: http://localhost:8100
+      API_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:8100
+      MAIL_PROVEEDOR: ninguno
+      LIMITES: 'false'
+      LOG_API: ${{ github.workspace }}/api.log
+      PW_CHANNEL: chromium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts && npm run build && npm run db:migrate && npm run db:seed
+        working-directory: server
+      - run: node dist/main.js > "$LOG_API" 2>&1 &
+        working-directory: server
+      - run: npx ng serve --port 8100 > /dev/null 2>&1 &
+      - run: npx playwright install --with-deps chromium
+      - run: npx wait-on -t 180000 http://localhost:3000/ping http://localhost:8100
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: test-results/

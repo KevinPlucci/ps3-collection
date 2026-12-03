@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { AuthService } from './core/auth.service';
 import { BarcodeService } from './core/barcode.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
@@ -34,7 +35,17 @@ export class AppComponent {
     inject(ChecklistService);
     inject(PsnService);
 
-    // carga de precios en segundo plano (no bloquea nada si no hay Supabase)
+    // la sesión se cerró sola (venció, o se cerró en otra pestaña): al login
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    let habiaSesion = false;
+    effect(() => {
+      const hay = !!auth.user();
+      if (habiaSesion && !hay && router.url.startsWith('/tabs')) void router.navigateByUrl('/entrar');
+      habiaSesion = hay;
+    });
+
+    // carga de precios en segundo plano (sin servidor, simplemente no hay precios)
     void prices.load();
 
     // PWA: cuando hay versión nueva deployada, recargar solo — sin esto el
@@ -62,7 +73,7 @@ export class AppComponent {
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
     const params = new URLSearchParams(search);
     const tab = params.get('testTab');
-    if (tab) void inject(Router).navigateByUrl(`/tabs/${tab}`);
+    if (tab) void router.navigateByUrl(`/tabs/${tab}`);
     if (params.has('testPrices')) {
       void catalog.load().then(() => prices.seedDemo(catalog.games()));
     }
