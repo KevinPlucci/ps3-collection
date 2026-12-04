@@ -47,7 +47,9 @@ jobs:
       - uses: actions/checkout@v4
       - id: api
         name: ¿Ya está la API (server/) en esta rama?
-        run: test -f server/package.json && echo hay=true >> "$GITHUB_OUTPUT" || echo "::notice::Sin server/: e2e salteado"
+        run: |
+          if [ -f server/package.json ]; then echo "hay=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Sin la carpeta server, se saltea el e2e"; fi
       - if: steps.api.outputs.hay == 'true'
         uses: actions/setup-node@v4
         with:
