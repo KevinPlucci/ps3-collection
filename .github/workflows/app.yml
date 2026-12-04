@@ -23,7 +23,6 @@ jobs:
   # La app contra la API real. Necesita server/: corre una vez unidas las ramas.
   e2e:
     needs: test
-    if: hashFiles('server/package.json') != ''
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -46,21 +45,32 @@ jobs:
       PW_CHANNEL: chromium
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - id: api
+        name: ¿Ya está la API (server/) en esta rama?
+        run: test -f server/package.json && echo hay=true >> "$GITHUB_OUTPUT" || echo "::notice::Sin server/: e2e salteado"
+      - if: steps.api.outputs.hay == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm ci --ignore-scripts && npm run build && npm run db:migrate && npm run db:seed
+      - if: steps.api.outputs.hay == 'true'
+        run: npm ci --ignore-scripts
+      - if: steps.api.outputs.hay == 'true'
+        run: npm ci --ignore-scripts && npm run build && npm run db:migrate && npm run db:seed
         working-directory: server
-      - run: node dist/main.js > "$LOG_API" 2>&1 &
+      - if: steps.api.outputs.hay == 'true'
+        run: node dist/main.js > "$LOG_API" 2>&1 &
         working-directory: server
-      - run: npx ng serve --port 8100 > /dev/null 2>&1 &
-      - run: npx playwright install --with-deps chromium
-      - run: npx wait-on -t 180000 http://localhost:3000/ping http://localhost:8100
-      - run: npx playwright test
-      - uses: actions/upload-artifact@v4
-        if: failure()
+      - if: steps.api.outputs.hay == 'true'
+        run: npx ng serve --port 8100 > /dev/null 2>&1 &
+      - if: steps.api.outputs.hay == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.api.outputs.hay == 'true'
+        run: npx wait-on -t 180000 http://localhost:3000/ping http://localhost:8100
+      - if: steps.api.outputs.hay == 'true'
+        run: npx playwright test
+      - if: failure() && steps.api.outputs.hay == 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: playwright
           path: test-results/
