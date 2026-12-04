@@ -10,7 +10,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -44,7 +44,7 @@ jobs:
       LOG_API: ${{ github.workspace }}/api.log
       PW_CHANNEL: chromium
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: api
         name: ¿Ya está la API (server/) en esta rama?
         run: |
