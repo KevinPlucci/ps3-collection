@@ -1,5 +1,5 @@
 # API de Mi Colección PS3. Al arrancar aplica las migraciones pendientes.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 # sin scripts de instalación: solo los usan esbuild y Postgres embebido, que son de desarrollo
@@ -8,7 +8,7 @@ COPY tsconfig.json tsconfig.build.json nest-cli.json ./
 COPY src ./src
 RUN npx nest build && npm prune --omit=dev --ignore-scripts
 
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 COPY --from=build /app/node_modules ./node_modules
