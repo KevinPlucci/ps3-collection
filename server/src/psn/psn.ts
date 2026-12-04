@@ -1,5 +1,5 @@
-// Cliente mínimo de la API de trofeos de PSN (viene de la Edge Function
-// supabase/functions/psn-trophies/psn.ts). Recibe el fetch por parámetro para
+// Cliente mínimo de la API de trofeos de PSN (antes era una Edge Function de
+// Supabase). Recibe el fetch por parámetro para
 // poder probarlo sin red.
 
 import type { Fetch } from '../common/fetch';
