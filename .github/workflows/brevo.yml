@@ -1,0 +1,28 @@
+# Brevo da de baja las claves API que pasan 90 días sin uso, y la API solo manda
+# mails cuando alguien se registra o recupera la contraseña. Una consulta por
+# semana mantiene viva la clave y avisa (el job falla) si dejó de servir.
+# Necesita el secreto BREVO_API_KEY: la misma clave que MAIL_API_KEY en Render.
+name: Brevo
+
+on:
+  schedule:
+    - cron: '41 12 * * 1'
+  workflow_dispatch:
+
+jobs:
+  clave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Usar la clave
+        env:
+          CLAVE: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [ -z "$CLAVE" ]; then echo "::notice::Sin el secreto BREVO_API_KEY"; exit 0; fi
+          codigo=$(curl -s -o respuesta.json -w '%{http_code}' -H "api-key: $CLAVE" -H 'Accept: application/json' \
+            'https://api.brevo.com/v3/smtp/statistics/aggregatedReport?days=7')
+          if [ "$codigo" != 200 ]; then
+            echo "::error::Brevo respondió $codigo: $(head -c 300 respuesta.json)"
+            exit 1
+          fi
+          echo "Clave de Brevo vigente."
