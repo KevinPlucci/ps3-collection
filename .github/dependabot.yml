@@ -15,6 +15,13 @@ updates:
     groups:
       nest: { patterns: ['@nestjs/*'] }
       drizzle: { patterns: ['drizzle-*'] }
+    # Mayores que piden migrar código: NestJS 12 es solo ESM y TypeScript 7 no
+    # funciona todavía con ts-jest. Se hacen a mano, no desde un PR automático.
+    ignore:
+      - dependency-name: '@nestjs/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /server
     schedule: { interval: weekly, day: monday }
