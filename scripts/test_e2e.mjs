@@ -1,21 +1,15 @@
-// Test end-to-end del backend con la misma librería que usa la app.
-// Ejercita: registro/login, lectura del catálogo, RLS (negativo),
-// colección, wishlist, barcode_links, checklist y psn_progress.
+// Prueba de humo de la API desplegada (o la local): lo mismo que hace la app.
+// Ejercita: salud, catálogo público, rutas protegidas sin sesión, login,
+// colección, wishlist (con la regla de la edición de otro juego), códigos,
+// checklist, progreso de PSN, renovar sesión y logout.
 //
 // Uso (PowerShell):
+//   $env:API_URL="https://ps3-collection-api.onrender.com"
 //   $env:E2E_EMAIL="prueba@..."; $env:E2E_PASSWORD="..."; node scripts/test_e2e.mjs
-// Usar una cuenta de PRUEBA, nunca la personal: el test escribe y borra filas.
-// Igual solo deshace lo que agrega (antes borraba la colección entera de la
-// cuenta al terminar). Requiere que el usuario de prueba exista confirmado
-// (o "Confirm email" desactivado en Supabase Auth).
+// Usar una cuenta de PRUEBA ya confirmada, nunca la personal: el test escribe
+// filas, aunque deshace solo lo que agrega.
 
-import { createClient } from '@supabase/supabase-js';
-
-const URL = 'https://obnvzyvtxmpyvflpyxic.supabase.co';
-const KEY = 'sb_publishable_nooQEpgT_bf2kfDdz_0XEQ_BTgoxxYm'; // clave pública (va en la app)
-
-// Antes la contraseña real estaba escrita acá y quedó en el historial de git:
-// si no la cambiaste, cambiala.
+const API = (process.env.API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 const EMAIL = process.env.E2E_EMAIL;
 const PASSWORD = process.env.E2E_PASSWORD;
 if (!EMAIL || !PASSWORD) {
@@ -29,203 +23,107 @@ const fail = (name, detail) => {
   failures++;
   console.log(`  [FAIL] ${name} -> ${detail}`);
 };
+const check = (cond, name, detail) => (cond ? ok(name) : fail(name, detail));
+
+let token = null;
+async function pedir(metodo, ruta, cuerpo) {
+  const res = await fetch(API + ruta, {
+    method: metodo,
+    headers: {
+      ...(cuerpo ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  return { status: res.status, datos: res.status === 204 ? null : await res.json().catch(() => null) };
+}
 
 async function main() {
-  const supa = createClient(URL, KEY);
+  console.log(`API: ${API}`);
+  // el plan gratis duerme: /ping la despierta sin tocar la base
+  let r = await pedir('GET', '/ping');
+  check(r.status === 200, 'ping', `HTTP ${r.status}`);
+  r = await pedir('GET', '/salud');
+  check(r.status === 200, 'salud (con la base)', `HTTP ${r.status}`);
 
-  // ---------- catálogo público ----------
-  const EXPECTED_GAMES = 2142; // tras la tanda 4 de fusiones (todo el catálogo)
-  {
-    const { count, error } = await supa.from('games').select('*', { count: 'exact', head: true });
-    if (error || count !== EXPECTED_GAMES) {
-      fail(`catálogo games=${EXPECTED_GAMES}`, error?.message ?? `count=${count}`);
-    } else ok(`catálogo games=${EXPECTED_GAMES} (lectura anónima)`);
+  r = await pedir('GET', '/catalogo/precios');
+  check(r.status === 200 && Array.isArray(r.datos), `precios públicos (${r.datos?.length ?? 0})`, `HTTP ${r.status}`);
+
+  r = await pedir('GET', '/coleccion');
+  check(r.status === 401, 'sin sesión no se leen datos', `HTTP ${r.status}`);
+
+  r = await pedir('POST', '/auth/login', { email: EMAIL, password: 'contraseña-incorrecta-1' });
+  check(r.status === 401, 'login con contraseña incorrecta', `HTTP ${r.status}`);
+
+  r = await pedir('POST', '/auth/login', { email: EMAIL, password: PASSWORD });
+  if (r.status !== 200) {
+    fail('login', r.datos?.message ?? `HTTP ${r.status}`);
+    return report();
   }
+  ok('login');
+  token = r.datos.accessToken;
+  let refresh = r.datos.refreshToken;
 
-  // ---------- RLS negativo: anónimo no puede escribir ----------
-  {
-    const { error } = await supa.from('collection_items').insert({ edition_id: 1 });
-    if (error) ok(`RLS bloquea escritura anónima (${error.code ?? 'error'})`);
-    else fail('RLS escritura anónima', '¡la insert anónima FUE ACEPTADA!');
-  }
+  // ---------- colección ----------
+  const previa = new Set((await pedir('GET', '/coleccion')).datos);
+  const nuevas = ['BLUS30443', 'BLES00826'].filter((s) => !previa.has(s));
+  r = await pedir('PATCH', '/coleccion', { upsert: [...nuevas, 'XXXX99999'] });
+  check(r.status === 200 && r.datos.ignorados.includes('XXXX99999'), 'colección: alta (y serial desconocido ignorado)', JSON.stringify(r.datos));
+  const despues = new Set((await pedir('GET', '/coleccion')).datos);
+  check(nuevas.every((s) => despues.has(s)), 'colección: lectura propia', [...despues].join(','));
+  r = await pedir('PATCH', '/coleccion', { remove: nuevas });
+  check(r.status === 200, 'colección: baja', `HTTP ${r.status}`);
 
-  // ---------- registro / login ----------
-  let session = null;
-  {
-    const { data, error } = await supa.auth.signUp({ email: EMAIL, password: PASSWORD });
-    if (data?.session) {
-      session = data.session;
-      ok('signUp con sesión inmediata (autoconfirm)');
-    } else if (error?.message.includes('already registered') || !error) {
-      const { data: d2, error: e2 } = await supa.auth.signInWithPassword({ email: EMAIL, password: PASSWORD });
-      if (e2) {
-        fail('login', e2.message + ' — ¿está desactivado "Confirm email" en Auth?');
-        report();
-        return;
-      }
-      session = d2.session;
-      ok('signIn con usuario existente');
-    } else {
-      fail('signUp', error.message);
-      report();
-      return;
-    }
-  }
-  const uid = session.user.id;
+  // ---------- wishlist ----------
+  const KEY = 'demon s souls';
+  const wPrevia = (await pedir('GET', '/wishlist')).datos.find((w) => w.gameKey === KEY);
+  r = await pedir('PATCH', '/wishlist', { upsert: [{ gameKey: KEY, priority: 1, preferredRegion: 'PAL', maxPrice: 25 }] });
+  check(r.status === 200, 'wishlist: alta', `HTTP ${r.status}`);
+  r = await pedir('PATCH', '/wishlist', { upsert: [{ gameKey: KEY, priority: 1, editionSerial: 'BLUS30127' }] });
+  check(r.status === 400, 'wishlist: rechaza una edición de otro juego', `HTTP ${r.status}`);
+  r = await pedir('PATCH', '/wishlist', wPrevia ? { upsert: [wPrevia] } : { remove: [KEY] });
+  check(r.status === 200, 'wishlist: deshacer', `HTTP ${r.status}`);
 
-  // ---------- colección: alta, lectura, baja ----------
-  // lo que la cuenta ya tenía no se toca: al final se borra solo lo agregado acá
-  const agregadas = [];
-  const serials = ['BLUS30443', 'BLES00826'];
-  const { data: eds, error: edErr } = await supa
-    .from('editions').select('id, serial_code').in('serial_code', serials);
-  if (edErr || eds.length !== 2) {
-    fail('mapeo serial->edition_id', edErr?.message ?? `encontradas=${eds?.length}`);
-  } else {
-    ok('mapeo serial->edition_id');
-    const { data: previas } = await supa.from('collection_items')
-      .select('edition_id').eq('user_id', uid).in('edition_id', eds.map((e) => e.id));
-    const yaEstaban = new Set((previas ?? []).map((p) => p.edition_id));
-    const nuevas = eds.filter((e) => !yaEstaban.has(e.id));
-    agregadas.push(...nuevas.map((e) => e.id));
-    const rows = eds.map((e) => ({ user_id: uid, edition_id: e.id }));
-    const { error: upErr } = await supa.from('collection_items')
-      .upsert(rows, { onConflict: 'user_id,edition_id', ignoreDuplicates: true });
-    if (upErr) fail('colección: upsert', upErr.message);
-    else ok('colección: upsert de 2 ediciones');
+  // ---------- códigos ----------
+  const EAN = '0123456789012';
+  r = await pedir('PATCH', '/codigos', { upsert: [{ ean: EAN, serial: 'BLES00826', variante: 'Platinum' }] });
+  check(r.status === 200, 'códigos: alta con reedición', `HTTP ${r.status}`);
+  r = await pedir('PATCH', '/codigos', { upsert: [{ ean: EAN, serial: 'BLES00826', variante: 'Inventada' }] });
+  check(r.status === 400, 'códigos: rechaza una reedición desconocida', `HTTP ${r.status}`);
+  r = await pedir('PATCH', '/codigos', { remove: [EAN] });
+  check(r.status === 200, 'códigos: baja', `HTTP ${r.status}`);
 
-    const { count } = await supa.from('collection_items')
-      .select('*', { count: 'exact', head: true }).eq('user_id', uid);
-    if (count >= 2) ok(`colección: lectura propia (${count} filas)`);
-    else fail('colección: lectura propia', `count=${count}`);
+  // ---------- checklist ----------
+  const id = crypto.randomUUID();
+  r = await pedir('PATCH', '/checklist', { upsert: [{ id, gameKey: 'test e2e', kind: 'trophy', title: 'Trofeo de prueba', done: true }] });
+  check(r.status === 200, 'checklist: alta', `HTTP ${r.status}`);
+  const item = (await pedir('GET', '/checklist')).datos.find((i) => i.id === id);
+  check(item?.done === true, 'checklist: lectura propia', JSON.stringify(item));
+  r = await pedir('PATCH', '/checklist', { remove: [id] });
+  check(r.status === 200, 'checklist: baja', `HTTP ${r.status}`);
 
-    if (nuevas.length) {
-      const { error: delErr } = await supa.from('collection_items')
-        .delete().eq('user_id', uid).eq('edition_id', nuevas[0].id);
-      if (delErr) fail('colección: delete', delErr.message);
-      else ok('colección: delete');
-    } else ok('colección: delete (omitido: la cuenta ya tenía ambas ediciones)');
-  }
+  // ---------- progreso de PSN ----------
+  r = await pedir('PATCH', '/psn/progreso', { upsert: [{ gameKey: 'test e2e psn', progress: 87, earned: 31, total: 30 }] });
+  check(r.status === 400, 'psn: rechaza más ganados que el total', `HTTP ${r.status}`);
+  r = await pedir('PATCH', '/psn/progreso', { upsert: [{ gameKey: 'test e2e psn', progress: 87, earned: 26, total: 30 }] });
+  check(r.status === 200, 'psn: alta', `HTTP ${r.status}`);
+  r = await pedir('PATCH', '/psn/progreso', { remove: ['test e2e psn'] });
+  check(r.status === 200, 'psn: baja', `HTTP ${r.status}`);
 
-  // ---------- wishlist: alta, update, baja ----------
-  {
-    const { data: g } = await supa.from('games').select('id').limit(1).single();
-    // si la cuenta ya lo tenía en la wishlist, se restaura tal cual al final
-    const { data: previo } = await supa.from('wishlist_items')
-      .select('*').eq('user_id', uid).eq('game_id', g.id).maybeSingle();
-    const row = { user_id: uid, game_id: g.id, priority: 1, preferred_region: 'PAL', max_price: 25 };
-    const { error: e1 } = await supa.from('wishlist_items').upsert(row, { onConflict: 'user_id,game_id' });
-    if (e1) fail('wishlist: upsert', e1.message);
-    else ok('wishlist: upsert (prioridad, región, precio)');
+  // ---------- sesión ----------
+  r = await pedir('POST', '/auth/renovar', { refreshToken: refresh });
+  check(r.status === 200 && r.datos.refreshToken !== refresh, 'renovar rota el refresh token', `HTTP ${r.status}`);
+  token = r.datos?.accessToken ?? token;
+  r = await pedir('POST', '/auth/logout');
+  check(r.status === 204, 'logout', `HTTP ${r.status}`);
+  r = await pedir('POST', '/auth/renovar', { refreshToken: refresh });
+  check(r.status === 401, 'el refresh token viejo ya no sirve', `HTTP ${r.status}`);
 
-    const { error: e2 } = await supa.from('wishlist_items')
-      .update({ priority: 5, max_price: null }).eq('user_id', uid).eq('game_id', g.id);
-    if (e2) fail('wishlist: update', e2.message);
-    else ok('wishlist: update');
-
-    // la edición exacta: una de ese juego sí, una de otro juego no
-    const { data: propia } = await supa.from('editions').select('id').eq('game_id', g.id).limit(1).single();
-    const { data: ajena } = await supa.from('editions').select('id').neq('game_id', g.id).limit(1).single();
-    const { error: e4 } = await supa.from('wishlist_items')
-      .update({ edition_id: propia.id }).eq('user_id', uid).eq('game_id', g.id);
-    if (e4) fail('wishlist: edición exacta', e4.message);
-    else ok('wishlist: edición exacta del juego');
-    const { error: e5 } = await supa.from('wishlist_items')
-      .update({ edition_id: ajena.id }).eq('user_id', uid).eq('game_id', g.id);
-    if (e5) ok('wishlist: la base rechaza una edición de otro juego');
-    else fail('wishlist: edición de otro juego', '¡la base la aceptó!');
-
-    const { error: e3 } = await supa.from('wishlist_items')
-      .delete().eq('user_id', uid).eq('game_id', g.id);
-    if (e3) fail('wishlist: delete', e3.message);
-    else ok('wishlist: delete');
-    if (previo) await supa.from('wishlist_items').upsert(previo, { onConflict: 'user_id,game_id' });
-  }
-
-  // ---------- barcode_links: alta, lectura, baja ----------
-  {
-    const { data: e } = await supa.from('editions').select('id').limit(1).single();
-    const { error: e1 } = await supa.from('barcode_links')
-      .upsert({ user_id: uid, ean: '0123456789012', edition_id: e.id, variante: 'Platinum' }, { onConflict: 'user_id,ean' });
-    if (e1) fail('barcodes: upsert con reedición', e1.message);
-    else ok('barcodes: upsert con reedición');
-
-    // la cuenta puede tener sus propios códigos: se lee solo el de la prueba
-    const { data: d2 } = await supa.from('barcode_links')
-      .select('variante').eq('user_id', uid).eq('ean', '0123456789012').single();
-    if (d2?.variante === 'Platinum') ok('barcodes: lectura propia (con la reedición)');
-    else fail('barcodes: lectura propia', `variante=${d2?.variante}`);
-
-    const { error: e2 } = await supa.from('barcode_links')
-      .update({ variante: 'Inventada' }).eq('user_id', uid).eq('ean', '0123456789012');
-    if (e2) ok('barcodes: la base rechaza una reedición desconocida');
-    else fail('barcodes: reedición desconocida', '¡la base la aceptó!');
-
-    const { error: e3 } = await supa.from('barcode_links')
-      .delete().eq('user_id', uid).eq('ean', '0123456789012');
-    if (e3) fail('barcodes: delete', e3.message);
-    else ok('barcodes: delete');
-  }
-
-  // ---------- checklist_items: alta, toggle, lectura, baja ----------
-  {
-    const id = crypto.randomUUID();
-    const row = { user_id: uid, id, game_key: 'test e2e checklist', kind: 'trophy',
-                  title: 'Trofeo de prueba', category: 'bronce', done: false, position: 0 };
-    const { error: e1 } = await supa.from('checklist_items').upsert(row, { onConflict: 'user_id,id' });
-    if (e1) fail('checklist: upsert', e1.message);
-    else ok('checklist: upsert');
-
-    const { error: e2 } = await supa.from('checklist_items')
-      .update({ done: true }).eq('user_id', uid).eq('id', id);
-    if (e2) fail('checklist: toggle done', e2.message);
-    else ok('checklist: toggle done');
-
-    const { data: d3 } = await supa.from('checklist_items')
-      .select('done').eq('user_id', uid).eq('id', id).single();
-    if (d3?.done === true) ok('checklist: lectura propia');
-    else fail('checklist: lectura propia', `done=${d3?.done}`);
-
-    const { error: e4 } = await supa.from('checklist_items')
-      .delete().eq('user_id', uid).eq('id', id);
-    if (e4) fail('checklist: delete', e4.message);
-    else ok('checklist: delete');
-  }
-
-  // ---------- psn_progress: alta, lectura, baja ----------
-  {
-    const row = { user_id: uid, game_key: 'test e2e psn', progress: 87,
-                  earned: 26, total: 30, psn_title: 'Juego de prueba' };
-    const { error: e1 } = await supa.from('psn_progress')
-      .upsert(row, { onConflict: 'user_id,game_key' });
-    if (e1) fail('psn_progress: upsert', e1.message);
-    else ok('psn_progress: upsert');
-
-    const { data: d2 } = await supa.from('psn_progress')
-      .select('progress').eq('user_id', uid).eq('game_key', 'test e2e psn').single();
-    if (d2?.progress === 87) ok('psn_progress: lectura propia');
-    else fail('psn_progress: lectura propia', `progress=${d2?.progress}`);
-
-    const { error: e3 } = await supa.from('psn_progress')
-      .delete().eq('user_id', uid).eq('game_key', 'test e2e psn');
-    if (e3) fail('psn_progress: delete', e3.message);
-    else ok('psn_progress: delete');
-  }
-
-  // (game_playtime ya no se prueba: la app dejó de usar esa tabla)
-
-  // ---------- limpieza: solo lo que agregó este test ----------
-  if (agregadas.length) {
-    await supa.from('collection_items').delete().eq('user_id', uid).in('edition_id', agregadas);
-  }
-  await supa.auth.signOut();
   report();
 }
 
 function report() {
-  console.log(failures === 0
-    ? '\nTODO OK — backend listo para la app.'
-    : `\n${failures} verificaciones FALLARON.`);
+  console.log(failures === 0 ? '\nTODO OK: la API responde como espera la app.' : `\n${failures} verificaciones FALLARON.`);
   process.exit(failures === 0 ? 0 : 1);
 }
 

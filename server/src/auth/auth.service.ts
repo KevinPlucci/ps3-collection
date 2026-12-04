@@ -1,0 +1,129 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { CONFIG, Config } from '../config';
+import { conflicto, noAutorizado, prohibido } from '../common/errores';
+import { MailService } from '../mail/mail.service';
+import { RegistroDto } from './dto';
+import { LinksService } from './links.service';
+import { hashPassword, passwordCorrecta } from './passwords';
+import { SesionesService, SesionNueva } from './sesiones.service';
+import { VistaUsuario } from './usuario-publico';
+import { Usuario, UsuariosRepo } from './usuarios.repo';
+
+export interface PerfilExterno {
+  sub: string;
+  email: string;
+  emailVerificado: boolean;
+  nombre?: string;
+  apellido?: string;
+}
+
+const YA_REGISTRADO = () => conflicto('email_registrado', 'Ese email ya tiene una cuenta.');
+
+/** Cómo se entra: registro, confirmación del email, login, recuperación y Google. */
+@Injectable()
+export class AuthService {
+  constructor(
+    @Inject(CONFIG) private readonly config: Config,
+    private readonly usuarios: UsuariosRepo,
+    private readonly sesiones: SesionesService,
+    private readonly links: LinksService,
+    private readonly mail: MailService,
+    private readonly vista: VistaUsuario,
+  ) {}
+
+  /** La sesión, o null si primero hay que confirmar el email. */
+  async registrar(dto: RegistroDto): Promise<SesionNueva | null> {
+    const existente = await this.usuarios.porEmail(dto.email);
+    if (existente) {
+      // registrarse de nuevo sin haber confirmado reenvía el mail (como hacía Supabase)
+      if (existente.emailConfirmedAt || !this.config.confirmarEmail) throw YA_REGISTRADO();
+      await this.enviarConfirmacion(existente);
+      return null;
+    }
+    const nuevo = await this.usuarios.crear({
+      email: dto.email,
+      passwordHash: await hashPassword(dto.password),
+      firstName: dto.firstName,
+      lastName: dto.lastName || null,
+      psnNpsso: dto.psnNpsso || null,
+      emailConfirmedAt: this.config.confirmarEmail ? null : new Date(),
+    });
+    if (!nuevo) throw YA_REGISTRADO();
+    if (!this.config.confirmarEmail) return this.sesiones.crear(nuevo);
+    await this.enviarConfirmacion(nuevo);
+    return null;
+  }
+
+  async confirmarEmail(token: string): Promise<SesionNueva> {
+    const u = await this.usuarios.deSesion(await this.links.canjear(token, 'confirmar'));
+    return this.sesiones.crear(await this.usuarios.actualizar(u.id, { emailConfirmedAt: u.emailConfirmedAt ?? new Date() }));
+  }
+
+  async reenviarConfirmacion(email: string): Promise<void> {
+    const u = await this.usuarios.porEmail(email);
+    // misma respuesta exista o no la cuenta
+    if (u && !u.emailConfirmedAt) await this.enviarConfirmacion(u);
+  }
+
+  async login(email: string, password: string): Promise<SesionNueva> {
+    const u = await this.usuarios.porEmail(email);
+    if (!(await passwordCorrecta(password, u?.passwordHash)) || !u) {
+      throw noAutorizado('credenciales', 'Email o contraseña incorrectos.');
+    }
+    if (!u.emailConfirmedAt) {
+      throw prohibido('email_no_confirmado', 'Confirmá tu email antes de iniciar sesión (revisá tu correo).');
+    }
+    return this.sesiones.crear(u);
+  }
+
+  async pedirRecuperacion(email: string): Promise<void> {
+    const u = await this.usuarios.porEmail(email);
+    if (!u) return; // misma respuesta exista o no la cuenta
+    const token = await this.links.emitir(u.id, 'recuperar');
+    await this.mail.recuperarPassword(u.email, `${this.config.frontUrl}/entrar?recuperar=${token}`);
+  }
+
+  /** Define la contraseña nueva desde el link del mail, cierra las otras sesiones y entra. */
+  async recuperar(token: string, password: string): Promise<SesionNueva> {
+    const u = await this.usuarios.deSesion(await this.links.canjear(token, 'recuperar'));
+    this.vista.noDemo(u);
+    const act = await this.usuarios.actualizar(u.id, {
+      passwordHash: await hashPassword(password),
+      // el link llegó a su correo: el email queda confirmado
+      emailConfirmedAt: u.emailConfirmedAt ?? new Date(),
+    });
+    await this.sesiones.cerrarTodas(u.id);
+    return this.sesiones.crear(act);
+  }
+
+  /** La cuenta de ese Google; si no hay, la del mismo email verificado (y la vincula); si no, una nueva. */
+  async usuarioDeGoogle(g: PerfilExterno): Promise<Usuario> {
+    const vinculado = await this.usuarios.porGoogle(g.sub);
+    if (vinculado) return vinculado;
+    if (!g.emailVerificado) throw prohibido('google_sin_email', 'Tu cuenta de Google no tiene el email verificado.');
+    const porEmail = await this.usuarios.porEmail(g.email);
+    if (porEmail) {
+      return this.usuarios.actualizar(porEmail.id, { googleSub: g.sub, emailConfirmedAt: porEmail.emailConfirmedAt ?? new Date() });
+    }
+    const nuevo = await this.usuarios.crear({
+      email: g.email.toLowerCase(), googleSub: g.sub, emailConfirmedAt: new Date(),
+      firstName: g.nombre?.slice(0, 60) || null, lastName: g.apellido?.slice(0, 60) || null,
+    });
+    if (!nuevo) throw YA_REGISTRADO();
+    return nuevo;
+  }
+
+  /** Código de un solo uso que el front canjea por la sesión al volver de Google. */
+  codigoOauth(userId: string): Promise<string> {
+    return this.links.emitir(userId, 'oauth');
+  }
+
+  async canjearOauth(codigo: string): Promise<SesionNueva> {
+    return this.sesiones.crear(await this.usuarios.deSesion(await this.links.canjear(codigo, 'oauth')));
+  }
+
+  private async enviarConfirmacion(u: Usuario): Promise<void> {
+    const token = await this.links.emitir(u.id, 'confirmar');
+    await this.mail.confirmarCuenta(u.email, `${this.config.frontUrl}/entrar?confirmar=${token}`);
+  }
+}

@@ -1,9 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { t } from './i18n';
-import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
-import { SupabaseService } from './supabase.service';
-import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
+import { ApiService, mensajeDe } from './api/api.service';
+import { CanalSync } from './api/canal-sync';
+import { Op, reconciliar } from './pending-ops';
+import { watchAccount } from './sync-utils';
 import { urlImagenSegura } from './validacion';
 
 /**
@@ -43,19 +44,48 @@ export interface ChecklistItem {
   hidden?: boolean;
 }
 
+/** Un item como lo guarda la API (/checklist): los opcionales van en null. */
+interface FilaChecklist {
+  id: string;
+  gameKey: string;
+  kind: ChecklistKind;
+  title: string;
+  category: string | null;
+  done: boolean;
+  position: number;
+  detail: string | null;
+  iconUrl: string | null;
+  hidden: boolean;
+}
+
+function aItem(f: FilaChecklist): ChecklistItem {
+  return {
+    id: f.id, gameKey: f.gameKey, kind: f.kind, title: f.title, category: f.category ?? undefined,
+    done: !!f.done, position: f.position ?? 0, detail: f.detail ?? undefined, iconUrl: f.iconUrl ?? undefined,
+    hidden: f.hidden || undefined,
+  };
+}
+
+function aFila(i: ChecklistItem): FilaChecklist {
+  return {
+    id: i.id, gameKey: i.gameKey, kind: i.kind, title: i.title, category: i.category ?? null, done: i.done,
+    position: i.position, detail: i.detail ?? null, iconUrl: i.iconUrl ?? null, hidden: i.hidden ?? false,
+  };
+}
+
 /** Datos opcionales al crear un item (ver ChecklistService.add). */
 export type AddOptions = Partial<Pick<ChecklistItem, 'category' | 'done' | 'detail' | 'iconUrl' | 'hidden'>>;
 
 /**
  * Checklists por juego (trofeos y progreso al 100%) de las cards de Míos.
- * Copia local sincronizada con checklist_items, mismo patrón que colección
+ * Copia local sincronizada con la API (/checklist), mismo patrón que colección
  * y wishlist: al entrar manda la nube más lo pendiente de este dispositivo
  * (ver PendingOps); después cada cambio se sube, en orden.
  */
 @Injectable({ providedIn: 'root' })
 export class ChecklistService {
-  private readonly supabase = inject(SupabaseService);
   private readonly auth = inject(AuthService);
+  private readonly canal = new CanalSync<FilaChecklist>(inject(ApiService), '/checklist', LS_PENDING, () => this.auth.user()?.id ?? null);
 
   private readonly _items = signal<ReadonlyMap<string, ChecklistItem>>(this.restore());
   readonly items = this._items.asReadonly();
@@ -63,14 +93,11 @@ export class ChecklistService {
   readonly synced = signal(false);
   readonly syncError = signal<string | null>(null);
 
-  private readonly pending = new PendingOps(LS_PENDING);
-  private readonly cola = new SerialQueue();
-
   constructor() {
     watchAccount(this.auth, LS_LAST_UID, {
       cambioDeCuenta: () => {
         this.persist(new Map());
-        this.pending.vaciar();
+        this.canal.pendientes.vaciar();
       },
       conUsuario: (uid) => void this.syncOnLogin(uid),
       sinUsuario: () => {
@@ -167,87 +194,37 @@ export class ChecklistService {
   // ---------- Sincronización ----------
 
   private async syncOnLogin(uid: string): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
+    if (!this.canal.activo) return;
     this.syncError.set(null);
     try {
-      const rows = await selectAll<{
-        id: string; game_key: string; kind: string; title: string; category: string | null;
-        done: boolean | null; position: number | null; detail: string | null;
-        icon_url: string | null; hidden: boolean | null;
-      }>((desde, hasta) => client
-        .from('checklist_items')
-        .select('id, game_key, kind, title, category, done, position, detail, icon_url, hidden')
-        .eq('user_id', uid)
-        .range(desde, hasta));
-
-      const cloud = new Map<string, ChecklistItem>();
-      for (const row of rows) {
-        cloud.set(row.id, {
-          id: row.id,
-          gameKey: row.game_key,
-          kind: row.kind as ChecklistKind,
-          title: row.title,
-          category: row.category ?? undefined,
-          done: !!row.done,
-          position: row.position ?? 0,
-          detail: row.detail ?? undefined,
-          iconUrl: row.icon_url ?? undefined,
-          hidden: row.hidden || undefined,
-        });
-      }
-
+      const filas = await this.canal.bajar<FilaChecklist>();
+      const cloud = new Map(filas.map((f) => [f.id, aItem(f)]));
       // de acá hasta synced=true no hay awaits: ningún cambio se cuela en el medio
-      const r = reconciliar(cloud, this._items(), this.pending);
+      const r = reconciliar(cloud, this._items(), this.canal.pendientes);
       this.persist(r.estado);
-      this.pending.anotar(r);
+      this.canal.pendientes.anotar(r);
       this.synced.set(true);
       await this.push(uid, r.subir, r.borrar);
     } catch (e) {
-      this.syncError.set(t('Checklists sin sincronizar: {0}', e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('Checklists sin sincronizar: {0}', mensajeDe(e)));
     }
   }
 
   /** Anota los cambios y, si la sesión ya está sincronizada, los sube en un solo pedido. */
   private cambios(ids: string[], op: Op): void {
-    ids.forEach((id) => this.pending.marcar(id, op));
+    this.canal.marcar(ids, op);
     const user = this.auth.user();
     if (user && this.synced()) void this.push(user.id, op === 'put' ? ids : [], op === 'del' ? ids : []);
   }
 
   /** Sube altas/cambios y bajas en orden; si falla, quedan pendientes para la próxima sync. */
-  private push(uid: string, subir: string[], borrar: string[]): Promise<void> {
-    return this.cola.run(async () => {
-      const client = this.supabase.client;
-      if (!client || (!subir.length && !borrar.length)) return;
-      try {
-        const items = this._items(); // valores al momento de subir: el último cambio gana
-        const filas = subir.flatMap((id) => {
-          const i = items.get(id);
-          return i
-            ? [{
-                user_id: uid,
-                id: i.id,
-                game_key: i.gameKey,
-                kind: i.kind,
-                title: i.title,
-                category: i.category ?? null,
-                done: i.done,
-                position: i.position,
-                detail: i.detail ?? null,
-                icon_url: i.iconUrl ?? null,
-                hidden: i.hidden ?? false,
-              }]
-            : [];
-        });
-        await upsertAll(client, 'checklist_items', filas, { onConflict: 'user_id,id' });
-        await deleteAll(client, 'checklist_items', uid, 'id', borrar);
-        subir.forEach((id) => this.pending.confirmar(id, 'put'));
-        borrar.forEach((id) => this.pending.confirmar(id, 'del'));
-      } catch {
-        this.syncError.set('El último cambio del checklist no llegó a la nube.');
-      }
+  private async push(uid: string, subir: string[], borrar: string[]): Promise<void> {
+    // valores al momento de subir: el último cambio gana
+    const ok = await this.canal.subir(uid, subir, borrar, (id) => {
+      const i = this._items().get(id);
+      return i && aFila(i);
     });
+    if (!ok) this.syncError.set('El último cambio del checklist no llegó a la nube.');
   }
 
   // ---------- Internos ----------

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChecklistService } from '../../../core/checklist.service';
 import { Game } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
-import { provideSupabaseOffline } from '../../../testing/offline';
+import { provideApiOffline } from '../../../testing/fake-api';
 import { TrophyCardComponent } from './trophy-card.component';
 
 const GAME: Game = {
@@ -31,7 +31,7 @@ describe('TrophyCardComponent (pestaña Trofeos)', () => {
       importTrophies: jasmine.createSpy('importTrophies'),
       progress: () => new Map(),
     };
-    TestBed.configureTestingModule({ providers: [provideSupabaseOffline(), { provide: PsnService, useValue: psn }] });
+    TestBed.configureTestingModule({ providers: [provideApiOffline(), { provide: PsnService, useValue: psn }] });
     TestBed.inject(ChecklistService).addMany(GAME.k, 'trophy', [
       { title: 'Leyenda de las pistas', opts: { category: 'platino', detail: 'Todos los trofeos', iconUrl: 'https://psn/p.png' } },
       { title: 'Primera carrera', opts: { category: 'bronce', done: true, detail: 'Ganá una carrera' } },

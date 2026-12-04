@@ -127,36 +127,26 @@
 
           @if (error()) { <p class="error">{{ error() | t }}</p> }
           @if (notice()) { <p class="ok-msg">{{ notice() | t }}</p> }
+          @if (mode() === 'login' && auth.sinConfirmar()) {
+            <button type="button" class="forgot" (click)="reenviar()" [disabled]="busy()">{{ 'Reenviar el email de confirmación' | t }}</button>
+          }
 
           <ion-button expand="block" type="submit" [disabled]="busy()" [class.incompleto]="!formOk">
             @if (busy()) { <ion-spinner name="dots" /> }
             @else { <app-ps-btn tipo="cruz" /> {{ (mode() === 'login' ? 'Entrar' : 'Crear cuenta') | t }} }
           </ion-button>
 
-          <!-- proveedores sociales (#1, #8) -->
-          <div class="providers">
-            <span class="or">{{ 'o entrá con' | t }}</span>
-            <div class="prov-row">
-              <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('google')"
-                      (click)="provider('google')" [disabled]="busy()"
-                      [title]="supabase.authSettingsLoaded() && !providerReady('google') ? ('{0}: todavía no está habilitado' | t: 'Google') : 'Google'">
-                <ion-icon name="logo-google" />
-              </button>
-              <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('github')"
-                      (click)="provider('github')" [disabled]="busy()"
-                      [title]="supabase.authSettingsLoaded() && !providerReady('github') ? ('{0}: todavía no está habilitado' | t: 'GitHub') : 'GitHub'">
-                <ion-icon name="logo-github" />
-              </button>
-              <button type="button" class="prov" [class.off]="supabase.authSettingsLoaded() && !providerReady('facebook')"
-                      (click)="provider('facebook')" [disabled]="busy()"
-                      [title]="supabase.authSettingsLoaded() && !providerReady('facebook') ? ('{0}: todavía no está habilitado' | t: 'Facebook') : 'Facebook'">
-                <ion-icon name="logo-facebook" />
-              </button>
+          <!-- acceso con Google (#1, #8): solo si la API lo tiene configurado -->
+          @if (auth.googleHabilitado()) {
+            <div class="providers">
+              <span class="or">{{ 'o entrá con' | t }}</span>
+              <div class="prov-row">
+                <button type="button" class="prov" (click)="google()" [disabled]="busy()" title="Google">
+                  <ion-icon name="logo-google" />
+                </button>
+              </div>
             </div>
-            @if (supabase.authSettingsLoaded() && !providerReady('google') && !providerReady('github') && !providerReady('facebook')) {
-              <p class="prov-hint">{{ 'Los proveedores sociales todavía no están habilitados en Supabase.' | t }}</p>
-            }
-          </div>
+          }
         </form>
       }
     </div>

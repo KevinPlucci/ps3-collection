@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { AppComponent } from './app.component';
-import { provideSupabaseOffline } from './testing/offline';
+import { provideApiOffline } from './testing/fake-api';
 
 describe('AppComponent', () => {
   it('should create the app', async () => {
@@ -12,7 +12,7 @@ describe('AppComponent', () => {
         provideRouter([]),
         // AppComponent escucha SwUpdate; deshabilitado alcanza para inyectarlo
         provideServiceWorker('ngsw-worker.js', { enabled: false }),
-        provideSupabaseOffline(),
+        provideApiOffline(),
       ],
     }).compileComponents();
 

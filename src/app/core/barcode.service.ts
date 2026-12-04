@@ -1,11 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { t } from './i18n';
-import { DbMapsService } from './db-maps.service';
-import { Op, PendingOps, SerialQueue, reconciliar } from './pending-ops';
-import { SupabaseService } from './supabase.service';
+import { ApiService, mensajeDe } from './api/api.service';
+import { CanalSync } from './api/canal-sync';
+import { Op, reconciliar } from './pending-ops';
 import { vinculoValido } from './validacion';
-import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
+import { watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_barcodes_v1';
 const LS_COVERS_KEY = 'ps3_barcodes_covers_v1';
@@ -19,18 +19,25 @@ export interface CajaConocida {
   variante?: string;
 }
 
+/** Un vínculo como lo guarda la API (/codigos). */
+interface FilaCodigo {
+  ean: string;
+  serial: string;
+  coverUrl: string | null;
+  variante: string | null;
+}
+
 /**
  * Mapeo código de barras (EAN/UPC) → serial de edición.
  * No existe una base pública buena de códigos de PS3 por región, así que el
- * mapeo se construye escaneando. Con sesión, se sincroniza a barcode_links:
+ * mapeo se construye escaneando. Con sesión, se sincroniza con la API (/codigos):
  * al entrar manda la nube más lo pendiente de este dispositivo (ver
  * PendingOps); después cada vínculo se sube, en orden.
  */
 @Injectable({ providedIn: 'root' })
 export class BarcodeService {
-  private readonly supabase = inject(SupabaseService);
   private readonly auth = inject(AuthService);
-  private readonly maps = inject(DbMapsService);
+  private readonly canal = new CanalSync<FilaCodigo>(inject(ApiService), '/codigos', LS_PENDING, () => this.auth.user()?.id ?? null);
 
   private readonly _map = signal<ReadonlyMap<string, string>>(leerMapa(LS_KEY));
   /** ean → foto real del producto (UPCitemdb), cuando se encontró al vincular. */
@@ -82,16 +89,13 @@ export class BarcodeService {
   readonly synced = signal(false);
   readonly syncError = signal<string | null>(null);
 
-  private readonly pending = new PendingOps(LS_PENDING);
-  private readonly cola = new SerialQueue();
-
   constructor() {
     watchAccount(this.auth, LS_LAST_UID, {
       cambioDeCuenta: () => {
         this.persist(new Map());
         this.persistCovers(new Map());
         this.persistVariantes(new Map());
-        this.pending.vaciar();
+        this.canal.pendientes.vaciar();
       },
       conUsuario: (uid) => void this.syncOnLogin(uid),
       sinUsuario: () => {
@@ -147,7 +151,7 @@ export class BarcodeService {
       else variantes.delete(ean);
       this.persistVariantes(variantes);
     }
-    this.cambio(ean, 'put');
+    this.cambios([ean], 'put');
   }
 
   unlink(ean: string): void {
@@ -164,7 +168,7 @@ export class BarcodeService {
       variantes.delete(ean);
       this.persistVariantes(variantes);
     }
-    this.cambio(ean, 'del');
+    this.cambios([ean], 'del');
   }
 
   /** Une vínculos importados de un respaldo (los entrantes pisan). */
@@ -177,41 +181,23 @@ export class BarcodeService {
       eans.push(ean);
     }
     this.persist(next);
-    eans.forEach((ean) => this.pending.marcar(ean, 'put'));
-    const user = this.auth.user();
-    if (user && this.synced()) void this.push(user.id, eans, []);
+    this.cambios(eans, 'put');
     return next.size;
   }
 
   // ---------- Sincronización ----------
 
   private async syncOnLogin(uid: string): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
+    if (!this.canal.activo) return;
     this.syncError.set(null);
     try {
-      const serialByEdition = DbMapsService.invert(await this.maps.editionIdBySerial());
-      // * y no la lista de columnas: la lectura no depende de qué columnas
-      // opcionales (foto, reedición) tenga la tabla
-      const rows = await selectAll<{ ean: string; edition_id: number; cover_url: string | null; variante?: string | null }>(
-        (desde, hasta) => client
-          .from('barcode_links')
-          .select('*')
-          .eq('user_id', uid)
-          .range(desde, hasta));
-
-      const cloud = new Map<string, string>();
-      const cloudCovers = new Map<string, string>();
-      const cloudVariantes = new Map<string, string>();
-      for (const row of rows) {
-        const serial = serialByEdition.get(row.edition_id);
-        if (serial) cloud.set(row.ean, serial);
-        if (row.cover_url) cloudCovers.set(row.ean, row.cover_url);
-        if (row.variante) cloudVariantes.set(row.ean, row.variante);
-      }
+      const filas = await this.canal.bajar<FilaCodigo>();
+      const cloud = new Map(filas.map((f) => [f.ean, f.serial]));
+      const cloudCovers = new Map(filas.flatMap((f) => (f.coverUrl ? [[f.ean, f.coverUrl] as const] : [])));
+      const cloudVariantes = new Map(filas.flatMap((f) => (f.variante ? [[f.ean, f.variante] as const] : [])));
 
       // de acá hasta synced=true no hay awaits: ningún cambio se cuela en el medio
-      const r = reconciliar(cloud, this._map(), this.pending);
+      const r = reconciliar(cloud, this._map(), this.canal.pendientes);
       this.persist(r.estado);
       // la foto y la reedición siguen al vínculo: las de la nube, salvo los que
       // este dispositivo cambió
@@ -226,44 +212,31 @@ export class BarcodeService {
       }
       this.persistCovers(covers);
       this.persistVariantes(variantes);
-      this.pending.anotar(r);
+      this.canal.pendientes.anotar(r);
       this.synced.set(true);
       await this.push(uid, r.subir, r.borrar);
     } catch (e) {
-      this.syncError.set(t('Códigos sin sincronizar: {0}', e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('Códigos sin sincronizar: {0}', mensajeDe(e)));
     }
   }
 
-  /** Anota el cambio y, si la sesión ya está sincronizada, lo sube. */
-  private cambio(ean: string, op: Op): void {
-    this.pending.marcar(ean, op);
+  /** Anota los cambios y, si la sesión ya está sincronizada, los sube. */
+  private cambios(eans: string[], op: Op): void {
+    this.canal.marcar(eans, op);
     const user = this.auth.user();
-    if (user && this.synced()) void this.push(user.id, op === 'put' ? [ean] : [], op === 'del' ? [ean] : []);
+    if (user && this.synced()) void this.push(user.id, op === 'put' ? eans : [], op === 'del' ? eans : []);
   }
 
   /** Sube vínculos y bajas en orden; si falla, quedan pendientes para la próxima sync. */
-  private push(uid: string, subir: string[], borrar: string[]): Promise<void> {
-    return this.cola.run(async () => {
-      const client = this.supabase.client;
-      if (!client || (!subir.length && !borrar.length)) return;
-      try {
-        const edMap = await this.maps.editionIdBySerial();
-        const links = this._map(); // valores al momento de subir: el último cambio gana
-        const filas = subir.flatMap((ean) => {
-          const serial = links.get(ean);
-          const edition_id = serial ? edMap.get(serial) : undefined;
-          return edition_id
-            ? [{ user_id: uid, ean, edition_id, cover_url: this._covers().get(ean) ?? null, variante: this._variantes().get(ean) ?? null }]
-            : [];
-        });
-        await upsertAll(client, 'barcode_links', filas, { onConflict: 'user_id,ean' });
-        await deleteAll(client, 'barcode_links', uid, 'ean', borrar);
-        subir.forEach((ean) => this.pending.confirmar(ean, 'put'));
-        borrar.forEach((ean) => this.pending.confirmar(ean, 'del'));
-      } catch {
-        this.syncError.set('El último vínculo no llegó a la nube.');
-      }
+  private async push(uid: string, subir: string[], borrar: string[]): Promise<void> {
+    // valores al momento de subir: el último cambio gana
+    const ok = await this.canal.subir(uid, subir, borrar, (ean) => {
+      const serial = this._map().get(ean);
+      return serial
+        ? { ean, serial, coverUrl: this._covers().get(ean) ?? null, variante: this._variantes().get(ean) ?? null }
+        : undefined;
     });
+    if (!ok) this.syncError.set('El último vínculo no llegó a la nube.');
   }
 
   // ---------- Internos ----------

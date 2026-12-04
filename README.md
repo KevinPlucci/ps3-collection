@@ -7,16 +7,33 @@ dashboard y trofeos de tu cuenta PSN. Con estética del menú de la PS3 (XMB).
 | | |
 |---|---|
 | **Producción** | <https://ps3-collection.pages.dev> (rama `main`) |
-| **Preview** | <https://ps3-xmb.ps3-collection.pages.dev> (rama `ps3-xmb`) |
+| **API** | <https://ps3-collection-api.onrender.com> (carpeta [`server/`](server/README.md)) |
 | **Android** | APK de debug, versión 2.1 (ver [TECNICO.md](TECNICO.md#10-app-de-android)) |
-| **Stack** | Angular 20 + Ionic 8 + Capacitor 8 · Supabase · Cloudflare Pages |
+| **Stack** | Angular 20 + Ionic 8 + Capacitor 8 · NestJS 11 + PostgreSQL 17 + Drizzle · Cloudflare Pages, Render y Neon |
+
+![Portada: iniciar sesión o crear cuenta](docs/capturas/entrar.png)
+
+## Pantallas
+
+| Catálogo | Míos |
+|---|---|
+| ![Catálogo con búsqueda, filtros y «Lo tengo»](docs/capturas/catalogo.png) | ![Míos: la colección con carátulas y regiones](docs/capturas/mios.png) |
+| **Dashboard** | **Wishlist** |
+| ![Dashboard: progreso por región y año](docs/capturas/dashboard.png) | ![Wishlist con prioridad y precio máximo](docs/capturas/wishlist.png) |
+| **Escáner** | **Ajustes** |
+| ![Escáner de códigos de barras](docs/capturas/escanear.png) | ![Ajustes: cuenta, sincronización, PSN y tema](docs/capturas/ajustes.png) |
+
+Las capturas se regeneran solas con la app y la API corriendo:
+`CAPTURAS=1 npx playwright test capturas` (ver [docs/QA.md](docs/QA.md)).
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
 | [FUNCIONAL.md](FUNCIONAL.md) | Qué hace la app: pantallas, escáner, cuenta PSN, reglas y criterios, historial |
-| [TECNICO.md](TECNICO.md) | Cómo está hecha: desarrollo, estructura, sincronización, base de datos, funciones, Android y configuración |
+| [TECNICO.md](TECNICO.md) | Cómo está hecha: desarrollo, estructura, sincronización, Android y configuración |
+| [server/README.md](server/README.md) | La API: endpoints, base de datos, sesiones, deploy y migración desde Supabase |
+| [docs/QA.md](docs/QA.md) | Plan de pruebas: niveles, casos de aceptación (UAT), automatizadas y manuales |
 
 ## Qué tiene
 
@@ -32,11 +49,18 @@ dashboard y trofeos de tu cuenta PSN. Con estética del menú de la PS3 (XMB).
 
 ```bash
 npm install
-npx ionic serve                                        # desarrollo
-npx ng test --watch=false --browsers=ChromeHeadless    # tests
+# la API y su base local (otra terminal, ver server/README.md)
+cd server && npm install && npm run db:local      # Postgres embebido en :5433
+cd server && npm run db:migrate && npm run db:seed && npm run dev   # API en :3000
+
+npx ionic serve                                        # la app en :8100
+npx ng test --watch=false --browsers=ChromeHeadless    # tests unitarios
+npx playwright test                                    # punta a punta (app + API)
 npx ng build                                           # build (www/)
 ```
 
 ## Pendiente
 
 - Precios reales: requiere la suscripción a la API de PriceCharting.
+- Login con Google en la app de Android: Google no permite OAuth dentro de un WebView
+  (hace falta el plugin nativo o abrirlo en el navegador del sistema).

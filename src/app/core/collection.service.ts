@@ -1,13 +1,13 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { t } from './i18n';
-import { DbMapsService } from './db-maps.service';
+import { ApiService, mensajeDe } from './api/api.service';
+import { CanalSync } from './api/canal-sync';
 import { downloadFile } from './download';
 import { Game, coverUrls } from './models';
-import { PendingOps, SerialQueue, reconciliar } from './pending-ops';
-import { SupabaseService } from './supabase.service';
+import { Op, reconciliar } from './pending-ops';
 import { SERIAL_RE } from './validacion';
-import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
+import { watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_coleccion_v1'; // misma clave que la página HTML original
 const LS_MODE = 'ps3_criterio_v1';
@@ -30,7 +30,7 @@ export const MODE_LABEL: Record<CollectionMode, string> = {
 
 /**
  * Colección del usuario. Copia local (signals + localStorage) para que la app
- * responda al instante y funcione sin red, sincronizada con Supabase:
+ * responda al instante y funcione sin red, sincronizada con la API (/coleccion):
  *  - al abrir la app: manda la nube, más lo que este dispositivo cambió y no
  *    llegó a subir (ver PendingOps: antes se unía local∪nube y las bajas
  *    hechas en otro dispositivo resucitaban)
@@ -38,8 +38,9 @@ export const MODE_LABEL: Record<CollectionMode, string> = {
  */
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
-  private readonly supabase = inject(SupabaseService);
   private readonly auth = inject(AuthService);
+  /** en la API la colección es la lista de seriales: la fila es el serial mismo */
+  private readonly canal = new CanalSync<string>(inject(ApiService), '/coleccion', LS_PENDING, () => this.auth.user()?.id ?? null);
 
   private readonly _owned = signal<ReadonlySet<string>>(this.restore());
   readonly owned = this._owned.asReadonly();
@@ -49,15 +50,11 @@ export class CollectionService {
   readonly synced = signal(false); // true tras la reconciliación inicial de la sesión
   readonly syncError = signal<string | null>(null);
 
-  private readonly maps = inject(DbMapsService);
-  private readonly pending = new PendingOps(LS_PENDING);
-  private readonly cola = new SerialQueue();
-
   constructor() {
     watchAccount(this.auth, LS_LAST_UID, {
       cambioDeCuenta: () => {
         this.persist(new Set());
-        this.pending.vaciar();
+        this.canal.pendientes.vaciar();
       },
       conUsuario: (uid) => void this.syncOnLogin(uid),
       sinUsuario: () => {
@@ -148,10 +145,7 @@ export class CollectionService {
     if (target) next.add(serial);
     else next.delete(serial);
     this.persist(next);
-    this.pending.marcar(serial, target ? 'put' : 'del');
-
-    const user = this.auth.user();
-    if (user && this.synced()) void this.push(user.id, target ? [serial] : [], target ? [] : [serial]);
+    this.cambios([serial], target ? 'put' : 'del');
   }
 
   // ---------- Respaldos ----------
@@ -189,61 +183,38 @@ export class CollectionService {
   // ---------- Sincronización ----------
 
   private async syncOnLogin(uid: string): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
+    if (!this.canal.activo) return;
     this.syncing.set(true);
     this.syncError.set(null);
     try {
-      const cloud = await this.fetchCloudSerials(uid);
+      const cloud = new Set(await this.canal.bajar<string>());
       // de acá hasta synced=true no hay awaits: ningún toggle se cuela en el medio
       const local = this._owned();
-      const r = reconciliar(asMap(cloud), asMap(local), this.pending);
+      const r = reconciliar(asMap(cloud), asMap(local), this.canal.pendientes);
       // el orden del Set es el de marcado (Míos y "Últimos agregados" lo usan):
       // se respeta el local y lo que llega de otro dispositivo va al final
       this.persist(new Set([...[...local].filter((s) => r.estado.has(s)), ...r.estado.keys()]));
-      this.pending.anotar(r);
+      this.canal.pendientes.anotar(r);
       this.synced.set(true);
       await this.push(uid, r.subir, r.borrar);
     } catch (e) {
-      this.syncError.set(t('No se pudo sincronizar: {0}', e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('No se pudo sincronizar: {0}', mensajeDe(e)));
     } finally {
       this.syncing.set(false);
     }
   }
 
-  /** Sube altas y bajas en orden; si falla, quedan pendientes para la próxima sync. */
-  private push(uid: string, subir: string[], borrar: string[]): Promise<void> {
-    return this.cola.run(async () => {
-      const client = this.supabase.client;
-      if (!client || (!subir.length && !borrar.length)) return;
-      try {
-        const edMap = await this.maps.editionIdBySerial();
-        // un serial fuera del catálogo de la base no tiene fila que tocar
-        const ids = (serials: string[]) =>
-          serials.map((s) => edMap.get(s)).filter((id): id is number => id !== undefined);
-        await upsertAll(client, 'collection_items',
-          ids(subir).map((edition_id) => ({ user_id: uid, edition_id })),
-          { onConflict: 'user_id,edition_id', ignoreDuplicates: true });
-        await deleteAll(client, 'collection_items', uid, 'edition_id', ids(borrar));
-        subir.forEach((s) => this.pending.confirmar(s, 'put'));
-        borrar.forEach((s) => this.pending.confirmar(s, 'del'));
-      } catch {
-        this.syncError.set('El último cambio no llegó a la nube (se reintenta al volver a abrir la app).');
-      }
-    });
+  /** Anota los cambios y, si la sesión ya está sincronizada, los sube. */
+  private cambios(serials: string[], op: Op): void {
+    this.canal.marcar(serials, op);
+    const user = this.auth.user();
+    if (user && this.synced()) void this.push(user.id, op === 'put' ? serials : [], op === 'del' ? serials : []);
   }
 
-  private async fetchCloudSerials(uid: string): Promise<Set<string>> {
-    const client = this.supabase.client!;
-    const editionToSerial = DbMapsService.invert(await this.maps.editionIdBySerial());
-    const rows = await selectAll<{ edition_id: number }>((desde, hasta) =>
-      client.from('collection_items').select('edition_id').eq('user_id', uid).range(desde, hasta));
-    const result = new Set<string>();
-    for (const row of rows) {
-      const serial = editionToSerial.get(row.edition_id);
-      if (serial) result.add(serial);
-    }
-    return result;
+  /** Sube altas y bajas en orden; si falla, quedan pendientes para la próxima sync. */
+  private async push(uid: string, subir: string[], borrar: string[]): Promise<void> {
+    const ok = await this.canal.subir(uid, subir, borrar, (serial) => serial);
+    if (!ok) this.syncError.set('El último cambio no llegó a la nube (se reintenta al volver a abrir la app).');
   }
 
   /** Saca varias ediciones de una vez, con una sola subida. Devuelve cuántas sacó. */
@@ -252,9 +223,7 @@ export class CollectionService {
     const fuera = [...new Set(serials)].filter((s) => prev.has(s));
     if (!fuera.length) return 0;
     this.persist(new Set([...prev].filter((s) => !fuera.includes(s))));
-    fuera.forEach((s) => this.pending.marcar(s, 'del'));
-    const user = this.auth.user();
-    if (user && this.synced()) void this.push(user.id, [], fuera);
+    this.cambios(fuera, 'del');
     return fuera.length;
   }
 
@@ -265,10 +234,8 @@ export class CollectionService {
     const nuevos = [...new Set(serials)].filter((s) => SERIAL_RE.test(s) && !prev.has(s));
     const next = new Set([...prev, ...nuevos]);
     this.persist(next);
-    nuevos.forEach((s) => this.pending.marcar(s, 'put'));
-    const user = this.auth.user();
     // sin sync terminada, la reconciliación en curso (o la próxima) los sube
-    if (user && this.synced()) void this.push(user.id, nuevos, []);
+    this.cambios(nuevos, 'put');
     return next.size;
   }
 

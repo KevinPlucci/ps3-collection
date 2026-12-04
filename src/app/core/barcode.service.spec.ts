@@ -1,9 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { FakeDb, hasta, provideFakeBackend } from '../testing/fake-supabase';
+import { FakeApi, hasta, provideFakeBackend } from '../testing/fake-api';
 import { BarcodeService } from './barcode.service';
 
 const UID = 'usuario-codigos';
-const EDICIONES = ['BLES00158', 'BLUS30089', 'BLUS31393'];
 const LS = [
   'ps3_barcodes_v1', 'ps3_barcodes_covers_v1', 'ps3_barcodes_variantes_v1',
   'ps3_barcodes_last_uid', 'ps3_barcodes_pendientes_v1',
@@ -12,21 +11,19 @@ const AC_PLATINUM = '3307210450999';
 const AC_ORIGINAL = '3307210263490';
 
 describe('BarcodeService (reedición de la caja)', () => {
-  let db: FakeDb;
+  let api: FakeApi;
 
   async function abrirApp(nube: Record<string, unknown>[] = []) {
     localStorage.setItem('ps3_barcodes_last_uid', UID);
-    db = new FakeDb();
-    db.tablas['editions'] = EDICIONES.map((serial_code, i) => ({ id: i + 1, serial_code }));
-    db.tablas['barcode_links'] = nube;
-    TestBed.configureTestingModule({ providers: provideFakeBackend(db, UID) });
+    api = new FakeApi();
+    api.datos['/codigos'] = nube;
+    TestBed.configureTestingModule({ providers: provideFakeBackend(api, UID) });
     const svc = TestBed.inject(BarcodeService);
     TestBed.tick();
     await hasta(() => svc.synced());
     return svc;
   }
-  const idDe = (serial: string) => EDICIONES.indexOf(serial) + 1;
-  const filaDe = (ean: string) => db.tablas['barcode_links'].find((f) => f['ean'] === ean);
+  const filaDe = (ean: string) => (api.datos['/codigos'] as Record<string, unknown>[] | undefined)?.find((f) => f['ean'] === ean);
 
   beforeEach(() => LS.forEach((k) => localStorage.removeItem(k)));
   afterEach(() => LS.forEach((k) => localStorage.removeItem(k)));
@@ -38,7 +35,7 @@ describe('BarcodeService (reedición de la caja)', () => {
     expect(svc.varianteFor('BLES00158')).toBe('Platinum');
     await hasta(() => filaDe(AC_PLATINUM) !== undefined);
     expect(filaDe(AC_PLATINUM)?.['variante']).toBe('Platinum');
-    expect(filaDe(AC_PLATINUM)?.['edition_id']).toBe(idDe('BLES00158'));
+    expect(filaDe(AC_PLATINUM)?.['serial']).toBe('BLES00158');
   });
 
   it('la caja original de la misma edición no tiene reedición', async () => {
@@ -63,8 +60,8 @@ describe('BarcodeService (reedición de la caja)', () => {
 
   it('en otro dispositivo, la reedición llega con el vínculo desde la nube', async () => {
     const svc = await abrirApp([
-      { user_id: UID, ean: AC_PLATINUM, edition_id: idDe('BLES00158'), cover_url: null, variante: 'Platinum' },
-      { user_id: UID, ean: '008888349075', edition_id: idDe('BLUS31393'), cover_url: null, variante: null },
+      { ean: AC_PLATINUM, serial: 'BLES00158', coverUrl: null, variante: 'Platinum' },
+      { ean: '008888349075', serial: 'BLUS31393', coverUrl: null, variante: null },
     ]);
     expect(svc.lookup(AC_PLATINUM)).toBe('BLES00158');
     expect(svc.varianteFor('BLES00158')).toBe('Platinum');

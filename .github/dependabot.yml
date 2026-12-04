@@ -1,0 +1,23 @@
+# Avisa (y abre PRs) cuando hay versiones nuevas o con fallas de seguridad.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      angular: { patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*'] }
+      capacitor: { patterns: ['@capacitor/*'] }
+  - package-ecosystem: npm
+    directory: /server
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      nest: { patterns: ['@nestjs/*'] }
+      drizzle: { patterns: ['drizzle-*'] }
+  - package-ecosystem: docker
+    directory: /server
+    schedule: { interval: weekly, day: monday }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

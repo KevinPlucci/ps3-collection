@@ -9,12 +9,14 @@ Cómo está hecha, cómo se corre y cómo se publica. Qué hace cada pantalla es
 |---|---|
 | Front | Angular 20 (standalone, signals) + Ionic 8 |
 | Android | Capacitor 8 (`android/`, versión 2.0) |
-| Base y cuentas | Supabase (Postgres con RLS, Auth, Edge Functions en Deno) |
-| Hosting | Cloudflare Pages (`www/`) + Pages Functions (`functions/`) |
+| API y cuentas | NestJS 11 + PostgreSQL 17 + Drizzle, sesiones JWT con refresh rotativo ([server/README.md](server/README.md)) |
+| Hosting | Cloudflare Pages (`www/`) + Pages Functions (`functions/`); API en Render, base en Neon |
+| Emails | Brevo (confirmación y recuperación de contraseña) |
+| Tests | Karma/Jasmine (unitarios), Jest + Postgres embebido (API), Playwright (punta a punta) |
 | Lector de códigos | `BarcodeDetector` nativo o ZXing en WebAssembly (`barcode-detector`) |
 
 Producción: <https://ps3-collection.pages.dev> (rama `main`).
-Preview: <https://ps3-xmb.ps3-collection.pages.dev> (rama `ps3-xmb`).
+API: <https://ps3-collection-api.onrender.com>.
 
 ## 2. Desarrollo
 
@@ -24,26 +26,35 @@ npx ionic serve      # dev server con recarga en vivo (/cover/* va al proxy de p
 npx ng build         # build de producción (sale en www/)
 npx ng lint
 npx ng test --watch=false --browsers=ChromeHeadless   # tests unitarios (Karma)
-cd supabase/functions && npx deno@2.9.6 task test     # tests de las Edge Functions
+npx playwright test                                   # punta a punta: app (:8100) + API (:3000)
 ```
 
-El test end-to-end del backend usa una cuenta de **prueba** (escribe y borra filas;
-nunca la personal), por variables de entorno:
+La app habla con la API de `environment.apiUrl` (`http://localhost:3000` en
+desarrollo). Cómo levantar la API y su Postgres local: [server/README.md](server/README.md).
+Con `apiUrl` vacía la app funciona sin nube (todo queda en el dispositivo).
+
+La prueba de humo de una API publicada usa una cuenta de **prueba** (escribe y
+deshace filas; nunca la personal):
 
 ```powershell
+$env:API_URL="https://ps3-collection-api.onrender.com"
 $env:E2E_EMAIL="prueba@..."; $env:E2E_PASSWORD="..."; node scripts/test_e2e.mjs
 ```
+
+Plan de pruebas completo (niveles, UAT y manuales): [docs/QA.md](docs/QA.md).
 
 ## 3. Estructura
 
 ```
 src/app/
   core/       servicios y lógica sin interfaz (un archivo por tema, con su .spec)
+  core/api/   cliente de la API: ApiService, SesionStore y CanalSync
   features/   pantallas: auth, catalog, mine, dashboard, wishlist, scanner, settings
   shared/     componentes: carátula, ficha del juego (3 tarjetas), ediciones, piezas PS3
-  testing/    backend falso de Supabase para los tests
+  testing/    API falsa en memoria para los tests (fake-api.ts)
+server/       la API (NestJS + Drizzle) con su catálogo, migraciones, tests y Docker
 functions/    Pages Functions: cover/ (carátulas) y upc/ (base de códigos)
-supabase/     migraciones, seed, Edge Functions y plantillas de email
+e2e/          pruebas punta a punta con Playwright y capturas del README
 scripts/      generación del catálogo, carátulas, íconos y pruebas
 ```
 
@@ -51,9 +62,13 @@ Servicios principales de `core/`:
 
 | Archivo | Qué hace |
 |---|---|
+| `api/api.service.ts` | Cliente HTTP: token, renovación (una a la vez, también entre pestañas) y errores `ErrorApi` en español |
+| `api/sesion.store.ts` | Guarda la sesión y la comparte entre pestañas (evento `storage`) |
+| `api/canal-sync.ts` | Protocolo de sync de un recurso: `GET` todo, `PATCH {upsert, remove}` en tandas, pendientes y orden |
+| `auth.service.ts` | Entrar, registrarse, links de los emails, Google y la cuenta (Ajustes) |
 | `catalog.service.ts` | Carga `assets/catalog.json` y arma búsqueda, años y regiones |
-| `collection.service.ts` | Colección (serials) local + sync con `collection_items` |
-| `barcode.service.ts` | Vínculos código → serial, foto y reedición; sync con `barcode_links` |
+| `collection.service.ts` | Colección (serials) local + sync con `/coleccion` |
+| `barcode.service.ts` | Vínculos código → serial, foto y reedición; sync con `/codigos` |
 | `psn.service.ts` | Importa juegos y trofeos de PSN; espeja la cuenta vinculada |
 | `psn-match.ts` | Único lugar con el cruce de títulos PSN ↔ catálogo |
 | `codigos.ts` | Nombre de tienda → juego, región por prefijo GS1, reedición |
@@ -75,36 +90,29 @@ bajas hechas en otro dispositivo reaparecían. Después, cada cambio se sube en 
 `sync-utils.ts` (`watchAccount`) reacciona solo al cambio de usuario, no a cada
 renovación de sesión, y limpia los datos locales cuando entra otra cuenta.
 
-## 5. Base de datos
+Cada servicio (colección, wishlist, códigos, checklist) usa un `CanalSync`: baja todo
+con `GET /<recurso>` y sube con `PATCH /<recurso> { upsert, remove }` de a 1.000 filas,
+de a un pedido por vez. La API identifica ediciones por **serial** y juegos por
+**norm_key** (las mismas claves de `catalog.json`): el front ya no traduce a ids.
+Si se cierra la sesión o cambia la cuenta con una subida en cola, esa subida se descarta.
 
-Migraciones en `supabase/migrations/`, en orden. **No hay tabla de historial de
-migraciones**: se aplican por SQL (SQL Editor o `npx supabase db query --linked -f <archivo>`).
+Sesión: un JWT de acceso de 15 minutos y un refresh token opaco (60 días) que la API
+rota en cada renovación. `ApiService` renueva antes de que venza o ante un 401, una
+sola vez aunque haya pedidos en paralelo, y entre pestañas lo ordena con Web Locks.
 
-| Tabla | Contenido |
+## 5. API y base de datos
+
+Todo está en [server/README.md](server/README.md): endpoints, tablas, migraciones
+(drizzle-kit, se aplican solas al arrancar), sesiones, emails, precios, Docker y deploy.
+
+| Antes (Supabase) | Ahora (API propia) |
 |---|---|
-| `games`, `editions` | Catálogo maestro (seed) |
-| `collection_items` | Ediciones de cada usuario |
-| `wishlist_items` | Wishlist |
-| `barcode_links` | Código → edición, foto (`cover_url`) y reedición (`variante`) |
-| `checklist_items` | Checklist y trofeos por juego |
-| `psn_progress` | % de trofeos por juego de la cuenta PSN |
-
-Todas con RLS por `user_id`. `20261026120000_validaciones.sql` agrega los límites de
-validación (`NOT VALID`: rigen para filas nuevas).
-
-`20261128150000_borrar_cuenta.sql` crea `borrar_mi_cuenta()` («Borrar mi cuenta» en
-Ajustes): solo `authenticated` puede ejecutarla y la cuenta demo no se borra. Aplicada en
-producción el 2026-12-03.
-
-Edge Functions (`supabase/functions/`):
-
-| Función | Estado | Qué hace |
-|---|---|---|
-| `psn-trophies` | v7 desplegada | Lista de juegos y trofeos de la cuenta PSN (valida el NPSSO) |
-| `yt-search` | v3 desplegada | Videos del juego |
-| `refresh-prices` | sin desplegar | Precios de PriceCharting (250 ediciones por corrida) |
-
-Deploy: `npx supabase functions deploy <nombre> --project-ref obnvzyvtxmpyvflpyxic --use-api`.
+| Auth de Supabase | `/auth/*` y `/cuenta` (bcrypt, JWT, refresh rotativo, links de un solo uso) |
+| Tablas con RLS | `/coleccion`, `/wishlist`, `/codigos`, `/checklist`, `/psn/progreso` (el usuario sale del token) |
+| Edge Function `psn-trophies` | `POST /psn/juegos` y `POST /psn/trofeos` |
+| Edge Function `yt-search` | `GET /videos?q=` |
+| Edge Function `refresh-prices` (nunca desplegada) | `POST /catalogo/precios/actualizar`, con un cron de GitHub Actions |
+| `borrar_mi_cuenta()` | `POST /cuenta/borrar` |
 
 ## 6. Pages Functions
 
@@ -150,7 +158,7 @@ existen: `ORIGEN_FUNCIONES` (en `models.ts`) las pide al sitio publicado.
 
 ```bash
 node scripts/scan_covers.mjs   # resuelve el idioma de cada carátula (índice de los ZIP de GameTDB, ~1 min)
-python scripts/build_seed.py   # descarga GameTDB + Redump y regenera supabase/seed.sql
+python scripts/build_seed.py   # descarga GameTDB + Redump y regenera el catálogo de la API (server/catalogo/catalogo.sql)
 python scripts/build_assets.py # regenera src/assets/catalog.json (usa scripts/cache/covers.json)
 python scripts/corregir_anios.py # corrige solo los años de catalog.json (sin tocar seriales)
 python scripts/codigos_redump.py # src/assets/codigos.json: cajas PAL con su código (wiki de Redump)
@@ -161,7 +169,7 @@ python scripts/codigos_redump.py # src/assets/codigos.json: cajas PAL con su có
 reanudable). Conviene correrlo cuando se agregan ediciones.
 
 El cache de descargas queda en `scripts/cache/` (borrarlo para forzar datos frescos).
-`seed.sql` es el seed inicial (asume tablas vacías); actualizar una base ya poblada
+`catalogo.sql` es la carga inicial (asume tablas vacías); actualizar una base ya poblada
 con usuarios requiere el upsert por `serial_code`.
 
 ## 10. App de Android
@@ -180,16 +188,12 @@ sobre otro compilado en otra máquina, primero hay que desinstalar el anterior.
 
 ## 11. Configuración de servicios (una vez)
 
-1. **Supabase**: *Settings → API* → Project URL y anon key en
-   `src/environments/environment*.ts`. Esquema y catálogo: ejecutar
-   `supabase/migrations/20260711120000_schema.sql` y después `supabase/seed.sql`.
+1. **API**: los pasos para Neon, Render, Brevo, Google y el cron de precios están en
+   [server/README.md](server/README.md#deploy). La URL pública va en
+   `src/environments/environment.prod.ts` (`apiUrl`).
 2. **Cloudflare Pages**: conectar el repo. Build `npm run build`, salida `www`.
-3. **Login con Google** (opcional): *Authentication → Providers → Google*.
-4. **Emails de Auth**: *Authentication → Email Templates*, con
-   `supabase/email-templates/confirm-signup.html` y `reset-password.html` (manual:
-   Supabase no lo expone por API).
-5. **Site URL**: *Authentication → URL Configuration* → `https://ps3-collection.pages.dev`
-   (si no, los links de los emails llevan a localhost).
-6. **Precios reales** (opcional): suscripción a la API de PriceCharting y
-   `supabase secrets set PRICECHARTING_TOKEN=...`, `supabase functions deploy refresh-prices`
-   y un cron cada hora. Para ver la interfaz de precios sin la API: `?testPrices=1`.
+3. **CORS**: el dominio de la app (y `https://localhost` para Android) en
+   `CORS_ORIGINS` de la API; `FRONT_URL` es a donde llevan los links de los emails.
+4. **Cuenta demo**: `DEMO_EMAIL` en la API y `node scripts/setup_demo.mjs` con `API_URL`.
+5. **Precios reales** (opcional): `PRICECHARTING_TOKEN` en la API. Para ver la
+   interfaz de precios sin la API: `?testPrices=1`.
