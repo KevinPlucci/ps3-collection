@@ -111,7 +111,7 @@ Todo en planes gratuitos, sin servidor propio:
 | Pieza | Servicio | Plan gratis |
 |---|---|---|
 | API | Render (Docker, `render.yaml`) | 750 h/mes; duerme tras 15 min sin pedidos y tarda ~50 s en despertar |
-| Base | Neon (Postgres 17) | 0,5 GB, se suspende sola sin uso |
+| Base | Neon (Postgres 18) | 0,5 GB, se suspende sola sin uso |
 | Emails | Brevo | 300 por día, sin dominio propio (remitente verificado: un Gmail alcanza) |
 | CI y cron de precios | GitHub Actions | `api.yml` en cada push; `precios.yml` cada 6 h |
 
