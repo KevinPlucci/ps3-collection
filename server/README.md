@@ -149,6 +149,23 @@ ahí pausar y borrar el proyecto de Supabase. El script y sus fixtures
 (`scripts/migrar-desde-supabase.ts`, `test/migracion.e2e-spec.ts`, `test/fixtures/supabase-*`)
 se borran una vez hecho el corte.
 
+## Respaldos
+
+El plan gratis de Neon solo deja volver unas horas atrás. Por eso
+`.github/workflows/respaldo.yml` hace un `pg_dump` cada noche, lo cifra con AES-256 y lo
+guarda 30 días como artifact de GitHub (el repo es público: sin cifrar, cualquiera
+podría bajar los datos de los usuarios).
+
+Secretos del repo: `DATABASE_URL` (la de Neon) y `RESPALDO_CLAVE` (una frase larga;
+guardala también fuera de GitHub: sin ella el respaldo no sirve).
+
+Restaurar (en una base vacía):
+
+```bash
+gpg --decrypt ps3-AAAA-MM-DD.dump.gpg > base.dump
+pg_restore --no-owner --no-privileges -d "<DATABASE_URL destino>" base.dump
+```
+
 ## Observabilidad
 
 - `GET /salud` (con base) y `GET /ping` (sin base) para monitores de uptime.
