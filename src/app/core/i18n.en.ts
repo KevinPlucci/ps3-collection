@@ -180,16 +180,28 @@ export const EN: Record<string, string> = {
   '¡Bienvenido!': 'Welcome!',
   'Hola de nuevo, {0} — solo falta tu contraseña.': 'Welcome back, {0} — just your password.',
   'Sesión de prueba iniciada: explorá tranquilo': 'Demo session started: explore freely',
-  'El acceso con {0} todavía no está habilitado (falta configurarlo en Supabase → Authentication → Providers).':
-    'Sign-in with {0} is not enabled yet (it needs to be set up in Supabase → Authentication → Providers).',
-  'Los proveedores sociales todavía no están habilitados en Supabase.': 'Social sign-in providers are not enabled in Supabase yet.',
+  'El acceso con Google todavía no está habilitado.': 'Sign-in with Google is not enabled yet.',
+  'Se canceló el acceso con Google.': 'Sign-in with Google was cancelled.',
+  'Tu cuenta de Google no tiene el email verificado.': "Your Google account's email isn't verified.",
+  'El inicio de sesión con Google venció. Probá de nuevo.': 'The Google sign-in expired. Try again.',
+  'El inicio de sesión con Google no está habilitado.': 'Sign-in with Google is not enabled.',
+  'No se pudo entrar con Google. Probá de nuevo.': "Couldn't sign in with Google. Try again.",
+  '¡Email confirmado! Ya podés usar tu cuenta.': 'Email confirmed! Your account is ready.',
+  'Reenviar el email de confirmación': 'Resend the confirmation email',
+  'Te mandamos otro email de confirmación a {0}.': 'We sent another confirmation email to {0}.',
+  'El link de recuperación ya se usó: pedí uno nuevo.': 'That recovery link was already used: ask for a new one.',
+  'La cuenta demo no se puede borrar.': "The demo account can't be deleted.",
+  'La sesión venció: volvé a iniciar sesión.': 'Your session expired: sign in again.',
+  'El servidor tuvo un problema. Probá de nuevo en unos minutos.': 'The server had a problem. Try again in a few minutes.',
+  'No se pudo completar el pedido.': "The request couldn't be completed.",
+  'La sincronización no está configurada.': 'Sync is not configured.',
+  'El link venció o ya se usó. Pedí uno nuevo.': 'The link expired or was already used. Ask for a new one.',
   'Email o contraseña incorrectos.': 'Wrong email or password.',
   'Ese email ya tiene una cuenta.': 'That email already has an account.',
   'Confirmá tu email antes de iniciar sesión (revisá tu correo).': 'Confirm your email before signing in (check your inbox).',
   'Demasiados intentos, esperá un momento.': 'Too many attempts, wait a moment.',
   'No pudimos conectar con el servidor. Revisá tu conexión y probá de nuevo en unos minutos.':
     "We couldn't reach the server. Check your connection and try again in a few minutes.",
-  'Ese proveedor todavía no está habilitado en Supabase.': 'That provider is not enabled in Supabase yet.',
   'Sincronización no configurada.': 'Sync is not configured.',
 
   // validaciones
@@ -448,8 +460,8 @@ export const EN: Record<string, string> = {
 
   // ---------- Ajustes ----------
   'Cuenta y sincronización': 'Account and sync',
-  '⚠️ La sincronización en la nube todavía no está configurada. Hay que crear el proyecto en Supabase y pegar las credenciales en la app (los pasos están en el README del proyecto). Mientras tanto, tu colección se guarda en este dispositivo y podés usar los respaldos de abajo.':
-    "⚠️ Cloud sync isn't set up yet. The Supabase project has to be created and its credentials pasted into the app (the steps are in the project's README). Meanwhile, your collection is saved on this device and you can use the backups below.",
+  '⚠️ Esta versión de la app no tiene servidor configurado: tu colección se guarda solo en este dispositivo y podés usar los respaldos de abajo.':
+    "⚠️ This version of the app has no server configured: your collection is saved only on this device and you can use the backups below.",
   'Comprobando sesión…': 'Checking session…',
   'Iniciá sesión para guardar tu colección en la nube y verla desde cualquier dispositivo. Al entrar, tus marcas locales se suben automáticamente (nunca se pierde nada: se combinan con lo que ya tengas en la cuenta).':
     'Sign in to save your collection in the cloud and see it from any device. When you sign in, your local marks are uploaded automatically (nothing is ever lost: they are merged with what your account already has).',
@@ -567,8 +579,8 @@ export const EN: Record<string, string> = {
   '(100 consultas gratis por día) y la lista de variantes de caja PAL de la wiki de': '(100 free lookups per day) and the PAL box variant list from the wiki of',
   '; lo que vinculás vos queda en tu cuenta.': '; what you link stays in your account.',
   'Trofeos y juegos jugados:': 'Trophies and games played:',
-  'tu cuenta PlayStation Network, con tu token npsso (se guarda en tu perfil y solo lo usa nuestra función del servidor).':
-    'your PlayStation Network account, with your npsso token (saved in your profile and used only by our server function).',
+  'tu cuenta PlayStation Network, con tu token npsso (se guarda en tu cuenta y solo lo usa nuestro servidor para hablar con PSN).':
+    'your PlayStation Network account, with your npsso token (stored in your account and only used by our server to talk to PSN).',
   'Descripciones:': 'Descriptions:',
   'Wikipedia.': 'Wikipedia.',
   'Videos:': 'Videos:',
@@ -577,8 +589,8 @@ export const EN: Record<string, string> = {
   '(todavía sin activar: requiere su suscripción).': '(not active yet: it needs their subscription).',
   'Con qué está hecha': 'What it is built with',
   'Angular 20 e Ionic 8 (la interfaz), Capacitor 8 (la app de Android).': 'Angular 20 and Ionic 8 (the interface), Capacitor 8 (the Android app).',
-  'Supabase: cuentas, base de datos Postgres con seguridad por usuario y funciones del servidor.':
-    'Supabase: accounts, a Postgres database with per-user security, and server functions.',
+  'Servidor propio: NestJS, PostgreSQL y Drizzle, con sesiones JWT; en Render y Neon.':
+    'Our own server: NestJS, PostgreSQL and Drizzle, with JWT sessions; on Render and Neon.',
   'Cloudflare Pages: el sitio, las carátulas y la consulta de códigos.': 'Cloudflare Pages: the site, the covers and the barcode lookup.',
   'Lector de códigos: el del navegador o ZXing en WebAssembly. Letra: M PLUS 1p.': "Barcode reader: the browser's or ZXing in WebAssembly. Font: M PLUS 1p.",
   'Tus datos': 'Your data',

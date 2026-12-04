@@ -7,8 +7,9 @@ import { AddOptions, ChecklistItem, ChecklistService } from './checklist.service
 import { CollectionService } from './collection.service';
 import { Game } from './models';
 import { PsnTitleIndex, findPsnName, normKey } from './psn-match';
-import { SupabaseService } from './supabase.service';
-import { deleteAll, selectAll, upsertAll, watchAccount } from './sync-utils';
+import { ApiService, ErrorApi, mensajeDe } from './api/api.service';
+import { patchEnTandas } from './api/canal-sync';
+import { watchAccount } from './sync-utils';
 
 const LS_KEY = 'ps3_psn_progress_v1';
 const LS_LAST_UID = 'ps3_psn_last_uid';
@@ -44,6 +45,32 @@ interface PsnListGame {
   earned: number;
   total: number;
   lastPlayed?: string | null;
+}
+
+/** El progreso de un juego como lo guarda la API (/psn/progreso). */
+interface FilaProgreso {
+  gameKey: string;
+  progress: number;
+  earned: number | null;
+  total: number | null;
+  psnTitle: string | null;
+  lastTrophyAt: string | null;
+}
+
+/** Respuesta de /psn/juegos y /psn/trofeos: los errores de PSN vienen con status 200. */
+interface RespuestaPsn {
+  error?: string;
+  message?: string;
+}
+
+/** Un trofeo tal cual lo devuelve /psn/trofeos. */
+interface TrofeoPsn {
+  name: string;
+  detail?: string;
+  type: string;
+  earned: boolean;
+  icon?: string;
+  hidden?: boolean;
 }
 
 /** PsnListGame -> PsnProgress (un solo lugar, lo usan importAll y psnRef). */
@@ -106,22 +133,14 @@ export const TextoSyncPsn = {
 export class PsnError extends Error {}
 
 /**
- * Traduce los errores de invocar la Edge Function. El gateway de Supabase
- * corta con 504 cuando PSN tarda de más, y por defecto eso llegaba como
- * "Edge Function returned a non-2xx status code" (o un 504 crudo en consola).
+ * Un pedido a la API que falló, contado para PSN. Render corta con 502/504
+ * cuando PSN tarda de más; sin red, el mensaje general de la API alcanza.
  */
-function fnError(message: string): PsnError {
-  const m = (message ?? '').toLowerCase();
-  if (m.includes('504') || m.includes('timeout') || m.includes('timed out')) {
+function errorDePedido(e: unknown): PsnError {
+  if (e instanceof ErrorApi && [502, 503, 504].includes(e.status)) {
     return new PsnError('PSN tardó demasiado en responder. Probá de nuevo en unos segundos.');
   }
-  if (m.includes('non-2xx') || m.includes('502') || m.includes('503')) {
-    return new PsnError('El servicio de PSN no respondió bien. Probá de nuevo en unos segundos.');
-  }
-  if (m.includes('failed to fetch') || m.includes('networkerror')) {
-    return new PsnError('Sin conexión con el servidor. Revisá tu internet y reintentá.');
-  }
-  return new PsnError(message);
+  return new PsnError(mensajeDe(e));
 }
 
 /**
@@ -131,7 +150,7 @@ function fnError(message: string): PsnError {
  */
 @Injectable({ providedIn: 'root' })
 export class PsnService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly collection = inject(CollectionService);
   private readonly checklist = inject(ChecklistService);
@@ -147,7 +166,7 @@ export class PsnService {
   constructor() {
     watchAccount(this.auth, LS_LAST_UID, {
       cambioDeCuenta: () => this.persist(new Map()),
-      conUsuario: (uid) => void this.pull(uid),
+      conUsuario: () => void this.pull(),
     });
   }
 
@@ -181,22 +200,9 @@ export class PsnService {
    * PSN no tiene para ese juego. Lanza PsnError con un mensaje ya listo para mostrar.
    */
   async importTrophies(game: Game): Promise<TrophyImportResult> {
-    const client = this.supabase.client;
-    if (!client) throw new PsnError('Sincronización no configurada.');
-    if (!this.auth.psnToken()) {
-      throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
-    }
-
+    this.exigirToken();
     const ref = await this.psnRef(game);
-    const { data, error } = await client.functions.invoke('psn-trophies', {
-      body: { npCommId: ref.npCommId, platform: ref.platform },
-    });
-    if (error) throw fnError(error.message);
-
-    const res = data as {
-      error?: string; message?: string;
-      trophies?: { name: string; detail?: string; type: string; earned: boolean; icon?: string; hidden?: boolean }[];
-    };
+    const res = await this.pedirPsn<{ trophies?: TrofeoPsn[] }>('/psn/trofeos', { npCommId: ref.npCommId, platform: ref.platform });
     if (res.error || !res.trophies) {
       throw new PsnError(res.message ?? 'PSN no respondió — probá más tarde.');
     }
@@ -260,11 +266,7 @@ export class PsnService {
     games: Game[],
     { agregarAMios = true, trofeos = true }: { agregarAMios?: boolean; trofeos?: boolean } = {},
   ): Promise<ImportResult> {
-    const client = this.supabase.client;
-    if (!client) throw new PsnError('Sincronización no configurada.');
-    if (!this.auth.psnToken()) {
-      throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
-    }
+    this.exigirToken();
     this.importing.set(true);
     try {
       const lista = await this.fetchList();
@@ -320,10 +322,9 @@ export class PsnService {
       if (serials.length) this.collection.mergeSerials(serials);
       if (quitar.length) this.collection.quitarSerials(quitar);
       this.checklist.removeMany(trofeosAjenos);
-      const user = this.auth.user();
-      if (user) {
-        void this.push(user.id, [...next.values()]);
-        if (ajenos.length) void this.borrarEnNube(user.id, ajenos.map((p) => p.gameKey));
+      if (this.auth.user()) {
+        void this.push([...next.values()]);
+        if (ajenos.length) void this.borrarEnNube(ajenos.map((p) => p.gameKey));
       }
 
       // los trofeos ya importados de los juegos de esta cuenta se vuelven a
@@ -352,16 +353,24 @@ export class PsnService {
 
   /** Trae de PSN los juegos de PS3 de la cuenta (con trofeos). */
   private async fetchList(): Promise<PsnListGame[]> {
-    const client = this.supabase.client;
-    if (!client) throw new PsnError('Sincronización no configurada.');
-    if (!this.auth.psnToken()) {
-      throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
-    }
-    const { data, error } = await client.functions.invoke('psn-trophies', { body: { list: true } });
-    if (error) throw fnError(error.message);
-    const res = data as { error?: string; message?: string; games?: PsnListGame[] };
+    this.exigirToken();
+    const res = await this.pedirPsn<{ games?: PsnListGame[] }>('/psn/juegos');
     if (res.error || !res.games) throw new PsnError(res.message ?? 'PSN no respondió.');
     return res.games;
+  }
+
+  private exigirToken(): void {
+    if (!this.api.configurada) throw new PsnError('La sincronización no está configurada.');
+    if (!this.auth.psnToken()) throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+  }
+
+  /** POST a la API, con sus fallas ya traducidas a PsnError. */
+  private async pedirPsn<T>(ruta: string, cuerpo?: unknown): Promise<T & RespuestaPsn> {
+    try {
+      return await this.api.post<T & RespuestaPsn>(ruta, cuerpo);
+    } catch (e) {
+      throw errorDePedido(e);
+    }
   }
 
   /**
@@ -385,37 +394,25 @@ export class PsnService {
     const next = new Map(this._progress());
     next.set(game.k, toProgress(game.k, hit));
     this.persist(next);
-    const user = this.auth.user();
-    if (user) void this.push(user.id, [next.get(game.k)!]);
+    if (this.auth.user()) void this.push([next.get(game.k)!]);
     return { npCommId: hit.npCommId, platform: hit.platform };
   }
 
   // ---------- Sincronización ----------
 
-  private async pull(uid: string): Promise<void> {
-    const client = this.supabase.client;
-    if (!client) return;
+  private async pull(): Promise<void> {
+    if (!this.api.configurada) return;
     const marca = this.cambiosLocales;
     try {
-      const rows = await selectAll<{
-        game_key: string; progress: number | null; earned: number | null; total: number | null;
-        psn_title: string | null; last_trophy_at: string | null;
-      }>((desde, hasta) => client
-        .from('psn_progress')
-        .select('game_key, progress, earned, total, psn_title, last_trophy_at')
-        .eq('user_id', uid)
-        .range(desde, hasta));
-      const cloud = new Map<string, PsnProgress>();
-      for (const row of rows) {
-        cloud.set(row.game_key, {
-          gameKey: row.game_key,
-          progress: row.progress ?? 0,
-          earned: row.earned ?? 0,
-          total: row.total ?? 0,
-          psnTitle: row.psn_title ?? '',
-          lastPlayed: row.last_trophy_at ?? undefined,
-        });
-      }
+      const filas = await this.api.get<FilaProgreso[]>('/psn/progreso');
+      const cloud = new Map<string, PsnProgress>(filas.map((f) => [f.gameKey, {
+        gameKey: f.gameKey,
+        progress: f.progress ?? 0,
+        earned: f.earned ?? 0,
+        total: f.total ?? 0,
+        psnTitle: f.psnTitle ?? '',
+        lastPlayed: f.lastTrophyAt ?? undefined,
+      }]));
       // si mientras bajaba se importó algo en este dispositivo, lo local es más
       // nuevo que lo que trajo la nube: no se pisa
       if (this.cambiosLocales !== marca) return;
@@ -428,35 +425,32 @@ export class PsnService {
         return [k, l ? { ...p, npCommId: l.npCommId, platform: l.platform, agregado: l.agregado } : p];
       })));
     } catch (e) {
-      this.syncError.set(t('Progreso PSN sin sincronizar: {0}', e instanceof Error ? e.message : String(e)));
+      this.syncError.set(t('Progreso PSN sin sincronizar: {0}', mensajeDe(e)));
     }
   }
 
-  private async push(uid: string, items: PsnProgress[]): Promise<void> {
-    const client = this.supabase.client;
-    if (!client || !items.length) return;
-    const rows = items.map((p) => ({
-      user_id: uid,
-      game_key: p.gameKey,
+  private async push(items: PsnProgress[]): Promise<void> {
+    if (!this.api.configurada || !items.length) return;
+    const filas: FilaProgreso[] = items.map((p) => ({
+      gameKey: p.gameKey,
       progress: p.progress,
       earned: p.earned,
       total: p.total,
-      psn_title: p.psnTitle,
-      last_trophy_at: p.lastPlayed ?? null,
+      psnTitle: p.psnTitle,
+      lastTrophyAt: p.lastPlayed ?? null,
     }));
     try {
-      await upsertAll(client, 'psn_progress', rows, { onConflict: 'user_id,game_key' });
+      await patchEnTandas(this.api, '/psn/progreso', filas, []);
     } catch {
       this.syncError.set('El progreso de PSN no llegó a la nube.');
     }
   }
 
   /** Borra de la nube el progreso de juegos que no son de la cuenta vinculada. */
-  private async borrarEnNube(uid: string, claves: string[]): Promise<void> {
-    const client = this.supabase.client;
-    if (!client || !claves.length) return;
+  private async borrarEnNube(claves: string[]): Promise<void> {
+    if (!this.api.configurada || !claves.length) return;
     try {
-      await deleteAll(client, 'psn_progress', uid, 'game_key', claves);
+      await patchEnTandas(this.api, '/psn/progreso', [], claves);
     } catch {
       this.syncError.set('No se pudo borrar de la nube el progreso de la otra cuenta PSN.');
     }

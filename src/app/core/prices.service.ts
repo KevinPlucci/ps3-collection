@@ -1,7 +1,6 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { ApiService } from './api/api.service';
 import { Game } from './models';
-import { SupabaseService } from './supabase.service';
 
 /** Precios de mercado en USD para una edición (fuente: PriceCharting). */
 export interface EditionPrices {
@@ -10,11 +9,17 @@ export interface EditionPrices {
   nuevo?: number; // sellado
 }
 
-const PAGE = 1000;
+/** El último precio de una edición, como lo devuelve /catalogo/precios. */
+interface FilaPrecio {
+  serial: string;
+  loose: number | null;
+  cib: number | null;
+  nuevo: number | null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class PricesService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
 
   private readonly _prices = signal<ReadonlyMap<string, EditionPrices>>(new Map());
   readonly prices = this._prices.asReadonly();
@@ -32,36 +37,17 @@ export class PricesService {
     return p?.cib ?? p?.loose ?? p?.nuevo;
   }
 
-  /** Carga el último precio conocido de cada edición desde Supabase. */
+  /** Carga el último precio conocido de cada edición (públicos: no piden sesión). */
   async load(): Promise<void> {
-    const client = this.supabase.client;
-    if (!client || this.loading || this.available()) return;
+    if (!this.api.configurada || this.loading || this.available()) return;
     this.loading = true;
     try {
-      const map = new Map<string, EditionPrices>();
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await client
-          .from('edition_prices')
-          .select('loose_price, cib_price, new_price, fetched_at, editions(serial_code)')
-          .order('fetched_at', { ascending: true })
-          .range(from, from + PAGE - 1);
-        if (error) throw error;
-        for (const row of data as unknown as {
-          loose_price: number | null; cib_price: number | null; new_price: number | null;
-          editions: { serial_code: string } | null;
-        }[]) {
-          const serial = row.editions?.serial_code;
-          if (!serial) continue;
-          // orden ascendente por fecha: el último sobreescribe = precio vigente
-          map.set(serial, {
-            loose: row.loose_price ?? undefined,
-            cib: row.cib_price ?? undefined,
-            nuevo: row.new_price ?? undefined,
-          });
-        }
-        if (data.length < PAGE) break;
-      }
-      this._prices.set(map);
+      const filas = await this.api.get<FilaPrecio[]>('/catalogo/precios', { sesion: false });
+      this._prices.set(new Map(filas.map((f) => [f.serial, {
+        loose: f.loose ?? undefined,
+        cib: f.cib ?? undefined,
+        nuevo: f.nuevo ?? undefined,
+      }])));
     } catch {
       // sin precios no se rompe nada: la UI simplemente no los muestra
     } finally {

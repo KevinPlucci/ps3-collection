@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@an
 import { GameInfoService } from '../../../core/game-info.service';
 import { Game } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
-import { provideSupabaseOffline } from '../../../testing/offline';
+import { provideApiOffline } from '../../../testing/fake-api';
 import { InfoCardComponent } from './info-card.component';
 
 const GAME: Game = {
@@ -28,7 +28,7 @@ describe('InfoCardComponent (pestaña Información)', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        provideSupabaseOffline(),
+        provideApiOffline(),
         { provide: PsnService, useValue: psn },
         // sin red: Wikipedia contestaría otra cosa cada vez
         { provide: GameInfoService, useValue: { lookup: () => Promise.resolve({ extract: 'Juego de rol de acción.', url: 'https://es.wikipedia.org/wiki/x', lang: 'es' }) } },

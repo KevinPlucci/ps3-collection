@@ -5,7 +5,7 @@ import { ChecklistService } from '../../core/checklist.service';
 import { GameInfoService } from '../../core/game-info.service';
 import { Game } from '../../core/models';
 import { PsnService } from '../../core/psn.service';
-import { provideSupabaseOffline } from '../../testing/offline';
+import { provideApiOffline } from '../../testing/fake-api';
 import { GameDetailModalComponent } from './game-detail-modal.component';
 
 const GAME: Game = {
@@ -29,7 +29,7 @@ describe('GameDetailModalComponent (las 3 tarjetas)', () => {
     };
     TestBed.configureTestingModule({
       providers: [
-        provideSupabaseOffline(),
+        provideApiOffline(),
         { provide: ModalController, useValue: modal },
         { provide: PsnService, useValue: { progress: signal(new Map()), forGame: () => undefined, importAll: () => Promise.resolve() } },
         { provide: GameInfoService, useValue: { lookup: () => Promise.resolve(null) } },

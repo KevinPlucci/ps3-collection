@@ -5,9 +5,9 @@
     <section class="card">
       <h2 class="ps3-titulo"><app-xmb-icon nombre="usuario" />{{ 'Cuenta y sincronización' | t }}</h2>
 
-      @if (!supabase.isConfigured) {
+      @if (!api.configurada) {
         <p class="muted">
-          {{ '⚠️ La sincronización en la nube todavía no está configurada. Hay que crear el proyecto en Supabase y pegar las credenciales en la app (los pasos están en el README del proyecto). Mientras tanto, tu colección se guarda en este dispositivo y podés usar los respaldos de abajo.' | t }}
+          {{ '⚠️ Esta versión de la app no tiene servidor configurado: tu colección se guarda solo en este dispositivo y podés usar los respaldos de abajo.' | t }}
         </p>
       } @else if (!auth.ready()) {
         <p class="muted"><ion-spinner name="dots" /> {{ 'Comprobando sesión…' | t }}</p>
@@ -51,10 +51,11 @@
               <summary>{{ 'Cambiar nombre' | t }}</summary>
               <form class="cuenta-form" (submit)="$event.preventDefault(); guardarNombre(nombre, apellido)">
                 <input #nombre name="nombre" autocomplete="given-name" maxlength="40" [placeholder]="'Nombre' | t" [value]="auth.firstName() ?? ''" />
-                <input #apellido name="apellido" autocomplete="family-name" maxlength="40" [placeholder]="'Apellido' | t" [value]="apellidoActual()" />
+                <input #apellido name="apellido" autocomplete="family-name" maxlength="40" [placeholder]="'Apellido' | t" [value]="auth.lastName() ?? ''" />
                 <ion-button type="submit" size="small" [disabled]="busy()">{{ 'Guardar' | t }}</ion-button>
               </form>
             </details>
+            @if (auth.tienePassword()) {
             <details>
               <summary>{{ 'Cambiar contraseña' | t }}</summary>
               <form class="cuenta-form" (submit)="$event.preventDefault(); cambiarPassword(passActual, passNueva)">
@@ -63,13 +64,14 @@
                 <ion-button type="submit" size="small" [disabled]="busy()">{{ 'Cambiar' | t }}</ion-button>
               </form>
             </details>
+            }
             <details class="peligro">
               <summary>{{ 'Borrar mi cuenta' | t }}</summary>
               <p class="muted small">
                 {{ 'Se borran la cuenta y todo lo que guarda en la nube: colección, wishlist, códigos, checklist y progreso de PSN. No se puede deshacer — si querés, exportá un respaldo antes.' | t }}
               </p>
               <form class="cuenta-form" (submit)="$event.preventDefault(); borrarCuenta(passBorrar, confirmaBorrar)">
-                <input #passBorrar name="passwordBorrar" type="password" autocomplete="current-password" maxlength="72" [placeholder]="'Tu contraseña' | t" />
+                <input #passBorrar name="passwordBorrar" type="password" autocomplete="current-password" maxlength="72" [placeholder]="'Tu contraseña' | t" [hidden]="!auth.tienePassword()" />
                 <input #confirmaBorrar name="confirmaBorrar" autocomplete="off" maxlength="10" [placeholder]="'Escribí BORRAR' | t" />
                 <ion-button type="submit" size="small" color="danger" [disabled]="busy()">{{ 'Borrar la cuenta' | t }}</ion-button>
               </form>
@@ -264,7 +266,7 @@
         <li><b>{{ 'Códigos de barras:' | t }}</b> <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">{{ 'UPCitemdb' | t }}</a>
           {{ '(100 consultas gratis por día) y la lista de variantes de caja PAL de la wiki de' | t }}
           <a href="http://redump.org" target="_blank" rel="noopener">{{ 'Redump' | t }}</a>{{ '; lo que vinculás vos queda en tu cuenta.' | t }}</li>
-        <li><b>{{ 'Trofeos y juegos jugados:' | t }}</b> {{ 'tu cuenta PlayStation Network, con tu token npsso (se guarda en tu perfil y solo lo usa nuestra función del servidor).' | t }}</li>
+        <li><b>{{ 'Trofeos y juegos jugados:' | t }}</b> {{ 'tu cuenta PlayStation Network, con tu token npsso (se guarda en tu cuenta y solo lo usa nuestro servidor para hablar con PSN).' | t }}</li>
         <li><b>{{ 'Descripciones:' | t }}</b> {{ 'Wikipedia.' | t }} <b>{{ 'Videos:' | t }}</b> {{ 'YouTube.' | t }}</li>
         <li><b>{{ 'Precios de mercado:' | t }}</b> <a href="https://www.pricecharting.com" target="_blank" rel="noopener">{{ 'PriceCharting' | t }}</a>
           {{ '(todavía sin activar: requiere su suscripción).' | t }}</li>
@@ -273,7 +275,7 @@
       <h3 class="sub">{{ 'Con qué está hecha' | t }}</h3>
       <ul class="fuentes">
         <li>{{ 'Angular 20 e Ionic 8 (la interfaz), Capacitor 8 (la app de Android).' | t }}</li>
-        <li>{{ 'Supabase: cuentas, base de datos Postgres con seguridad por usuario y funciones del servidor.' | t }}</li>
+        <li>{{ 'Servidor propio: NestJS, PostgreSQL y Drizzle, con sesiones JWT; en Render y Neon.' | t }}</li>
         <li>{{ 'Cloudflare Pages: el sitio, las carátulas y la consulta de códigos.' | t }}</li>
         <li>{{ 'Lector de códigos: el del navegador o ZXing en WebAssembly. Letra: M PLUS 1p.' | t }}</li>
       </ul>

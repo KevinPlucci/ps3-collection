@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { normalize } from './models';
-import { SupabaseService } from './supabase.service';
+import { ApiService } from './api/api.service';
 
 export type VideoKind = 'trailer' | 'gameplay';
 
@@ -12,12 +12,12 @@ const LS_PREFIX = 'ps3_yt_';
  *
  * El embed por búsqueda de YouTube (listType=search) fue eliminado —tira
  * error 153— y la Data API pide key propia, así que el videoId lo resuelve
- * la Edge Function yt-search leyendo la página pública de resultados.
+ * la API (/videos) leyendo la página pública de resultados de YouTube.
  * Los componentes piden "el tráiler de este juego" y no saben nada de eso.
  */
 @Injectable({ providedIn: 'root' })
 export class VideoService {
-  private readonly supabase = inject(SupabaseService);
+  private readonly api = inject(ApiService);
   private readonly sanitizer = inject(DomSanitizer);
 
   /** Busca el video y devuelve su id, o null si no se encontró. Cachea en localStorage. */
@@ -26,13 +26,13 @@ export class VideoService {
     const cached = localStorage.getItem(cacheKey);
     if (cached) return cached;
 
-    const client = this.supabase.client;
-    if (!client) return null;
+    if (!this.api.configurada) return null;
 
     const q = `${gameTitle} PS3 ${kind === 'trailer' ? 'trailer oficial' : 'gameplay'}`;
-    const { data, error } = await client.functions.invoke('yt-search', { body: { q } });
-    const id = (data as { videoId?: string } | null)?.videoId;
-    if (error || !id) return null;
+    const id = await this.api.get<{ videoId: string | null }>(`/videos?q=${encodeURIComponent(q)}`)
+      .then((r) => r.videoId)
+      .catch(() => null);
+    if (!id) return null;
 
     localStorage.setItem(cacheKey, id);
     return id;

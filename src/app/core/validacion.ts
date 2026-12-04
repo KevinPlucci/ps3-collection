@@ -11,7 +11,7 @@ export const LIMITE = {
   email: 254,
   nombre: 40,
   passwordMin: 8,
-  /** Supabase (bcrypt) no acepta contraseñas de más de 72 caracteres */
+  /** bcrypt (la API) no acepta contraseñas de más de 72 caracteres */
   passwordMax: 72,
   busqueda: 100,
   precioMax: 99_999,

@@ -1,34 +1,27 @@
 import { inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { CanActivateFn, Router } from '@angular/router';
+import { filter, firstValueFrom } from 'rxjs';
+import { ApiService } from './api/api.service';
 import { AuthService } from './auth.service';
-import { SupabaseService } from './supabase.service';
 
 /**
- * Exige sesión iniciada para entrar a las tabs. Sin Supabase configurado
- * (desarrollo sin credenciales) deja pasar en modo local.
+ * Exige sesión iniciada para entrar a las tabs. Sin API configurada
+ * (desarrollo sin servidor) deja pasar en modo local.
  */
 export const authGuard: CanActivateFn = async () => {
-  const supabase = inject(SupabaseService);
+  const api = inject(ApiService);
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (!supabase.isConfigured) return true;
+  if (!api.configurada) return true;
 
   // testing visual headless: solo en localhost, nunca en producción
   const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
   if (location.hostname === 'localhost' && search.includes('testTab')) return true;
 
   // esperar a que se resuelva la sesión inicial (evita rebotar al login por carrera)
-  if (!auth.ready()) {
-    await new Promise<void>((resolve) => {
-      const t = setInterval(() => {
-        if (auth.ready()) {
-          clearInterval(t);
-          resolve();
-        }
-      }, 40);
-    });
-  }
+  if (!auth.ready()) await firstValueFrom(toObservable(auth.ready).pipe(filter(Boolean)));
 
   return auth.user() ? true : router.parseUrl('/entrar');
 };
