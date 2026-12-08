@@ -1,5 +1,7 @@
 # CI de la API (server/): tipos, tests e2e contra Postgres real, build y la imagen Docker.
-# Render despliega main solo si esto pasa (autoDeployTrigger: checksPass en render.yaml).
+# En main, si todo pasa, el job deploy publica en Render (autoDeployTrigger: off en
+# render.yaml: con checksPass, cualquier check ajeno en rojo, como los de Dependabot,
+# frenaba el deploy).
 name: API
 
 on:
@@ -61,3 +63,29 @@ jobs:
       - name: Logs si falló
         if: failure()
         run: docker logs api || true
+
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RENDER_SERVICE_ID != ''
+    concurrency: { group: deploy-render, cancel-in-progress: false }
+    steps:
+      - name: Publicar en Render y esperar a que quede andando
+        env:
+          CLAVE: ${{ secrets.RENDER_API_KEY }}
+          SERVICIO: ${{ vars.RENDER_SERVICE_ID }}
+        run: |
+          api() { curl -fsS -H "Authorization: Bearer $CLAVE" -H 'Accept: application/json' "$@"; }
+          id=$(api -X POST -H 'Content-Type: application/json' -d "{\"commitId\":\"$GITHUB_SHA\"}" \
+            "https://api.render.com/v1/services/$SERVICIO/deploys" | jq -r .id)
+          echo "deploy $id"
+          for i in $(seq 1 90); do
+            estado=$(api "https://api.render.com/v1/services/$SERVICIO/deploys/$id" | jq -r .status)
+            case "$estado" in
+              live) echo "Publicado."; exit 0 ;;
+              build_failed|update_failed|canceled|pre_deploy_failed|deactivated) echo "::error::Render: $estado"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Render no terminó en 15 minutos"; exit 1

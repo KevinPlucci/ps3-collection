@@ -1,6 +1,6 @@
 # Render Blueprint: la API (server/) como servicio Docker gratuito.
 # La base es Neon (Postgres gratis): su connection string va en DATABASE_URL.
-# Render despliega solo cuando el CI de GitHub (.github/workflows/api.yml) pasa en main.
+# El deploy lo dispara el CI de GitHub (job deploy de .github/workflows/api.yml) cuando pasa en main.
 services:
   - type: web
     name: ps3-collection-api
@@ -11,7 +11,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     branch: main
-    autoDeployTrigger: checksPass
+    autoDeployTrigger: "off"
     # /ping no toca la base: así el chequeo de Render no despierta a Neon
     healthCheckPath: /ping
     envVars:
