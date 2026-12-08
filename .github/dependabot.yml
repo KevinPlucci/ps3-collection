@@ -8,6 +8,15 @@ updates:
     groups:
       angular: { patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*'] }
       capacitor: { patterns: ['@capacitor/*'] }
+    # Las mayores de Angular (con zone.js) se hacen con `ng update` y las de
+    # Capacitor con `npx cap migrate`: tocan código y el proyecto de Android.
+    ignore:
+      - dependency-name: '@angular*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'zone.js'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: '@capacitor/*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /server
     schedule: { interval: weekly, day: monday }
