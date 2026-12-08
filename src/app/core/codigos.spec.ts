@@ -28,6 +28,26 @@ describe('codigos (código de barras → juego)', () => {
     expect(juegoDelProducto('Call of Duty: Black Ops II -- Standard Edition (Sony Playstation 3, 2012)', CATALOGO)).toBe(BO2);
   });
 
+  it('la secuela en la otra numeración: «2» en la tienda, «II» en el catálogo, y al revés', () => {
+    const AC2 = juego("Assassin's Creed II", ['BLUS30364', 'NTSC-U']);
+    const AC1 = juego("Assassin's Creed", ['BLUS30089', 'NTSC-U']);
+    const KZ2 = juego('Killzone 2', ['BCUS98116', 'NTSC-U']);
+    const conAc = [...CATALOGO, AC1, AC2, KZ2];
+    expect(juegoDelProducto("Assassin's Creed 2 (PS3)", conAc)).toBe(AC2);
+    expect(juegoDelProducto('Killzone II - PlayStation 3', conAc)).toBe(KZ2);
+    expect(juegoDelProducto('Grand Theft Auto 4 PS3', conAc)).toBe(GTA4);
+    // lo que ya calzaba tal cual no cambia
+    expect(juegoDelProducto('Far Cry 3 - PlayStation 3', conAc)).toBe(FAR_CRY_3);
+  });
+
+  it('Assassin\'s Creed II Greatest Hits americano (UPC 008888345343): una sola edición, se vincula sola', () => {
+    const AC2 = juego("Assassin's Creed II", ['BLUS30364', 'NTSC-U'], ['BLES00669', 'PAL']);
+    const g = juegoDelProducto("Assassin's Creed 2 (PS3)", [AC2])!;
+    const { ediciones, seguro } = edicionesDelProducto('008888345343', "Assassin's Creed 2 (PS3)", g);
+    expect(ediciones.map((e) => e.id)).toEqual(['BLUS30364']);
+    expect(seguro).toBeTrue();
+  });
+
   it('no sugiere nada si el producto es de otra consola o no está en el catálogo', () => {
     expect(juegoDelProducto('Far Cry 3 - Xbox 360', CATALOGO)).toBeUndefined();
     expect(juegoDelProducto('Auriculares inalámbricos', CATALOGO)).toBeUndefined();

@@ -36,7 +36,25 @@ export function juegoDelProducto<G extends MatchableGame>(titulo: string, juegos
   if (OTRA_CONSOLA.test(titulo) && !/play\s*station\s*3|ps3/i.test(titulo)) return undefined;
   const limpio = limpiarTituloProducto(titulo);
   if (limpio.length < 2) return undefined;
-  return new PsnTitleIndex(juegos).find(limpio) ?? buscarFlexible(limpio, juegos);
+  const indice = new PsnTitleIndex(juegos);
+  for (const nombre of [limpio, ...otraNumeracion(limpio)]) {
+    const g = indice.find(nombre) ?? buscarFlexible(nombre, juegos);
+    if (g) return g;
+  }
+  return undefined;
+}
+
+const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+/**
+ * El mismo título con la secuela en la otra numeración: las tiendas escriben
+ * «Assassin's Creed 2» y el catálogo «Assassin's Creed II» (o al revés). Solo
+ * 2–10 sueltos, para no tocar años, «360» ni el «I» de «I Am Alive».
+ */
+function otraNumeracion(titulo: string): string[] {
+  const aRomanos = titulo.replace(/\b([2-9]|10)\b/g, (n) => ROMANOS[Number(n)]);
+  const aArabigos = titulo.replace(/\b(II|III|IV|V|VI|VII|VIII|IX|X)\b/g, (r) => String(ROMANOS.indexOf(r)));
+  return [aRomanos, aArabigos].filter((t) => t !== titulo);
 }
 
 /** Clave sin posesivos ni plurales: «Assassin's Creed», «Assassins Creed» y «Assassin Creed» dan lo mismo. */
