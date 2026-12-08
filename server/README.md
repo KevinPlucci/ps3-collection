@@ -1,6 +1,6 @@
 # API de Mi Colección PS3
 
-Backend propio que reemplaza a Supabase: **NestJS 11 + PostgreSQL 17 + Drizzle ORM**,
+Backend propio que reemplaza a Supabase: **NestJS 12 + PostgreSQL 18 + Drizzle ORM**,
 con autenticación propia (bcrypt + JWT de acceso + refresh token rotativo).
 
 ## Desarrollo
