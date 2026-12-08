@@ -32,7 +32,7 @@ Las capturas se regeneran solas con la app y la API corriendo:
 |---|---|
 | [FUNCIONAL.md](FUNCIONAL.md) | Qué hace la app: pantallas, escáner, cuenta PSN, reglas y criterios, historial |
 | [TECNICO.md](TECNICO.md) | Cómo está hecha: desarrollo, estructura, sincronización, Android y configuración |
-| [server/README.md](server/README.md) | La API: endpoints, base de datos, sesiones, deploy y migración desde Supabase |
+| [server/README.md](server/README.md) | La API: endpoints, base de datos, sesiones, deploy y respaldos |
 | [docs/QA.md](docs/QA.md) | Plan de pruebas: niveles, casos de aceptación (UAT), automatizadas y manuales |
 
 ## Qué tiene

@@ -133,22 +133,6 @@ Una sola vez:
 Verificación: `API_URL=https://ps3-collection-api.onrender.com node scripts/test_e2e.mjs`
 (desde la raíz, con una cuenta de prueba) recorre login, datos, sesión y logout.
 
-## Migrar los datos desde Supabase
-
-Una sola vez, en el corte. Copia catálogo, precios, usuarios (mismo id, mismo hash
-bcrypt: las contraseñas siguen sirviendo, y el vínculo con Google) y todos sus datos,
-en una sola transacción. Se niega si el destino ya tiene usuarios, salvo `--forzar`.
-
-```bash
-# SUPABASE_DB_URL: Supabase → Project Settings → Database → Connection string (URI, session pooler)
-SUPABASE_DB_URL='postgresql://…' DATABASE_URL='<Neon>' npm run migrar:supabase
-```
-
-Después: probar con la cuenta propia, publicar el front con la `apiUrl` nueva y recién
-ahí pausar y borrar el proyecto de Supabase. El script y sus fixtures
-(`scripts/migrar-desde-supabase.ts`, `test/migracion.e2e-spec.ts`, `test/fixtures/supabase-*`)
-se borran una vez hecho el corte.
-
 ## Respaldos
 
 El plan gratis de Neon solo deja volver unas horas atrás. Por eso

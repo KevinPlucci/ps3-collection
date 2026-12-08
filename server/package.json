@@ -11,7 +11,6 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
-    "migrar:supabase": "tsx scripts/migrar-desde-supabase.ts",
     "test": "jest --runInBand",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
