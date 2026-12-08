@@ -140,6 +140,7 @@ Una sola vez:
    | `RENDER_SERVICE_ID` | variable | ídem (`srv-…`) |
    | `API_URL` | variable | cron de precios |
    | `CRON_SECRET` | secreto | cron de precios (el mismo que en Render) |
+   | `PRECIOS_ACTIVOS` | variable | `true` para prender el cron (pide `PRICECHARTING_TOKEN` en Render) |
    | `DATABASE_URL` | secreto | respaldo nocturno |
    | `RESPALDO_CLAVE` | secreto | cifrado del respaldo |
    | `BREVO_API_KEY` | secreto | chequeo semanal de la clave de Brevo |

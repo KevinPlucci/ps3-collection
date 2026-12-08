@@ -1,6 +1,7 @@
 # Cron de precios: cada 6 horas le pide a la API que actualice un lote de
-# PriceCharting (Render gratis no tiene cron propio). Se activa solo cuando
-# están la variable API_URL y el secreto CRON_SECRET del repositorio.
+# PriceCharting (Render gratis no tiene cron propio). Apagado hasta tener la
+# suscripción: se activa con la variable PRECIOS_ACTIVOS=true (y PRICECHARTING_TOKEN
+# en Render); sin token la API responde 403 y solo despertaba a Render para nada.
 name: Precios
 
 on:
@@ -11,7 +12,7 @@ on:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    if: ${{ vars.API_URL != '' }}
+    if: ${{ vars.API_URL != '' && vars.PRECIOS_ACTIVOS == 'true' }}
     timeout-minutes: 15
     steps:
       - name: Despertar la API (Render gratis duerme a los 15 minutos)
