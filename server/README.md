@@ -120,14 +120,29 @@ Una sola vez:
 1. **Neon**: crear el proyecto (región `us-east-1`, cerca de Render Virginia) y copiar la
    connection string *pooled* con `?sslmode=require`.
 2. **Catálogo en Neon**: `DATABASE_URL=<la de Neon> npm run db:migrate && DATABASE_URL=<…> npm run db:seed`.
-3. **Brevo**: crear la cuenta, verificar el remitente (*Senders*) y crear una API key (*SMTP & API*).
+3. **Brevo**: crear la cuenta, verificar el remitente (*Senders*) y crear una API key
+   restringida con *Emails transaccionales: Todos*. En *Seguridad → IP autorizadas*,
+   desactivar el bloqueo para claves API (Render gratis no tiene IP fija).
 4. **Render**: *New → Blueprint* con este repo (toma `render.yaml`). Completar `DATABASE_URL`,
    `DEMO_EMAIL`, `MAIL_API_KEY`, `MAIL_FROM` (`Mi Colección PS3 <tu-gmail@gmail.com>`) y, si
-   se usa, `GOOGLE_CLIENT_ID/SECRET`. Render despliega solo cuando el CI pasa en `main`.
+   se usa, `GOOGLE_CLIENT_ID/SECRET`. El deploy automático de Render queda apagado: lo
+   pide el job `deploy` de `api.yml` cuando la CI pasa en `main`. Crear una API key de
+   Render (*Account Settings → API Keys*) con *Services: Read & write* y *Run deployments*.
 5. **Google** (opcional): en Google Cloud, cliente OAuth web con redirect URI
-   `https://ps3-collection-api.onrender.com/auth/google/vuelta`.
-6. **Cron de precios** (opcional): en GitHub, *Settings → Secrets and variables → Actions*:
-   variable `API_URL` y secreto `CRON_SECRET` (el mismo valor que generó Render).
+   `https://ps3-collection-api.onrender.com/auth/google/vuelta`. En *Información de la
+   marca*: página principal, política (`https://ps3-collection.pages.dev/privacidad`) y
+   dominios autorizados `ps3-collection.pages.dev` y `ps3-collection-api.onrender.com`;
+   después *Público → Publicar app*.
+6. **GitHub** (*Settings → Secrets and variables → Actions*):
+   | Nombre | Tipo | Para |
+   |---|---|---|
+   | `RENDER_API_KEY` | secreto | el job `deploy` de `api.yml` |
+   | `RENDER_SERVICE_ID` | variable | ídem (`srv-…`) |
+   | `API_URL` | variable | cron de precios |
+   | `CRON_SECRET` | secreto | cron de precios (el mismo que en Render) |
+   | `DATABASE_URL` | secreto | respaldo nocturno |
+   | `RESPALDO_CLAVE` | secreto | cifrado del respaldo |
+   | `BREVO_API_KEY` | secreto | chequeo semanal de la clave de Brevo |
 7. **Front**: `apiUrl` en `src/environments/environment.prod.ts` y redeploy de Cloudflare Pages.
 
 Verificación: `API_URL=https://ps3-collection-api.onrender.com node scripts/test_e2e.mjs`
