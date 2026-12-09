@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { IonContent, IonIcon, IonSelect, IonSelectOption, ModalController } from '@ionic/angular/standalone';
+import {
+  IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSelect, IonSelectOption, ModalController,
+} from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { trashOutline } from 'ionicons/icons';
+import { closeOutline, searchOutline, trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { MonedaService } from '../../core/moneda.service';
 import { CollectionService } from '../../core/collection.service';
 import { PricesService } from '../../core/prices.service';
-import { Edition, Game, REGION_LABEL, Region } from '../../core/models';
+import { Edition, Game, REGION_LABEL, Region, coincideBusqueda, normalize } from '../../core/models';
 import { LIMITE, leerPrecio } from '../../core/validacion';
 import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
@@ -27,7 +29,8 @@ interface WishRow {
   selector: 'app-wishlist',
   standalone: true,
   imports: [TPipe, 
-    IonContent, IonSelect, IonSelectOption, IonIcon, CoverImgComponent, XmbIconComponent, PrecioPipe,
+    IonContent, IonSelect, IonSelectOption, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent,
+    CoverImgComponent, XmbIconComponent, PrecioPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './wishlist.page.html',
@@ -76,11 +79,39 @@ export class WishlistPage implements OnInit {
       .filter((r): r is WishRow => r !== null);
   });
 
+  /** Búsqueda por título o serial dentro de la wishlist. */
+  protected readonly query = signal('');
+
+  protected readonly filtradas = computed<WishRow[]>(() => {
+    const q = normalize(this.query().trim());
+    const rows = this.rows();
+    return q ? rows.filter((r) => coincideBusqueda(r.game.search, q)) : rows;
+  });
+
+  /**
+   * Filas en pantalla: de a tandas, que se suman al bajar. Con cientos de
+   * buscados, armar todas juntas (dos selectores de Ionic por fila) trababa
+   * la pantalla varios segundos.
+   */
+  private static readonly TANDA = 30;
+  private readonly cuantas = signal(WishlistPage.TANDA);
+  protected readonly visibles = computed(() => this.filtradas().slice(0, this.cuantas()));
+
+  protected buscar(valor: string): void {
+    this.query.set(valor);
+    this.cuantas.set(WishlistPage.TANDA);
+  }
+
+  protected mas(ev: Event): void {
+    this.cuantas.update((n) => n + WishlistPage.TANDA);
+    (ev as CustomEvent & { target: { complete: () => void } }).target.complete();
+  }
+
   /** Cuántos buscás por prioridad, para el resumen. */
   protected readonly altas = computed(() => this.rows().filter((r) => r.wish.priority === 1).length);
 
   constructor() {
-    addIcons({ trashOutline });
+    addIcons({ trashOutline, searchOutline, closeOutline });
   }
 
   async ngOnInit(): Promise<void> {
