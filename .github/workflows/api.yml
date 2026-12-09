@@ -59,7 +59,10 @@ jobs:
           for i in $(seq 1 30); do curl -fs localhost:3000/salud && break; sleep 1; done
           curl -fs localhost:3000/salud
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/coleccion)" = 401
-          docker exec db psql -U postgres -d ps3 -tc "select count(*) from drizzle.__drizzle_migrations" | grep -q 1
+          # todas las migraciones del repo aplicadas
+          esperadas=$(ls server/drizzle/*.sql | wc -l)
+          aplicadas=$(docker exec db psql -U postgres -d ps3 -tAc "select count(*) from drizzle.__drizzle_migrations")
+          echo "migraciones: $aplicadas de $esperadas"; test "$aplicadas" = "$esperadas"
       - name: Logs si falló
         if: failure()
         run: docker logs api || true
