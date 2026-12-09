@@ -141,8 +141,15 @@
           </div>
         } @else if (upcHint(); as hint) {
           <p class="hint">{{ '💡 Según la base de códigos, el producto es:' | t }} <b>{{ hint }}</b></p>
+        } @else if (upcLimite(); as l) {
+          <p class="muted">
+            {{ 'Se agotaron las consultas gratis del día a la base de códigos' | t }}@if (l.libre; as libre) {
+              {{ ': se liberan' | t }} {{ libre | date: diaLibre(libre) }}
+            }.
+            {{ 'Mientras tanto, buscalo a mano: el vínculo queda igual.' | t }}
+          </p>
         } @else if (upcSinRespuesta()) {
-          <p class="muted">{{ 'La base de códigos no respondió (sin conexión o se agotaron las consultas del día): buscalo a mano.' | t }}</p>
+          <p class="muted">{{ 'La base de códigos no respondió (sin conexión): buscalo a mano.' | t }}</p>
         }
         @if (upcImage(); as img) {
           <img class="upc-preview" [src]="img" [alt]="'Foto del producto según la base de códigos' | t" />

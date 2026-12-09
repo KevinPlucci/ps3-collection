@@ -437,8 +437,6 @@ export const EN: Record<string, string> = {
   'Ver las': 'See the',
   'ediciones (no es ninguna de estas)': "editions (it's none of these)",
   '💡 Según la base de códigos, el producto es:': '💡 According to the barcode database, the product is:',
-  'La base de códigos no respondió (sin conexión o se agotaron las consultas del día): buscalo a mano.':
-    "The barcode database didn't respond (offline or today's lookups ran out): search for it by hand.",
   'Foto del producto según la base de códigos': 'Product photo from the barcode database',
   'Buscar juego por título o serial…': 'Search game by title or serial…',
   'Códigos vinculados hasta ahora:': 'Codes linked so far:',
@@ -538,6 +536,12 @@ export const EN: Record<string, string> = {
   'Los precios (presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. En pesos, la cotización se actualiza sola con el dólar que elijas (o la escribís vos).':
     'Prices (wishlist budget and max price) are stored in dollars; here you choose how to see them. In pesos, the rate updates itself with the dollar you pick (or you type it).',
   'Dólar': 'Dollar',
+  'Se agotaron las consultas gratis del día a la base de códigos': 'The free daily lookups to the barcode database ran out',
+  ': se liberan': ': they come back',
+  'Mientras tanto, buscalo a mano: el vínculo queda igual.': 'Meanwhile, search it by hand: the link is saved just the same.',
+  'La base de códigos no respondió (sin conexión): buscalo a mano.': "The barcode database didn't answer (offline): search it by hand.",
+  "'hoy a las' HH:mm": "'today at' HH:mm",
+  "'mañana a las' HH:mm": "'tomorrow at' HH:mm",
   'Precios de referencia:': 'Reference prices:',
   '(el botón «Precio» de cada edición).': '(the «Price» button on each edition).',
   'Cotización del dólar:': 'Dollar rate:',

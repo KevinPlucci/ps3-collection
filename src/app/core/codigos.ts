@@ -218,3 +218,34 @@ export function edicionesDelProducto(
     variante: reedicion && !separada ? reedicion : null,
   };
 }
+
+/** Lo que el escáner propone para un producto de la base de códigos. */
+export interface Sugerencia {
+  juego: Game;
+  /** sus ediciones que coinciden con el código (región, reedición) */
+  ediciones: Edition[];
+  /** una sola posible y nada que la contradiga: se puede vincular sin preguntar */
+  seguro: boolean;
+  /** reedición que nombra la tienda y el catálogo no separa (Platinum europea) */
+  variante: string | null;
+  /** reediciones que el catálogo guarda como otro juego, con sus ediciones de la región */
+  reediciones: { juego: Game; marca: string; eds: Edition[] }[];
+}
+
+/**
+ * Del producto (título y ofertas de las tiendas) al juego y la edición del
+ * catálogo. null si no es un juego conocido. Si hay una reedición posible en la
+ * misma región (GOTY, Complete…), no es `seguro`: que elija el usuario.
+ */
+export function sugerenciaDelProducto(
+  codigo: string, titulo: string, ofertas: readonly string[], juegos: readonly Game[],
+): Sugerencia | null {
+  const juego = juegoDeLosNombres(titulo, ofertas, juegos);
+  if (!juego) return null;
+  const { ediciones, seguro, variante } = edicionesDelProducto(codigo, [titulo, ...ofertas].join(' | '), juego);
+  const regiones = regionesDelCodigo(codigo);
+  const reediciones = reedicionesDe(juego, juegos)
+    .map((r) => ({ ...r, eds: r.juego.eds.filter((e) => !regiones || regiones.includes(e.r)) }))
+    .filter((r) => r.eds.length > 0);
+  return { juego, ediciones, seguro: seguro && reediciones.length === 0, variante, reediciones };
+}

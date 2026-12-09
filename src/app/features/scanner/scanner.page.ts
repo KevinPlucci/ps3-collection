@@ -9,8 +9,10 @@ import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
 import { BarcodeService, CajaConocida } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { edicionesDelProducto, juegoDeLosNombres, limpiarTituloProducto, regionesDelCodigo, reedicionesDe } from '../../core/codigos';
-import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
+import { limpiarTituloProducto, sugerenciaDelProducto } from '../../core/codigos';
+import { UpcService } from '../../core/upc.service';
+import { Edition, Game, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
+import { DatePipe } from '@angular/common';
 import { TPipe, t } from '../../core/i18n';
 import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
@@ -130,7 +132,7 @@ type Suma = Pick<ScanHit, 'agregado' | 'reemplazo' | 'dePsn'>;
   selector: 'app-scanner',
   host: { '(document:keydown.escape)': 'cartel.set(false)' },
   standalone: true,
-  imports: [TPipe, IonContent, IonButton, IonIcon, CoverImgComponent, PsBtnComponent, XmbIconComponent],
+  imports: [TPipe, DatePipe, IonContent, IonButton, IonIcon, CoverImgComponent, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scanner.page.html',
   styleUrls: ['./scanner.page.scss'],
@@ -186,8 +188,20 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
    * no siempre nombra la edición y así el serial de la caja aparece igual.
    */
   protected readonly reediciones = signal<readonly { juego: Game; marca: string; eds: readonly Edition[] }[]>([]);
-  /** la base de códigos no contestó (sin red o se agotó el cupo del día) */
+  /** la base de códigos no contestó (sin red o caída) */
   protected readonly upcSinRespuesta = signal(false);
+  /** se agotaron las consultas gratis del día; `libre` = a qué hora se liberan, si se sabe */
+  protected readonly upcLimite = signal<{ libre: Date | null } | null>(null);
+  private readonly upc = inject(UpcService);
+
+  /** «hoy a las 11:28» / «mañana 11:28» / «10/12 11:28», para cuándo se libera el cupo */
+  protected diaLibre(d: Date): string {
+    const hoy = new Date();
+    const manana = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+    if (d.toDateString() === hoy.toDateString()) return t("'hoy a las' HH:mm");
+    if (d.toDateString() === manana.toDateString()) return t("'mañana a las' HH:mm");
+    return 'd/M HH:mm';
+  }
 
   /** serial → {game, edition} para resolver escaneos */
   private readonly bySerial = computed(() => {
@@ -347,6 +361,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.verTodas.set(false);
     this.reediciones.set([]);
     this.upcSinRespuesta.set(false);
+    this.upcLimite.set(null);
     void this.lookupUpc(code, auto);
   }
 
@@ -358,57 +373,42 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
    * Si falla (sin red/límite del día/desconocido), el flujo manual sigue igual.
    */
   private async lookupUpc(code: string, auto: boolean): Promise<void> {
-    try {
-      // por nuestra Pages Function: UPCitemdb no acepta pedidos desde otro
-      // sitio (CORS) y desde el navegador la consulta fallaba siempre en silencio
-      const res = await fetch(`${ORIGEN_FUNCIONES}/upc/${encodeURIComponent(code)}`);
-      if (this.unknownCode() !== code) return;
-      if (!res.ok) {
-        this.upcSinRespuesta.set(true);
-        return;
-      }
-      const data = (await res.json()) as { titulo?: string | null; imagen?: string | null; ofertas?: unknown };
-      if (this.unknownCode() !== code) return;
-      const foto = urlImagenSegura(data.imagen);
-      if (foto) this.upcImage.set(foto);
-      if (typeof data.titulo !== 'string' || !data.titulo.trim()) return;
-      const titulo = data.titulo.slice(0, 200);
-      this.upcHint.set(titulo);
-      // si el producto es un juego del catálogo y la edición no deja dudas
-      // (región del código, reedición), se vincula sola y va a Míos; si hay
-      // varias posibles, se muestran para elegir de un toque
-      // las ofertas de las tiendas completan el título cuando viene cortado
-      const ofertas = Array.isArray(data.ofertas)
-        ? data.ofertas.filter((o): o is string => typeof o === 'string').map((o) => o.slice(0, 200)).slice(0, 12)
-        : [];
-      const juego = juegoDeLosNombres(titulo, ofertas, this.catalog.games());
-      if (juego) {
-        const nombres = [titulo, ...ofertas].join(' | ');
-        const { ediciones, seguro, variante } = edicionesDelProducto(code, nombres, juego);
-        this.variante.set(variante);
-        const regiones = regionesDelCodigo(code);
-        const reediciones = reedicionesDe(juego, this.catalog.games())
-          .map((r) => ({ ...r, eds: r.juego.eds.filter((e) => !regiones || regiones.includes(e.r)) }))
-          .filter((r) => r.eds.length > 0);
-        this.reediciones.set(reediciones);
-        // si hay una reedición posible en la misma región, que elija el usuario
-        if (seguro && auto && reediciones.length === 0) {
-          this.linkEdition(juego, ediciones[0], true);
-          setTimeout(() => void this.content()?.scrollToBottom(350), 60);
-          return;
-        }
-        this.sugerido.set(juego);
-        this.candidatas.set(ediciones);
-        // sin prellenar la búsqueda: con el título, una saga larga (Assassin's
-        // Creed) listaba diez juegos y tapaba la sugerencia; queda a mano por si no es
-        setTimeout(() => this.cajaSugerido()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
-        return;
-      }
-      const q = limpiarTituloProducto(titulo).split(' ').slice(0, 4).join(' ');
-      if (q.length >= 3) this.query.set(q);
-    } catch {
-      if (this.unknownCode() === code) this.upcSinRespuesta.set(true);
+    const r = await this.upc.consultar(code);
+    if (this.unknownCode() !== code) return;
+    if (r.tipo === 'limite') {
+      this.upcLimite.set({ libre: r.libre });
+      return;
     }
+    if (r.tipo === 'error') {
+      this.upcSinRespuesta.set(true);
+      return;
+    }
+    const { titulo, imagen, ofertas } = r.producto;
+    const foto = urlImagenSegura(imagen);
+    if (foto) this.upcImage.set(foto);
+    if (!titulo) return;
+    this.upcHint.set(titulo);
+    // si el producto es un juego del catálogo y la edición no deja dudas
+    // (región del código, reedición), se vincula sola y va a Míos; si hay
+    // varias posibles, se muestran para elegir de un toque
+    const s = sugerenciaDelProducto(code, titulo, ofertas, this.catalog.games());
+    if (s) {
+      this.variante.set(s.variante);
+      this.reediciones.set(s.reediciones);
+      if (s.seguro && auto) {
+        this.linkEdition(s.juego, s.ediciones[0], true);
+        setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+        return;
+      }
+      this.sugerido.set(s.juego);
+      this.candidatas.set(s.ediciones);
+      // sin prellenar la búsqueda: con el título, una saga larga (Assassin's
+      // Creed) listaba diez juegos y tapaba la sugerencia; queda a mano por si no es
+      setTimeout(() => this.cajaSugerido()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+      return;
+    }
+    const q = limpiarTituloProducto(titulo).split(' ').slice(0, 4).join(' ');
+    if (q.length >= 3) this.query.set(q);
   }
 
   protected linkEdition(game: Game, edition: Edition, auto = false): void {
