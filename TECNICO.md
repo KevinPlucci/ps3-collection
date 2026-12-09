@@ -8,7 +8,7 @@ Cómo está hecha, cómo se corre y cómo se publica. Qué hace cada pantalla es
 | Parte | Tecnología |
 |---|---|
 | Front | Angular 22 (standalone, signals, OnPush) + Ionic 8 |
-| Android | Capacitor 8 (`android/`, versión 2.0) |
+| Android | Capacitor 9 (`android/`, versión 2.1; Android 8 o superior) |
 | API y cuentas | NestJS 12 + PostgreSQL 18 + Drizzle, sesiones JWT con refresh rotativo ([server/README.md](server/README.md)) |
 | Hosting | Cloudflare Pages (`www/`) + Pages Functions (`functions/`); API en Render, base en Neon |
 | Emails | Brevo (confirmación y recuperación de contraseña) |
@@ -174,8 +174,10 @@ con usuarios requiere el upsert por `serial_code`.
 
 ## 10. App de Android
 
-Plataforma en `android/` con permiso de cámara. Alcanza con JDK 21 y el SDK de
-Android (plataforma 36, build-tools 35); no hace falta Android Studio:
+Plataforma en `android/` con permiso de cámara (Capacitor 9: Android 8 o superior,
+Gradle 9, pantalla de borde a borde). Alcanza con JDK 21 y el SDK de Android
+(plataforma 37); Gradle baja solo lo que falte. El JDK que trae Android Studio sirve
+(`C:\Program Files\Android\Android Studio\jbr`):
 
 ```bash
 npm run build && npx cap sync android   # copia la web al proyecto nativo
