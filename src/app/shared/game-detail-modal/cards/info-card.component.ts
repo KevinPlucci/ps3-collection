@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { SafeResourceUrl } from '@angular/platform-browser';
-import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
+import { IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { bookOutline, filmOutline, playOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../../core/barcode.service';

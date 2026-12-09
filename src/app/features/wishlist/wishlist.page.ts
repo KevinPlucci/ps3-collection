@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSelect, IonSelectOption, ModalController, ToastController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { closeOutline, downloadOutline, searchOutline, shareSocialOutline, trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';

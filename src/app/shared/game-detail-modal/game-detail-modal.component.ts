@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input, computed, inject, signal } from '@angular/core';
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonTitle, IonToolbar, ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ChecklistService } from '../../core/checklist.service';
 import { Game } from '../../core/models';
 import { PsnService } from '../../core/psn.service';

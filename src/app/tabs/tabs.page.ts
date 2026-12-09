@@ -1,5 +1,5 @@
 import { Component, EnvironmentInjector, inject, ChangeDetectionStrategy } from '@angular/core';
-import { IonTabs, IonTabBar, IonTabButton, IonLabel } from '@ionic/angular/standalone';
+import { IonTabs, IonTabBar, IonTabButton, IonLabel } from '@ionic/angular';
 import { XmbClockComponent } from '../shared/ps3/xmb-clock.component';
 import { XmbIconComponent } from '../shared/ps3/xmb-icon.component';
 import { TPipe } from '../core/i18n';

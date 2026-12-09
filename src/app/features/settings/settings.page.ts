@@ -2,7 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   IonButton, IonContent, IonIcon, IonSpinner, NavController, ToastController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { documentTextOutline, downloadOutline, folderOpenOutline, gridOutline } from 'ionicons/icons';
 import { ApiService } from '../../core/api/api.service';

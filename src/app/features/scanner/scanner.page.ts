@@ -2,8 +2,8 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, inject, signal, viewChild,
 } from '@angular/core';
 import { ViewWillLeave } from '@ionic/angular';
-import { IonButton, IonContent, IonIcon, ToastController } from '@ionic/angular/standalone';
-import type { IonContent as IonContentEl } from '@ionic/angular/standalone';
+import { IonButton, IonContent, IonIcon, ToastController } from '@ionic/angular';
+import type { IonContent as IonContentEl } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
 import { BarcodeService, CajaConocida } from '../../core/barcode.service';

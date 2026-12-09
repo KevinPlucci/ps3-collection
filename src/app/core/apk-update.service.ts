@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor } from '@capacitor/core';
-import { ToastController } from '@ionic/angular/standalone';
+import { ToastController } from '@ionic/angular';
 import { t } from './i18n';
 
 /** La última versión publicada por android.yml (GitHub Releases, repo público: sin clave). */
