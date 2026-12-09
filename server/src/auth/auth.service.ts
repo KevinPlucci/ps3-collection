@@ -4,6 +4,8 @@ import { CONFIG, Config } from '../config';
 import { conflicto, noAutorizado, prohibido } from '../common/errores';
 import { MailService } from '../mail/mail.service';
 import { RegistroDto } from './dto';
+import { PasswordsFiltradas } from './filtradas';
+import { IntentosLogin } from './intentos';
 import { LinksService } from './links.service';
 import { hashPassword, passwordCorrecta } from './passwords';
 import { SesionesService, SesionNueva } from './sesiones.service';
@@ -30,6 +32,8 @@ export class AuthService {
     private readonly links: LinksService,
     private readonly mail: MailService,
     private readonly vista: VistaUsuario,
+    private readonly intentos: IntentosLogin,
+    private readonly filtradas: PasswordsFiltradas,
   ) {}
 
   /** La sesión, o null si primero hay que confirmar el email. */
@@ -41,6 +45,7 @@ export class AuthService {
       await this.enviarConfirmacion(existente);
       return null;
     }
+    await this.filtradas.revisar(dto.password);
     const nuevo = await this.usuarios.crear({
       email: dto.email,
       passwordHash: await hashPassword(dto.password),
@@ -67,10 +72,13 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<SesionNueva> {
+    this.intentos.revisar(email);
     const u = await this.usuarios.porEmail(email);
     if (!(await passwordCorrecta(password, u?.passwordHash)) || !u) {
+      this.intentos.fallo(email);
       throw noAutorizado('credenciales', 'Email o contraseña incorrectos.');
     }
+    this.intentos.reiniciar(email);
     if (!u.emailConfirmedAt) {
       throw prohibido('email_no_confirmado', 'Confirmá tu email antes de iniciar sesión (revisá tu correo).');
     }
@@ -86,8 +94,11 @@ export class AuthService {
 
   /** Define la contraseña nueva desde el link del mail, cierra las otras sesiones y entra. */
   async recuperar(token: string, password: string): Promise<SesionNueva> {
+    // antes de gastar el link: si la contraseña no sirve, se puede probar otra con el mismo
+    await this.filtradas.revisar(password);
     const u = await this.usuarios.deSesion(await this.links.canjear(token, 'recuperar'));
     this.vista.noDemo(u);
+    this.intentos.reiniciar(u.email);
     const act = await this.usuarios.actualizar(u.id, {
       passwordHash: await hashPassword(password),
       // el link llegó a su correo: el email queda confirmado

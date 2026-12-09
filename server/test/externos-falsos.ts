@@ -1,6 +1,12 @@
 // Servicios externos de mentira (PSN, YouTube, Google y Brevo)
 // con lo mínimo que lee la API. En los tests no sale nada a la red.
+import { createHash } from 'node:crypto';
 import type { Fetch } from '../src/common/fetch';
+
+/** Contraseñas que "aparecen en filtraciones" según el Have I Been Pwned falso. */
+export const FILTRADAS = ['password123', 'qwerty12345'];
+/** Pedidos que recibió el HIBP falso (para ver que no salga la contraseña). */
+export const PEDIDOS_HIBP: string[] = [];
 
 export const NPSSO = 'a'.repeat(64);
 export const GOOGLE_ID = 'cliente.apps.googleusercontent.com';
@@ -38,6 +44,13 @@ export const fetchFalso: Fetch = async (url, init) => {
     const code = new URLSearchParams(String(init?.body)).get('code') ?? '';
     const perfil = PERFILES_GOOGLE[code];
     return perfil ? json({ id_token: idToken({ aud: GOOGLE_ID, ...perfil }) }) : json({ error: 'invalid_grant' }, 400);
+  }
+  if (url.startsWith('https://api.pwnedpasswords.com/range/')) {
+    PEDIDOS_HIBP.push(url);
+    const prefijo = url.slice(-5);
+    const lineas = FILTRADAS.map((p) => createHash('sha1').update(p).digest('hex').toUpperCase())
+      .filter((h) => h.startsWith(prefijo)).map((h) => `${h.slice(5)}:42`);
+    return new Response([...lineas, '0000000000000000000000000000000000A:0'].join('\r\n'));
   }
   if (url === 'https://api.brevo.com/v3/smtp/email') {
     ENVIOS_BREVO.push(JSON.parse(String(init?.body)));

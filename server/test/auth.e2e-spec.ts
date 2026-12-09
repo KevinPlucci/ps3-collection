@@ -259,14 +259,17 @@ describe('cuentas', () => {
       await api().get('/cuenta').set(auth(u.token)).expect(401);
     });
 
-    it('la cuenta demo no se modifica ni se borra, pero puede cargar un token de PSN', async () => {
-      await e.db.query(`insert into users (email, password_hash, email_confirmed_at) values ($1, $2, now())`,
+    it('la cuenta demo no se modifica, no se borra ni guarda token de PSN', async () => {
+      // (otro archivo de tests puede haberla creado antes)
+      await e.db.query(`insert into users (email, password_hash, email_confirmed_at) values ($1, $2, now())
+        on conflict (email) do update set password_hash = excluded.password_hash`,
         [DEMO, await bcrypt.hash('demo-clave', 10)]);
       const { body } = await api().post('/auth/login').send({ email: DEMO, password: 'demo-clave' }).expect(200);
       expect(body.user.esDemo).toBe(true);
       const t = auth(body.accessToken);
       await api().patch('/cuenta').set(t).send({ firstName: 'Otro' }).expect(403);
-      await api().patch('/cuenta').set(t).send({ psnNpsso: NPSSO }).expect(200);
+      // la demo es compartida: no guarda token de PSN (otro importaría tus trofeos)
+      await api().patch('/cuenta').set(t).send({ psnNpsso: NPSSO }).expect(403);
       await api().post('/cuenta/password').set(t).send({ actual: 'demo-clave', nueva: 'clave-nueva-1' }).expect(403);
       await api().post('/cuenta/borrar').set(t).send({ password: 'demo-clave' }).expect(403);
       await api().post('/auth/recuperar').send({ email: DEMO }).expect(204);

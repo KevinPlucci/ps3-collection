@@ -145,6 +145,9 @@ describe('ApiService', () => {
     fetchSpy.and.resolveTo(json(429, { message: 'ThrottlerException: Too Many Requests' }));
     await expectAsync(api.post('/auth/login', {}, { sesion: false })).toBeRejectedWithError(ErrorApi, /Demasiados intentos/);
 
+    fetchSpy.and.resolveTo(json(429, { code: 'cuenta_frenada', message: 'Demasiados intentos con este email. Esperá 15 minutos o recuperá la contraseña.' }));
+    await expectAsync(api.post('/auth/login', {}, { sesion: false })).toBeRejectedWithError(ErrorApi, /Esperá 15 minutos/);
+
     fetchSpy.and.resolveTo(json(500, { message: 'Internal server error' }));
     await expectAsync(api.get('/auth/google/estado', { sesion: false })).toBeRejectedWithError(ErrorApi, /El servidor tuvo un problema/);
 

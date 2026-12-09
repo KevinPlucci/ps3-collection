@@ -500,6 +500,8 @@ export const EN: Record<string, string> = {
   'Desvincular': 'Unlink',
   'Pegá el token primero (o usá «Desvincular»).': 'Paste the token first (or use «Unlink»).',
   'Token guardado. Pegá uno nuevo para reemplazarlo': 'Token saved. Paste a new one to replace it',
+  'La cuenta demo es compartida: no se puede vincular una cuenta PSN (cualquiera que entrara vería tus trofeos). Creá tu cuenta para usarlo.':
+    "The demo account is shared: you can't link a PSN account (anyone signing in would see your trophies). Create your own account to use it.",
   'Token guardado. Sincronizando con tu cuenta PSN…': 'Token saved. Syncing with your PSN account…',
   'Token guardado, pero no se pudo sincronizar: {0}': "Token saved, but it couldn't sync: {0}",
   'Cuenta PSN desvinculada.': 'PSN account unlinked.',

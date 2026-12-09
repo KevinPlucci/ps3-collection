@@ -12,6 +12,8 @@ import { JwtGuard } from './jwt.guard';
 import { LinksService } from './links.service';
 import { Revocadas } from './revocadas';
 import { SesionesService } from './sesiones.service';
+import { PasswordsFiltradas } from './filtradas';
+import { IntentosLogin } from './intentos';
 import { VistaUsuario } from './usuario-publico';
 import { UsuariosRepo } from './usuarios.repo';
 
@@ -30,7 +32,7 @@ import { UsuariosRepo } from './usuarios.repo';
   ],
   controllers: [AuthController, CuentaController],
   providers: [
-    AuthService, CuentaService, SesionesService, Revocadas, LinksService, GoogleService, UsuariosRepo, VistaUsuario,
+    AuthService, CuentaService, SesionesService, Revocadas, IntentosLogin, PasswordsFiltradas, LinksService, GoogleService, UsuariosRepo, VistaUsuario,
     // toda ruta pide sesión salvo las @Publico()
     { provide: APP_GUARD, useClass: JwtGuard },
   ],

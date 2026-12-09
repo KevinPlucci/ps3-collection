@@ -36,7 +36,7 @@ export class VistaUsuario {
   de(u: Usuario): UsuarioPublico {
     return {
       id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName,
-      psnVinculado: !!u.psnNpsso?.trim(), tienePassword: !!u.passwordHash, esDemo: this.esDemo(u),
+      psnVinculado: !this.esDemo(u) && !!u.psnNpsso?.trim(), tienePassword: !!u.passwordHash, esDemo: this.esDemo(u),
     };
   }
 }

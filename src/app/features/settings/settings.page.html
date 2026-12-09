@@ -95,6 +95,9 @@
         @if (auth.psnVinculado()) {
           <p class="ok">{{ '✓ Cuenta PSN vinculada (token cargado)' | t }}</p>
         }
+        @if (auth.esDemo()) {
+          <p class="muted">{{ 'La cuenta demo es compartida: no se puede vincular una cuenta PSN (cualquiera que entrara vería tus trofeos). Creá tu cuenta para usarlo.' | t }}</p>
+        } @else {
         <form class="psn-form" (submit)="$event.preventDefault(); savePsn(npssoInput)">
           <input #npssoInput name="npsso" type="password" autocomplete="off" maxlength="200"
                  [class.bad]="!!psnErr()" (input)="psnErr.set(null)"
@@ -105,6 +108,7 @@
                         [disabled]="busy()" (click)="clearPsn(npssoInput)">{{ 'Desvincular' | t }}</ion-button>
           }
         </form>
+        }
         @if (psnMsg()) { <p class="ok">{{ psnMsg() | t }}</p> }
         @if (psnErr()) { <p class="error">{{ psnErr() | t }}</p> }
       </section>

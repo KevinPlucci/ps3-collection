@@ -140,7 +140,8 @@ async function leerRespuesta<T>(res: Response): Promise<T> {
 function errorDe(status: number, cuerpo: unknown): ErrorApi {
   const c = (cuerpo ?? {}) as { code?: unknown; message?: unknown };
   const code = typeof c.code === 'string' ? c.code : `http_${status}`;
-  if (status === 429) return new ErrorApi(status, 'demasiados_intentos', 'Demasiados intentos, esperá un momento.');
+  // el freno por cuenta trae su propio mensaje (cuánto esperar); el de la IP, no
+  if (status === 429 && code !== 'cuenta_frenada') return new ErrorApi(status, 'demasiados_intentos', 'Demasiados intentos, esperá un momento.');
   if (status >= 500 || status === 0) {
     return new ErrorApi(status, code, 'El servidor tuvo un problema. Probá de nuevo en unos minutos.');
   }
