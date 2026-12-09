@@ -654,4 +654,14 @@ export const EN: Record<string, string> = {
   'El precio tiene que ser mayor que 0 (vacío = sin precio).': 'The price must be greater than 0 (empty = no price).',
   'Precios sin sincronizar: {0}': 'Prices not synced: {0}',
   'El último precio no llegó a la nube.': 'The last price did not reach the cloud.',
+  // historial del escáner
+  'Últimos escaneos': 'Recent scans',
+  'Borrar historial': 'Clear history',
+  'Consultando los códigos pendientes…': 'Looking up pending codes…',
+  '{0} sin consultar: se consultan solos cuando vuelva la conexión.': '{0} not looked up yet: they are looked up automatically when you are back online.',
+  'Sin consultar (sin conexión)': 'Not looked up (offline)',
+  'Parece:': 'Looks like:',
+  'tocá para vincularlo': 'tap to link it',
+  'Sin vincular': 'Not linked',
+  'Se consultaron {0} códigos que habías escaneado sin conexión: mirá «Últimos escaneos».': 'Looked up {0} codes you scanned offline: see «Recent scans».',
 };
