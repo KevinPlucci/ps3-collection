@@ -542,8 +542,15 @@ export const EN: Record<string, string> = {
   'Idioma': 'Language',
   'El idioma de toda la app. Se guarda en este dispositivo.': 'The language of the whole app. Saved on this device.',
   'Moneda': 'Currency',
-  'Los precios (mercado, presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. Para pesos, poné la cotización que uses (se guarda en este dispositivo).':
-    'Prices (market, budget and wishlist max price) are stored in dollars; here you choose how to see them. For pesos, enter the exchange rate you use (saved on this device).',
+  'Los precios (presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. En pesos, la cotización se actualiza sola con el dólar que elijas (o la escribís vos).':
+    'Prices (wishlist budget and max price) are stored in dollars; here you choose how to see them. In pesos, the rate updates itself with the dollar you pick (or you type it).',
+  'Dólar': 'Dollar',
+  'Qué dólar usar': 'Which dollar to use',
+  'A mano': 'Manual',
+  'según DolarApi, actualizado el': 'per DolarApi, updated',
+  'sin conexión: es la última que se guardó': 'offline: last saved rate',
+  'No se pudo traer la cotización (sin conexión). Probá de nuevo o escribila a mano.': "Couldn't fetch the rate (offline). Try again or type it in.",
+  'Trayendo la cotización…': 'Fetching the rate…',
   'US$ Dólares': 'US$ Dollars',
   '$ Pesos argentinos': '$ Argentine pesos',
   '1 US$ =': '1 US$ =',

@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   IonButton, IonContent, IonIcon, IonSpinner, NavController, ToastController,
@@ -11,7 +11,7 @@ import { BackupService } from '../../core/backup.service';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { MonedaService } from '../../core/moneda.service';
+import { MonedaService, TIPOS_DOLAR } from '../../core/moneda.service';
 import { PsnService, TextoSyncPsn } from '../../core/psn.service';
 import { ThemeService } from '../../core/theme.service';
 import { LIMITE, errorNombre, errorNpsso, extraerNpsso, normalizarNombre, passwordOk } from '../../core/validacion';
@@ -25,14 +25,14 @@ import { TPipe, elegirIdioma, idioma, t } from '../../core/i18n';
 
 /** Lo que es de este dispositivo y no de la cuenta: sobrevive a borrar la cuenta. */
 const PREFERENCIAS = [
-  'ps3_fondo_v1', 'ps3_onda_v1', 'ps3_moneda_v1', 'ps3_cotizacion_v1', 'ps3_modo_v1', 'ps3_idioma_v1',
+  'ps3_fondo_v1', 'ps3_onda_v1', 'ps3_moneda_v1', 'ps3_cotizacion_v1', 'ps3_dolar_tipo_v1', 'ps3_dolares_v1', 'ps3_modo_v1', 'ps3_idioma_v1',
   'ps3_escaner_modo_v1', 'ps3_mios_vista_v1',
 ];
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [TPipe, DecimalPipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
+  imports: [TPipe, DecimalPipe, DatePipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
@@ -46,6 +46,7 @@ export class SettingsPage {
   protected readonly wishlist = inject(WishlistService);
   protected readonly theme = inject(ThemeService);
   protected readonly moneda = inject(MonedaService);
+  protected readonly TIPOS_DOLAR = TIPOS_DOLAR;
   private readonly psn = inject(PsnService);
   protected readonly version = VERSION;
   protected readonly idioma = idioma;
