@@ -12,7 +12,7 @@ const ok = (json: unknown) => Promise.resolve(new Response(JSON.stringify(json),
 describe('MonedaService (dólar automático)', () => {
   beforeEach(() => {
     localStorage.clear();
-    spyOn(window, 'fetch').and.callFake(() => ok(RESPUESTA));
+    vi.spyOn(window, 'fetch').mockImplementation(() => ok(RESPUESTA));
   });
 
   it('lee la respuesta de DolarApi: venta por casa y la fecha más nueva', () => {
@@ -50,7 +50,7 @@ describe('MonedaService (dólar automático)', () => {
     const m = TestBed.inject(MonedaService);
     await m.actualizar();
     await m.actualizar(() => Promise.reject(new Error('sin red')));
-    expect(m.sinActualizar()).toBeTrue();
+    expect(m.sinActualizar()).toBe(true);
     m.elegir('ARS');
     expect(m.cotizacion()).toBe(1675);
   });

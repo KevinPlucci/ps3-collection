@@ -23,7 +23,7 @@ describe('CoverQueue', () => {
     let tocó = false;
     pedir(() => (tocó = true));
     activos[0].liberar();
-    expect(tocó).toBeTrue();
+    expect(tocó).toBe(true);
   });
 
   it('quien deja la fila antes de su turno no ocupa lugar', () => {
@@ -32,22 +32,22 @@ describe('CoverQueue', () => {
     pedir(() => (tocó = true)).liberar();
     expect(CoverQueue.estado().esperando).toBe(0);
     activos[0].liberar();
-    expect(tocó).toBeFalse();
+    expect(tocó).toBe(false);
   });
 
   it('un turno que nunca termina se devuelve solo y no traba la cola', () => {
-    jasmine.clock().install();
+    vi.useFakeTimers();
     try {
       // imágenes que jamás disparan load ni error (lo que antes trababa todo)
       for (let i = 0; i < CoverQueue.MAX; i++) pedir();
       let tocó = false;
       pedir(() => (tocó = true));
-      jasmine.clock().tick(CoverQueue.TIMEOUT_MS - 1);
-      expect(tocó).toBeFalse();
-      jasmine.clock().tick(1);
-      expect(tocó).toBeTrue();
+      vi.advanceTimersByTime(CoverQueue.TIMEOUT_MS - 1);
+      expect(tocó).toBe(false);
+      vi.advanceTimersByTime(1);
+      expect(tocó).toBe(true);
     } finally {
-      jasmine.clock().uninstall();
+      vi.useRealTimers();
     }
   });
 

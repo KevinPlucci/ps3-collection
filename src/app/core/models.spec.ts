@@ -30,13 +30,13 @@ describe('normalize', () => {
 describe('coincideBusqueda', () => {
   const ac = textoBusqueda("Assassin's Creed BLES00158");
   it('encuentra el juego aunque se escriba sin apóstrofo o en otro orden', () => {
-    expect(coincideBusqueda(ac, 'assassin creed')).toBeTrue();
-    expect(coincideBusqueda(ac, 'Assassins creed')).toBeTrue();
-    expect(coincideBusqueda(ac, 'creed assassin')).toBeTrue();
-    expect(coincideBusqueda(ac, 'bles00158')).toBeTrue();
+    expect(coincideBusqueda(ac, 'assassin creed')).toBe(true);
+    expect(coincideBusqueda(ac, 'Assassins creed')).toBe(true);
+    expect(coincideBusqueda(ac, 'creed assassin')).toBe(true);
+    expect(coincideBusqueda(ac, 'bles00158')).toBe(true);
   });
   it('todas las palabras tienen que estar', () => {
-    expect(coincideBusqueda(ac, 'assassin creed ii')).toBeFalse();
-    expect(coincideBusqueda(ac, '   ')).toBeFalse();
+    expect(coincideBusqueda(ac, 'assassin creed ii')).toBe(false);
+    expect(coincideBusqueda(ac, '   ')).toBe(false);
   });
 });

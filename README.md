@@ -54,7 +54,7 @@ cd server && npm install && npm run db:local      # Postgres embebido en :5433
 cd server && npm run db:migrate && npm run db:seed && npm run dev   # API en :3000
 
 npx ionic serve                                        # la app en :8100
-npx ng test --watch=false --browsers=ChromeHeadless    # tests unitarios
+npx ng test --watch=false    # tests unitarios (Vitest)
 npx playwright test                                    # punta a punta (app + API)
 npx ng build                                           # build (www/)
 ```

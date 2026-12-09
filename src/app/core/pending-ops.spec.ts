@@ -29,13 +29,13 @@ describe('PendingOps + reconciliar', () => {
 
   it('sin registro previo (versión anterior) une como antes, sin perder marcas locales', () => {
     const p = new PendingOps(KEY);
-    expect(p.iniciado).toBeFalse();
+    expect(p.iniciado).toBe(false);
     const r = reconciliar(m('A'), m('A', 'B'), p);
     expect([...r.estado.keys()].sort()).toEqual(['A', 'B']);
     expect(r.subir).toEqual(['B']);
     // si ese push fallara, B tiene que seguir pendiente para la próxima sync
     p.anotar(r);
-    expect(p.iniciado).toBeTrue();
+    expect(p.iniciado).toBe(true);
     expect(p.entradas()).toEqual([['B', 'put']]);
   });
 
@@ -55,12 +55,12 @@ describe('PendingOps + reconciliar', () => {
     expect(p.entradas()).toEqual([['X', 'del']]);
     p.vaciar();
     expect(new PendingOps(KEY).entradas()).toEqual([]);
-    expect(new PendingOps(KEY).iniciado).toBeTrue();
+    expect(new PendingOps(KEY).iniciado).toBe(true);
   });
 
   it('ignora un registro corrupto', () => {
     localStorage.setItem(KEY, '{"no":"es un array"}');
-    expect(new PendingOps(KEY).iniciado).toBeFalse();
+    expect(new PendingOps(KEY).iniciado).toBe(false);
   });
 });
 
@@ -76,7 +76,7 @@ describe('SerialQueue', () => {
 
   it('un error no corta la cola', async () => {
     const q = new SerialQueue();
-    await expectAsync(q.run(() => Promise.reject(new Error('sin red')))).toBeRejected();
-    await expectAsync(q.run(async () => 'ok')).toBeResolvedTo('ok');
+    await expect(q.run(() => Promise.reject(new Error('sin red')))).rejects.toThrow();
+    await expect(q.run(async () => 'ok')).resolves.toBe('ok');
   });
 });

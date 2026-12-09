@@ -47,7 +47,7 @@ describe('codigos (código de barras → juego)', () => {
     const g = juegoDelProducto("Assassin's Creed 2 (PS3)", [AC2])!;
     const { ediciones, seguro } = edicionesDelProducto('008888345343', "Assassin's Creed 2 (PS3)", g);
     expect(ediciones.map((e) => e.id)).toEqual(['BLUS30364']);
-    expect(seguro).toBeTrue();
+    expect(seguro).toBe(true);
   });
 
   it('Assassin\'s Creed Rogue americano (UPC 887256000134): sin la editora ni el género, se vincula sola', () => {
@@ -58,7 +58,7 @@ describe('codigos (código de barras → juego)', () => {
     expect(g).toBe(ROGUE);
     const { ediciones, seguro } = edicionesDelProducto('887256000134', titulo, g);
     expect(ediciones.map((e) => e.id)).toEqual(['BLUS31465']);
-    expect(seguro).toBeTrue();
+    expect(seguro).toBe(true);
     // un juego que empieza como una editora no pierde la primera palabra si ya calzaba
     expect(juegoDelProducto('Far Cry 3 - PlayStation 3', [...CATALOGO, ROGUE])).toBe(FAR_CRY_3);
   });
@@ -81,16 +81,16 @@ describe('codigos (código de barras → juego)', () => {
       expect(g).toBe(GOTY);
       const { ediciones, seguro } = edicionesDelProducto('883929240814', [titulo, ...ofertas].join(' | '), g);
       expect(ediciones.map((e) => e.id)).toEqual(['BLUS30978']);
-      expect(seguro).toBeTrue();
+      expect(seguro).toBe(true);
     });
 
     it('la sugerencia del escáner: con ofertas se vincula sola; sin ofertas pregunta, porque la GOTY es posible', () => {
       const conOfertas = sugerenciaDelProducto('883929240814', 'Batman: Arkham City -', ['Batman: Arkham City Game of the Year Edition'], CAT)!;
       expect(conOfertas.juego).toBe(GOTY);
-      expect(conOfertas.seguro).toBeTrue();
+      expect(conOfertas.seguro).toBe(true);
       const sinOfertas = sugerenciaDelProducto('883929240814', 'Batman: Arkham City -', [], CAT)!;
       expect(sinOfertas.juego).toBe(AC);
-      expect(sinOfertas.seguro).toBeFalse();
+      expect(sinOfertas.seguro).toBe(false);
       expect(sinOfertas.reediciones.map((r) => r.eds.map((e) => e.id))).toEqual([['BLUS30978']]);
       expect(sugerenciaDelProducto('0', 'Auriculares', [], CAT)).toBeNull();
     });
@@ -145,14 +145,14 @@ describe('codigos (código de barras → juego)', () => {
     it('una sola posible en la región del código: se vincula sin preguntar', () => {
       const r = edicionesDelProducto('008888501234', 'Far Cry 3 - PlayStation 3', FC3);
       expect(ids(r)).toEqual(['BLUS30687']);
-      expect(r.seguro).toBeTrue();
-      expect(edicionesDelProducto('008888349075', 'FarCry Compilation (Sony PlayStation 3, 2013) PS3', FAR_CRY).seguro).toBeTrue();
+      expect(r.seguro).toBe(true);
+      expect(edicionesDelProducto('008888349075', 'FarCry Compilation (Sony PlayStation 3, 2013) PS3', FAR_CRY).seguro).toBe(true);
     });
 
     it('varias de la misma región: se ofrecen solo esas, para elegir', () => {
       const r = edicionesDelProducto('3307215665639', 'Far Cry 3 PS3', FC3);
       expect(ids(r)).toEqual(['BLES01138', 'BLES01137']);
-      expect(r.seguro).toBeFalse();
+      expect(r.seguro).toBe(false);
     });
 
     it('la reedición que nombra la tienda, o la común si no nombra ninguna', () => {
@@ -166,7 +166,7 @@ describe('codigos (código de barras → juego)', () => {
     it('si el código es de otra región que la única edición del catálogo, pregunta', () => {
       const r = edicionesDelProducto('3307215665639', 'Far Cry Compilation PS3', FAR_CRY);
       expect(ids(r)).toEqual(['BLUS31393']);
-      expect(r.seguro).toBeFalse();
+      expect(r.seguro).toBe(false);
     });
   });
 
@@ -199,7 +199,7 @@ describe('codigos (código de barras → juego)', () => {
       const r = edicionesDelProducto('3307210450999', 'Assassin Creed - Platinum - Ps3 - Sealed', AC);
       expect(r.ediciones.map((e) => e.id)).toEqual(['BLES00158', 'BLES00199', 'BLES00288']);
       expect(r.variante).toBe('Platinum');
-      expect(r.seguro).toBeFalse();
+      expect(r.seguro).toBe(false);
     });
 
     it('si el catálogo sí la separa (The Best japonesa), es esa edición y no una variante', () => {

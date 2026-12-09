@@ -102,7 +102,7 @@ describe('PsnService (importar de PSN)', () => {
     collection.toggle('BCES01893', true); // GT6 europeo
     const r = await psn.importAll(CATALOGO);
     expect(r.added).toBe(1); // solo GTA IV
-    expect(collection.isOwned('BCUS99247')).toBeFalse();
+    expect(collection.isOwned('BCUS99247')).toBe(false);
   });
 
   it('regresión: «Actualizar» de la ficha solo refresca el progreso y no vuelve a poner juegos en Míos', async () => {
@@ -115,8 +115,8 @@ describe('PsnService (importar de PSN)', () => {
 
   it('sin token de PSN avisa dónde cargarlo, sin llamar a la API', async () => {
     await arrancar(null);
-    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /Ajustes → Cuenta PSN/);
-    await expectAsync(psn.importTrophies(GT6)).toBeRejectedWithError(PsnError, /Ajustes → Cuenta PSN/);
+    await rechaza(psn.importAll(CATALOGO), PsnError, /Ajustes → Cuenta PSN/);
+    await rechaza(psn.importTrophies(GT6), PsnError, /Ajustes → Cuenta PSN/);
     expect(api.pedidos.length).toBe(0);
   });
 
@@ -125,14 +125,14 @@ describe('PsnService (importar de PSN)', () => {
     api.posts = () => {
       throw new ErrorApi(0, 'sin_red', 'No pudimos conectar con el servidor.');
     };
-    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /No pudimos conectar/);
+    await rechaza(psn.importAll(CATALOGO), PsnError, /No pudimos conectar/);
     api.posts = () => {
       throw new ErrorApi(504, 'http_504', 'El servidor tuvo un problema.');
     };
-    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, /tardó demasiado/);
+    await rechaza(psn.importAll(CATALOGO), PsnError, /tardó demasiado/);
     api.posts = () => ({ error: 'psn', message: 'Tu token de PSN venció' });
-    await expectAsync(psn.importAll(CATALOGO)).toBeRejectedWithError(PsnError, 'Tu token de PSN venció');
-    expect(psn.importing()).toBeFalse(); // el spinner no queda colgado
+    await rechaza(psn.importAll(CATALOGO), PsnError, 'Tu token de PSN venció');
+    expect(psn.importing()).toBe(false); // el spinner no queda colgado
   });
 
   // ---------- cambiar de cuenta PSN (otro token) ----------
@@ -168,9 +168,9 @@ describe('PsnService (importar de PSN)', () => {
     const r = await psn.importAll(CATALOGO);
     expect(r.ajenos).toEqual(['FIFA 14', 'WWE 2K17']);
     expect(r.quitadosDeMios).toEqual(['FIFA 14']); // solo el FIFA que había puesto PSN
-    expect(collection.isOwned('BLUS31170')).toBeFalse();
-    expect(collection.isOwned('BLES01873')).toBeTrue(); // el europeo, a mano, queda
-    expect(collection.isOwned('BLUS31570')).toBeTrue(); // WWE era suyo de antes
+    expect(collection.isOwned('BLUS31170')).toBe(false);
+    expect(collection.isOwned('BLES01873')).toBe(true); // el europeo, a mano, queda
+    expect(collection.isOwned('BLUS31570')).toBe(true); // WWE era suyo de antes
   });
 
   it('datos importados antes de esta versión (sin saber qué puso PSN): sale la única edición puesta', async () => {
@@ -198,8 +198,8 @@ describe('PsnService (importar de PSN)', () => {
     const r = await psn.importAll(CATALOGO);
     expect(r.ajenos).toEqual(['FIFA 14', 'WWE 2K17']); // el progreso de la otra cuenta igual se borra
     expect(r.quitadosDeMios).toEqual(['WWE 2K17']);
-    expect(collection.isOwned('BLUS31170')).toBeTrue();
-    expect(collection.isOwned('BLUS31570')).toBeFalse();
+    expect(collection.isOwned('BLUS31170')).toBe(true);
+    expect(collection.isOwned('BLUS31570')).toBe(false);
   });
 
   it('distingue la edición que supuso PSN de la escaneada o la agregada a mano', async () => {
@@ -225,7 +225,7 @@ describe('PsnService (importar de PSN)', () => {
     const r = await psn.importAll(CATALOGO);
     expect(r.ajenos).not.toContain('Gran Turismo 6');
     expect(r.trofeosSincronizados).toBe(1);
-    expect(trofeosDe(GT6).find((t) => t.category === 'platino')?.done).toBeFalse();
+    expect(trofeosDe(GT6).find((t) => t.category === 'platino')?.done).toBe(false);
   });
 
   it('«Actualizar» también limpia lo de otra cuenta, sin volver a bajar trofeos ni agregar', async () => {
@@ -299,7 +299,7 @@ describe('PsnService (importar de PSN)', () => {
     const r = await psn.importTrophies(GT6);
     expect(r).toEqual({ added: 0, updated: 1, removed: 0, total: 3 });
     const plat = trofeosDe(GT6).find((x) => x.category === 'platino')!;
-    expect(plat.done).toBeTrue();
+    expect(plat.done).toBe(true);
     expect(plat.iconUrl).toBe('https://psn/p2.png');
     expect(trofeosDe(GT6).length).toBe(3); // sin duplicados
   });
@@ -313,7 +313,7 @@ describe('PsnService (importar de PSN)', () => {
 
     const r = await psn.importTrophies(GT6);
     expect(r.updated).toBe(1);
-    expect(trofeosDe(GT6).find((x) => x.title === 'Secreto')!.done).toBeFalse();
+    expect(trofeosDe(GT6).find((x) => x.title === 'Secreto')!.done).toBe(false);
   });
 
   it('se quitan los trofeos que PSN no tiene para el juego y los repetidos', async () => {
@@ -350,12 +350,21 @@ describe('PsnService (importar de PSN)', () => {
 
   it('un juego que la cuenta no jugó explica por qué no hay trofeos', async () => {
     await arrancar();
-    await expectAsync(psn.importTrophies(NIER)).toBeRejectedWithError(PsnError, /no aparece entre los títulos/);
+    await rechaza(psn.importTrophies(NIER), PsnError, /no aparece entre los títulos/);
   });
 
   it('si PSN no tiene trofeos para ese juego, muestra el mensaje de la API', async () => {
     await arrancar();
     await psn.importAll(CATALOGO);
-    await expectAsync(psn.importTrophies(GTA4)).toBeRejectedWithError(PsnError, /no tiene trofeos cargados/);
+    await rechaza(psn.importTrophies(GTA4), PsnError, /no tiene trofeos cargados/);
   });
 });
+
+/** Equivale al `toBeRejectedWithError(Clase, mensaje)` de Jasmine: clase y mensaje (igual, o que matchee). */
+async function rechaza(p: Promise<unknown>, clase: abstract new (...a: never[]) => Error, mensaje: string | RegExp) {
+  const error = await p.then(() => null, (e: unknown) => e);
+  expect(error).toBeInstanceOf(clase);
+  const texto = (error as Error).message;
+  if (typeof mensaje === 'string') expect(texto).toBe(mensaje);
+  else expect(texto).toMatch(mensaje);
+}

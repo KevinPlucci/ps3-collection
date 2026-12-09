@@ -41,7 +41,7 @@ describe('UpcService (base de códigos)', () => {
     upc.fetchFn = (u) => { pedidosServer.push(String(u)); return respuesta(200, productoDeUpcitemdb(BATMAN)); };
     const r = await upc.consultar('883929240814');
     expect(pedidosServer[0]).toMatch(/\/upc\/883929240814$/);
-    expect(r).toEqual(jasmine.objectContaining({ tipo: 'producto' }));
+    expect(r).toEqual(expect.objectContaining({ tipo: 'producto' }));
   });
 
   it('en Android pregunta primero desde el celular, sin pasar por el servidor', async () => {

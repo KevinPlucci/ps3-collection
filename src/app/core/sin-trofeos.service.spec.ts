@@ -16,7 +16,7 @@ describe('SinTrofeosService (juegos de PS3 sin trofeos)', () => {
   let svc: SinTrofeosService;
 
   beforeEach(async () => {
-    spyOn(window, 'fetch').and.resolveTo(new Response(JSON.stringify({
+    vi.spyOn(window, 'fetch').mockResolvedValue(new Response(JSON.stringify({
       titulos: ['Assassin’s Creed', 'Civilization Revolution'], // apóstrofo tipográfico, como en la lista
       alias: ["Sid Meier's Civilization Revolution"],
     })));
@@ -27,15 +27,15 @@ describe('SinTrofeosService (juegos de PS3 sin trofeos)', () => {
   });
 
   it('marca los juegos de la lista, aunque el apóstrofo sea otro', () => {
-    expect(svc.sinTrofeos(AC)).toBeTrue();
+    expect(svc.sinTrofeos(AC)).toBe(true);
   });
 
   it('usa el alias cuando el catálogo lo llama distinto', () => {
-    expect(svc.sinTrofeos(CIV)).toBeTrue();
+    expect(svc.sinTrofeos(CIV)).toBe(true);
   });
 
   it('un juego con trofeos no queda marcado', () => {
-    expect(svc.sinTrofeos(UC2)).toBeFalse();
+    expect(svc.sinTrofeos(UC2)).toBe(false);
   });
 
   it('pide la lista una sola vez', async () => {
