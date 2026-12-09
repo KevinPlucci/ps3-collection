@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -55,7 +55,7 @@ jobs:
           if [ -f server/package.json ]; then echo "hay=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::Sin la carpeta server, se saltea el e2e"; fi
       - if: steps.api.outputs.hay == 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
