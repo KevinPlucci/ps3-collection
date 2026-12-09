@@ -185,8 +185,22 @@ cd android && ./gradlew assembleDebug   # con JAVA_HOME y ANDROID_HOME
 # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Es un APK firmado con la clave de debug de la PC que lo compila: para instalarlo
-sobre otro compilado en otra máquina, primero hay que desinstalar el anterior.
+Ese APK de debug va firmado con la clave de debug de la PC que lo compila: para
+instalarlo sobre otro hay que desinstalar el anterior.
+
+**Versiones publicadas** (`.github/workflows/android.yml`): en cada cambio de la app
+que llega a `main`, GitHub Actions compila el APK *release*, lo firma con la clave del
+proyecto y lo publica como GitHub Release `android-v<versionCode>` (versionCode = número
+de corrida + 3). La app instalada consulta el último release al abrir y al volver a ella
+(`ApkUpdateService`) y ofrece bajarlo; en Ajustes → Acerca de se ve la versión.
+
+- Clave: `Documents\ps3-collection-firma\ps3-release.jks` (alias `ps3coleccion`); su
+  contraseña está en `server/.env.produccion` (`ANDROID_KEYSTORE_PASSWORD`). En GitHub:
+  secretos `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`, variable
+  `ANDROID_KEY_ALIAS`. **Guardá una copia de la clave y la contraseña fuera de la PC**:
+  sin ellas, las APK nuevas no se instalan encima de las viejas.
+- Release firmado a mano: las mismas variables (`ANDROID_KEYSTORE_PATH`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`) y `./gradlew assembleRelease`.
 
 ## 11. Configuración de servicios (una vez)
 
