@@ -4,6 +4,9 @@ import angular from 'angular-eslint';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
+  // reglas de Angular solo para la app: la API (NestJS) inyecta por constructor
+  // y `npx eslint` desde server/ tomaba esta config y daba 37 falsos errores
+  { ignores: ['server/**', 'functions/**', 'android/**', 'www/**'] },
   {
     files: ['**/*.ts'],
     languageOptions: { parser: tseslint.parser },

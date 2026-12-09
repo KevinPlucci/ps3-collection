@@ -1,0 +1,65 @@
+// Buscador de Míos y de la Wishlist (mismo aspecto que el de trofeos del detalle).
+// Uso: @use 'theme/buscador'; y dentro del componente: @include buscador.estilos;
+
+@mixin estilos {
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(var(--hundido-rgb), 0.42);
+    border: 1px solid rgba(var(--tinta-rgb), 0.14);
+    border-radius: 6px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+    padding: 6px 12px;
+    margin-bottom: 14px;
+    transition: border-color 0.18s, box-shadow 0.18s;
+
+    &:focus-within {
+      border-color: rgba(var(--tinta-rgb), 0.6);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 255, 255, 0.16);
+    }
+
+    .ico { font-size: 1.05rem; opacity: 0.7; }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--ion-text-color);
+      font-family: inherit;
+      font-size: 0.88rem;
+      padding: 5px 0;
+
+      &::placeholder { color: rgba(var(--tinta-rgb), 0.45); }
+      &::-webkit-search-cancel-button { display: none; }
+    }
+
+    .count {
+      font-size: 0.74rem;
+      color: var(--ps3-texto-suave);
+      white-space: nowrap;
+    }
+
+    .clear {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      padding: 4px;
+      min-width: 30px;
+      min-height: 30px;
+    }
+  }
+
+  .no-match {
+    color: var(--ps3-texto-suave);
+    font-size: 0.88rem;
+    text-align: center;
+    padding: 24px 0;
+  }
+}
