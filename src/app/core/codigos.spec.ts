@@ -48,6 +48,19 @@ describe('codigos (código de barras → juego)', () => {
     expect(seguro).toBeTrue();
   });
 
+  it('Assassin\'s Creed Rogue americano (UPC 887256000134): sin la editora ni el género, se vincula sola', () => {
+    const ROGUE = juego("Assassin's Creed: Rogue", ['BLUS31465', 'NTSC-U'], ['BLES02061', 'PAL']);
+    const AC4 = juego("Assassin's Creed IV: Black Flag + Assassin's Creed: Rogue", ['BLES02204', 'PAL']);
+    const titulo = 'Ubisoft Assassins Creed Rogue - Action/Adventure Game - PlayStation 3';
+    const g = juegoDelProducto(titulo, [...CATALOGO, AC4, ROGUE])!;
+    expect(g).toBe(ROGUE);
+    const { ediciones, seguro } = edicionesDelProducto('887256000134', titulo, g);
+    expect(ediciones.map((e) => e.id)).toEqual(['BLUS31465']);
+    expect(seguro).toBeTrue();
+    // un juego que empieza como una editora no pierde la primera palabra si ya calzaba
+    expect(juegoDelProducto('Far Cry 3 - PlayStation 3', [...CATALOGO, ROGUE])).toBe(FAR_CRY_3);
+  });
+
   it('no sugiere nada si el producto es de otra consola o no está en el catálogo', () => {
     expect(juegoDelProducto('Far Cry 3 - Xbox 360', CATALOGO)).toBeUndefined();
     expect(juegoDelProducto('Auriculares inalámbricos', CATALOGO)).toBeUndefined();
