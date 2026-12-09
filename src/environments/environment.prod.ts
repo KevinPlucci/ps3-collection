@@ -5,4 +5,6 @@ export const environment = {
   apiWeb: '/api',
   demoEmail: 'kmplucci9911+demo@gmail.com',
   demoPassword: 'PS3demo!2026',
+  /** Sentry (reporte de errores del front). Vacío = apagado. Es público: va en el JS. */
+  sentryDsn: '',
 };
