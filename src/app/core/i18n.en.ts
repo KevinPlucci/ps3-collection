@@ -435,6 +435,7 @@ export const EN: Record<string, string> = {
   'Este código todavía no está vinculado a ninguna edición — los vínculos se crean una sola vez y quedan para siempre. Buscá el juego y elegí la edición que corresponde a la caja que tenés en la mano':
     "This code isn't linked to any edition yet — links are created once and kept forever. Find the game and pick the edition that matches the box in your hand",
   '— tocá la edición de tu caja:': '— tap the edition of your box:',
+  '¿O es la': 'Or is it the',
   'lleva el mismo serial que la edición original (en la caja, con «/P»): elegí la de tu región y queda anotada como':
     'has the same serial as the original edition (with «/P» on the box): pick the one for your region and it is noted as',
   'Según la base de códigos:': 'According to the barcode database:',

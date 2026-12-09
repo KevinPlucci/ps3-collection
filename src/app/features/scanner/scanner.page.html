@@ -119,6 +119,16 @@
                 </button>
               }
             </div>
+            @for (r of reediciones(); track r.juego.k) {
+              <p class="s-reed">{{ '¿O es la' | t }} <b>{{ r.marca }}</b>?</p>
+              <div class="lg-eds">
+                @for (e of r.eds; track e.id) {
+                  <button class="lg-ed s-ed" (click)="linkEdition(r.juego, e)">
+                    {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}
+                  </button>
+                }
+              </div>
+            }
             @if (!verTodas() && candidatas().length < g.eds.length) {
               <button type="button" class="s-todas" (click)="verTodas.set(true)">
                 {{ 'Ver las' | t }} {{ g.eds.length }} {{ 'ediciones (no es ninguna de estas)' | t }}

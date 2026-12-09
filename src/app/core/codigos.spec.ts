@@ -1,4 +1,6 @@
-import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto, reedicionDelTitulo, regionesDelCodigo } from './codigos';
+import {
+  edicionesDelProducto, juegoDeLosNombres, juegoDelProducto, limpiarTituloProducto, reedicionDelTitulo, reedicionesDe, regionesDelCodigo,
+} from './codigos';
 import { Edition, Game, Region } from './models';
 import { normKey } from './psn-match';
 
@@ -59,6 +61,36 @@ describe('codigos (código de barras → juego)', () => {
     expect(seguro).toBeTrue();
     // un juego que empieza como una editora no pierde la primera palabra si ya calzaba
     expect(juegoDelProducto('Far Cry 3 - PlayStation 3', [...CATALOGO, ROGUE])).toBe(FAR_CRY_3);
+  });
+
+  describe('reediciones que el catálogo guarda como otro juego (Batman: Arkham City GOTY)', () => {
+    const AC = juego('Batman: Arkham City', ['BLUS30538', 'NTSC-U'], ['BLKS20310', 'NTSC-U'], ['BLES00926', 'PAL']);
+    const GOTY = juego('Batman: Arkham City: Game of the Year Edition', ['BLUS30978', 'NTSC-U'], ['BLES01587', 'PAL']);
+    const ASYLUM = juego('Batman: Arkham Asylum', ['BLUS30359', 'NTSC-U']);
+    const CAT = [...CATALOGO, AC, GOTY, ASYLUM];
+
+    it('el título viene cortado y la edición está en las ofertas (UPC 883929240814): se vincula sola a la GOTY', () => {
+      const titulo = 'Batman: Arkham City -';
+      const ofertas = [
+        'Batman Arkham City Game of the Year Edition PS3  by PS3',
+        'Batman: Arkham City Game of the Year Edition for PlayStation 3',
+        'Batman: Arkham City -',
+      ];
+      expect(juegoDelProducto(titulo, CAT)).toBe(AC);
+      const g = juegoDeLosNombres(titulo, ofertas, CAT)!;
+      expect(g).toBe(GOTY);
+      const { ediciones, seguro } = edicionesDelProducto('883929240814', [titulo, ...ofertas].join(' | '), g);
+      expect(ediciones.map((e) => e.id)).toEqual(['BLUS30978']);
+      expect(seguro).toBeTrue();
+    });
+
+    it('sin ofertas queda el juego común, y la GOTY se ofrece aparte', () => {
+      expect(juegoDeLosNombres('Batman: Arkham City', [], CAT)).toBe(AC);
+      expect(reedicionesDe(AC, CAT)).toEqual([{ juego: GOTY, marca: 'Game of the Year Edition' }]);
+      // otro juego de la saga o una secuela no es una reedición
+      expect(reedicionesDe(ASYLUM, CAT)).toEqual([]);
+      expect(reedicionesDe(FAR_CRY, CAT)).toEqual([]);
+    });
   });
 
   it('no sugiere nada si el producto es de otra consola o no está en el catálogo', () => {

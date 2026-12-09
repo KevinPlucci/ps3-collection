@@ -9,7 +9,7 @@ import { cameraOutline, stopCircleOutline } from 'ionicons/icons';
 import { BarcodeService, CajaConocida } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { edicionesDelProducto, juegoDelProducto, limpiarTituloProducto } from '../../core/codigos';
+import { edicionesDelProducto, juegoDeLosNombres, limpiarTituloProducto, regionesDelCodigo, reedicionesDe } from '../../core/codigos';
 import { Edition, Game, ORIGEN_FUNCIONES, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
 import { TPipe, t } from '../../core/i18n';
 import { PsnService } from '../../core/psn.service';
@@ -180,6 +180,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   /** reedición que nombra la tienda y el catálogo no separa (Platinum europea): va con el vínculo */
   protected readonly variante = signal<string | null>(null);
   protected readonly verTodas = signal(false);
+  /**
+   * Reediciones del sugerido que el catálogo guarda como otro juego (GOTY,
+   * Complete…), con sus ediciones de la región del código: la base de códigos
+   * no siempre nombra la edición y así el serial de la caja aparece igual.
+   */
+  protected readonly reediciones = signal<readonly { juego: Game; marca: string; eds: readonly Edition[] }[]>([]);
   /** la base de códigos no contestó (sin red o se agotó el cupo del día) */
   protected readonly upcSinRespuesta = signal(false);
 
@@ -339,6 +345,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.candidatas.set([]);
     this.variante.set(null);
     this.verTodas.set(false);
+    this.reediciones.set([]);
     this.upcSinRespuesta.set(false);
     void this.lookupUpc(code, auto);
   }
@@ -360,7 +367,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
         this.upcSinRespuesta.set(true);
         return;
       }
-      const data = (await res.json()) as { titulo?: string | null; imagen?: string | null };
+      const data = (await res.json()) as { titulo?: string | null; imagen?: string | null; ofertas?: unknown };
       if (this.unknownCode() !== code) return;
       const foto = urlImagenSegura(data.imagen);
       if (foto) this.upcImage.set(foto);
@@ -370,11 +377,22 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       // si el producto es un juego del catálogo y la edición no deja dudas
       // (región del código, reedición), se vincula sola y va a Míos; si hay
       // varias posibles, se muestran para elegir de un toque
-      const juego = juegoDelProducto(titulo, this.catalog.games());
+      // las ofertas de las tiendas completan el título cuando viene cortado
+      const ofertas = Array.isArray(data.ofertas)
+        ? data.ofertas.filter((o): o is string => typeof o === 'string').map((o) => o.slice(0, 200)).slice(0, 12)
+        : [];
+      const juego = juegoDeLosNombres(titulo, ofertas, this.catalog.games());
       if (juego) {
-        const { ediciones, seguro, variante } = edicionesDelProducto(code, titulo, juego);
+        const nombres = [titulo, ...ofertas].join(' | ');
+        const { ediciones, seguro, variante } = edicionesDelProducto(code, nombres, juego);
         this.variante.set(variante);
-        if (seguro && auto) {
+        const regiones = regionesDelCodigo(code);
+        const reediciones = reedicionesDe(juego, this.catalog.games())
+          .map((r) => ({ ...r, eds: r.juego.eds.filter((e) => !regiones || regiones.includes(e.r)) }))
+          .filter((r) => r.eds.length > 0);
+        this.reediciones.set(reediciones);
+        // si hay una reedición posible en la misma región, que elija el usuario
+        if (seguro && auto && reediciones.length === 0) {
           this.linkEdition(juego, ediciones[0], true);
           setTimeout(() => void this.content()?.scrollToBottom(350), 60);
           return;
