@@ -21,6 +21,7 @@ const idToken = (payload: object) =>
   `x.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.firma`;
 
 export const fetchFalso: Fetch = async (url, init) => {
+  const host = new URL(url).hostname;
   if (url.includes('/oauth/authorize')) {
     const cookie = String((init?.headers as Record<string, string>)?.Cookie ?? '');
     const location = cookie === `npsso=${NPSSO}`
@@ -28,7 +29,7 @@ export const fetchFalso: Fetch = async (url, init) => {
       : 'https://my.account.sony.com/login';
     return new Response(null, { status: 302, headers: { location } });
   }
-  if (url.includes('ca.account.sony.com') && url.includes('/oauth/token')) return json({ access_token: 'acceso-psn' });
+  if (host === 'ca.account.sony.com' && url.includes('/oauth/token')) return json({ access_token: 'acceso-psn' });
   if (url.includes('/users/me/trophyTitles')) {
     return json({
       trophyTitles: [
@@ -38,7 +39,7 @@ export const fetchFalso: Fetch = async (url, init) => {
       ],
     });
   }
-  if (url.includes('youtube.com/results')) return new Response('..."videoId":"dQw4w9WgXcQ"...');
+  if (host === 'www.youtube.com' && url.includes('/results')) return new Response('..."videoId":"dQw4w9WgXcQ"...');
 
   if (url === 'https://oauth2.googleapis.com/token') {
     const code = new URLSearchParams(String(init?.body)).get('code') ?? '';

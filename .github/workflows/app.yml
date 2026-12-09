@@ -6,6 +6,10 @@ on:
     paths-ignore: ['server/**', '**/*.md', 'docs/**']
   pull_request:
 
+# solo lectura: ningún paso escribe en el repo (CodeQL: actions/missing-workflow-permissions)
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
