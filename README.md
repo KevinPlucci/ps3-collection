@@ -9,7 +9,7 @@ dashboard y trofeos de tu cuenta PSN. Con estética del menú de la PS3 (XMB).
 | **Producción** | <https://ps3-collection.pages.dev> (rama `main`) |
 | **API** | <https://ps3-collection-api.onrender.com> (carpeta [`server/`](server/README.md)) |
 | **Android** | APK de debug, versión 2.1 (ver [TECNICO.md](TECNICO.md#10-app-de-android)) |
-| **Stack** | Angular 20 + Ionic 8 + Capacitor 8 · NestJS 12 + PostgreSQL 18 + Drizzle · Cloudflare Pages, Render y Neon |
+| **Stack** | Angular 22 + Ionic 8 + Capacitor 8 · NestJS 12 + PostgreSQL 18 + Drizzle · Cloudflare Pages, Render y Neon |
 
 ![Portada: iniciar sesión o crear cuenta](docs/capturas/entrar.png)
 
