@@ -588,7 +588,7 @@ export const EN: Record<string, string> = {
   'Precios de mercado:': 'Market prices:',
   '(todavía sin activar: requiere su suscripción).': '(not active yet: it needs their subscription).',
   'Con qué está hecha': 'What it is built with',
-  'Angular 20 e Ionic 8 (la interfaz), Capacitor 8 (la app de Android).': 'Angular 20 and Ionic 8 (the interface), Capacitor 8 (the Android app).',
+  'Angular e Ionic (la interfaz), Capacitor (la app de Android).': 'Angular and Ionic (the interface), Capacitor (the Android app).',
   'Servidor propio: NestJS, PostgreSQL y Drizzle, con sesiones JWT; en Render y Neon.':
     'Our own server: NestJS, PostgreSQL and Drizzle, with JWT sessions; on Render and Neon.',
   'Cloudflare Pages: el sitio, las carátulas y la consulta de códigos.': 'Cloudflare Pages: the site, the covers and the barcode lookup.',
