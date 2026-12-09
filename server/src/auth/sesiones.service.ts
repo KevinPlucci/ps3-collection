@@ -6,6 +6,7 @@ import { noAutorizado } from '../common/errores';
 import { DB, Db } from '../db/db.module';
 import { refreshTokens } from '../db/schema';
 import { TIPO_ACCESO } from './jwt.guard';
+import { Revocadas } from './revocadas';
 import { enDias, hashToken, tokenAleatorio } from './tokens';
 import { UsuarioPublico, VistaUsuario } from './usuario-publico';
 import { Usuario, UsuariosRepo } from './usuarios.repo';
@@ -34,6 +35,7 @@ export class SesionesService {
     private readonly jwt: JwtService,
     private readonly usuarios: UsuariosRepo,
     private readonly vista: VistaUsuario,
+    private readonly revocadas: Revocadas,
   ) {}
 
   async crear(u: Usuario): Promise<SesionNueva> {
@@ -65,13 +67,15 @@ export class SesionesService {
   async cerrar(sid: string): Promise<void> {
     await this.db.update(refreshTokens).set({ revokedAt: new Date() })
       .where(and(eq(refreshTokens.id, sid), isNull(refreshTokens.revokedAt)));
+    this.revocadas.agregar([sid]);
   }
 
   /** Cierra todas las sesiones de la cuenta, salvo (opcional) la actual. */
   async cerrarTodas(userId: string, salvo?: string): Promise<void> {
-    await this.db.update(refreshTokens).set({ revokedAt: new Date() }).where(and(
+    const cerradas = await this.db.update(refreshTokens).set({ revokedAt: new Date() }).where(and(
       eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt),
       salvo ? ne(refreshTokens.id, salvo) : undefined,
-    ));
+    )).returning({ id: refreshTokens.id });
+    this.revocadas.agregar(cerradas.map((c) => c.id));
   }
 }

@@ -9,7 +9,11 @@ export interface UsuarioPublico {
   email: string;
   firstName: string | null;
   lastName: string | null;
-  psnNpsso: string | null;
+  /**
+   * Si hay token de PSN guardado. El token en sí no sale nunca de la API: da
+   * acceso a la cuenta de Sony, y el front solo necesita saber si existe.
+   */
+  psnVinculado: boolean;
   /** false en cuentas que solo entran con Google (no pueden cambiar contraseña) */
   tienePassword: boolean;
   esDemo: boolean;
@@ -32,7 +36,7 @@ export class VistaUsuario {
   de(u: Usuario): UsuarioPublico {
     return {
       id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName,
-      psnNpsso: u.psnNpsso, tienePassword: !!u.passwordHash, esDemo: this.esDemo(u),
+      psnVinculado: !!u.psnNpsso?.trim(), tienePassword: !!u.passwordHash, esDemo: this.esDemo(u),
     };
   }
 }

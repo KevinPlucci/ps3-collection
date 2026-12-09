@@ -1,5 +1,6 @@
 // Cuentas: registro, confirmación, login, sesiones, recuperación, Google y Ajustes → Cuenta.
 import bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'node:crypto';
 import { auth, crearEntorno, cuentaNueva, DEMO, Entorno, tokenDelMail } from './entorno';
 import { NPSSO, PERFILES_GOOGLE } from './externos-falsos';
 
@@ -121,8 +122,8 @@ describe('cuentas', () => {
 
   describe('Google', () => {
     /** Recorre el flujo entero como lo haría el navegador; devuelve a dónde vuelve. */
-    async function entrarConGoogle(code: string, vuelta?: string): Promise<URL> {
-      const ida = await api().get('/auth/google').query(vuelta ? { vuelta } : {}).expect(302);
+    async function entrarConGoogle(code: string, vuelta?: string, reto?: string): Promise<URL> {
+      const ida = await api().get('/auth/google').query({ ...(vuelta && { vuelta }), ...(reto && { reto }) }).expect(302);
       const aGoogle = new URL(ida.headers.location);
       expect(aGoogle.origin).toBe('https://accounts.google.com');
       expect(aGoogle.searchParams.get('redirect_uri')).toBe('https://api.test/auth/google/vuelta');
@@ -159,13 +160,23 @@ describe('cuentas', () => {
       await api().post('/auth/login').send({ email: u.email, password: u.password }).expect(200);
     });
 
-    it('la app de Android vuelve a su link propio (Google no deja entrar desde un WebView)', async () => {
+    it('la app de Android vuelve a su link propio y el código solo sirve con su verificador PKCE', async () => {
       PERFILES_GOOGLE['code-app'] = { sub: 'g-app', email: 'android@gmail.com', email_verified: true };
-      const destino = await entrarConGoogle('code-app', 'ar.ps3coleccion.app://auth');
+      const verificador = randomBytes(32).toString('base64url');
+      const reto = createHash('sha256').update(verificador).digest('base64url');
+      const destino = await entrarConGoogle('code-app', 'ar.ps3coleccion.app://auth', reto);
       expect(destino.href).toMatch(/^ar\.ps3coleccion\.app:\/\/auth\/entrar#google=/);
       const codigo = new URLSearchParams(destino.hash.slice(1)).get('google')!;
-      const { body } = await api().post('/auth/google/canje').send({ token: codigo }).expect(200);
+      // otra app que intercepte el link no tiene el verificador
+      await api().post('/auth/google/canje').send({ token: codigo }).expect(400);
+      await api().post('/auth/google/canje').send({ token: codigo, verificador: 'x'.repeat(43) }).expect(400);
+      const { body } = await api().post('/auth/google/canje').send({ token: codigo, verificador }).expect(200);
       expect(body.user.email).toBe('android@gmail.com');
+    });
+
+    it('la app de Android sin reto PKCE no puede empezar el login', async () => {
+      const r = await api().get('/auth/google').query({ vuelta: 'ar.ps3coleccion.app://auth' }).expect(400);
+      expect(r.body.code).toBe('google_pkce');
     });
 
     it('no vincula si Google no verificó el email, y no acepta un origen fuera de la lista', async () => {
@@ -195,9 +206,11 @@ describe('cuentas', () => {
       const u = await cuentaNueva(e);
       await api().patch('/cuenta').set(auth(u.token)).send({ psnNpsso: 'corto' }).expect(400);
       const r = await api().patch('/cuenta').set(auth(u.token)).send({ firstName: 'Kevin', lastName: 'P', psnNpsso: NPSSO }).expect(200);
-      expect(r.body).toMatchObject({ firstName: 'Kevin', lastName: 'P', psnNpsso: NPSSO });
+      expect(r.body).toMatchObject({ firstName: 'Kevin', lastName: 'P', psnVinculado: true });
+      // el token de PSN se guarda pero no vuelve nunca al front
+      expect(JSON.stringify(r.body)).not.toContain(NPSSO);
       const borrado = await api().patch('/cuenta').set(auth(u.token)).send({ psnNpsso: '' }).expect(200);
-      expect(borrado.body.psnNpsso).toBeNull();
+      expect(borrado.body.psnVinculado).toBe(false);
     });
 
     it('cambia la contraseña solo con la actual correcta y cierra las otras sesiones', async () => {

@@ -1,6 +1,6 @@
 import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { IsOptional, IsString, Length } from 'class-validator';
+import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { CuentaService } from '../auth/cuenta.service';
 import { Sesion, SesionActual } from '../auth/decoradores';
 import { NPSSO_RE } from '../auth/dto';
@@ -8,10 +8,11 @@ import { FETCH, Fetch } from '../common/fetch';
 import { PsnApiError, accessToken, gameTrophies, listPs3Games } from './psn';
 
 class TrofeosDto {
-  @IsString() @Length(1, 40)
+  // va dentro de la URL de Sony: solo el formato real (NPWR12345_00), nada de "../"
+  @IsString() @Matches(/^NPWR\d{5}_\d{2}$/, { message: 'Ese juego no tiene un id de PSN válido.' })
   npCommId: string;
 
-  @IsOptional() @IsString() @Length(0, 40)
+  @IsOptional() @IsString() @Matches(/^[A-Z0-9,]{0,40}$/)
   platform?: string;
 }
 

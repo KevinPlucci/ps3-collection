@@ -45,9 +45,16 @@ export class TokenDto {
   token: string;
 }
 
+/** Canje del login con Google; la app de Android suma su verificador PKCE (RFC 7636). */
+export class CanjeDto extends TokenDto {
+  @IsOptional() @IsString() @Matches(/^[A-Za-z0-9._~-]{43,128}$/)
+  verificador?: string;
+}
+
 export class RefreshDto {
-  @IsString() @Length(20, 200)
-  refreshToken: string;
+  /** La app de Android lo manda acá; la web lo tiene en una cookie httpOnly. */
+  @IsOptional() @IsString() @Length(20, 200)
+  refreshToken?: string;
 }
 
 export class NuevaPasswordDto extends TokenDto {

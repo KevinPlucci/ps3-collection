@@ -76,7 +76,7 @@ export function provideFakeBackend(api: FakeApi, uid: string | null, opts: { psn
       useValue: {
         ready: signal(true),
         user: signal(uid ? { id: uid } : null),
-        psnToken: signal(opts.psnToken ?? null),
+        psnVinculado: signal(!!opts.psnToken),
       },
     },
   ];

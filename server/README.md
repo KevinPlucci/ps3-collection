@@ -55,23 +55,25 @@ Los errores vuelven como `{ code, message }`, con `message` en español listo pa
 | `POST /auth/confirmar` | `token` (del link `/entrar?confirmar=…`) | sesión |
 | `POST /auth/reenviar-confirmacion` | `email` | 204 |
 | `POST /auth/login` | `email, password` | sesión |
-| `POST /auth/renovar` | `refreshToken` | sesión nueva (el refresh viejo deja de servir) |
-| `POST /auth/logout` | (con sesión) | 204 |
+| `POST /auth/renovar` | `refreshToken` (la web: vacío, va en la cookie) | sesión nueva (el refresh viejo deja de servir) |
+| `POST /auth/logout` | (con sesión) | 204; el JWT de acceso deja de servir en el momento |
 | `POST /auth/recuperar` | `email` | 204 (igual si el email no existe) |
 | `POST /auth/recuperar/nueva` | `token` (del link `/entrar?recuperar=…`), `password` | sesión |
-| `GET /auth/google/estado` | | `{ habilitado }` |
-| `GET /auth/google?vuelta=<origen>` | | redirige a Google; vuelve a `<origen>/entrar#google=<código>` |
-| `POST /auth/google/canje` | `token` (el código) | sesión |
+| `GET /auth/google/estado` | | `{ habilitado }` (límite propio: 120 por minuto) |
+| `GET /auth/google?vuelta=<origen>&reto=<pkce>` | | redirige a Google; vuelve a `<origen>/entrar#google=<código>`. La app de Android tiene que mandar `reto` (PKCE S256) |
+| `POST /auth/google/canje` | `token` (el código), `verificador?` (PKCE, obligatorio si hubo `reto`) | sesión |
 
 Sesión: `{ accessToken, expiresIn, refreshToken, user }`. El JWT de acceso dura 15 minutos;
 el refresh token, 60 días, y se rota en cada renovación (si reaparece uno ya rotado, se
-cierran todas las sesiones de la cuenta).
+cierran todas las sesiones de la cuenta). A los pedidos que llegan por el proxy de la web
+(header `X-Proxy-Secreto` = `PROXY_SECRETO`) el refresh token no va en el cuerpo: va en la
+cookie `ps3_rt` (httpOnly, Secure, SameSite=Strict, Path=/api/auth). Ver TECNICO.md §4.
 
 ### Cuenta
 
 | Ruta | Cuerpo |
 |---|---|
-| `GET /cuenta` | → `{ id, email, firstName, lastName, psnNpsso, tienePassword, esDemo }` |
+| `GET /cuenta` | → `{ id, email, firstName, lastName, psnVinculado, tienePassword, esDemo }` (el token de PSN no se devuelve nunca) |
 | `PATCH /cuenta` | `firstName?, lastName?, psnNpsso?` (`''` lo borra) |
 | `POST /cuenta/password` | `actual, nueva` (cierra las otras sesiones) |
 | `POST /cuenta/borrar` | `password` (borra la cuenta y todos sus datos) |

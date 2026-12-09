@@ -10,6 +10,7 @@ import { CuentaService } from './cuenta.service';
 import { GoogleService } from './google.service';
 import { JwtGuard } from './jwt.guard';
 import { LinksService } from './links.service';
+import { Revocadas } from './revocadas';
 import { SesionesService } from './sesiones.service';
 import { VistaUsuario } from './usuario-publico';
 import { UsuariosRepo } from './usuarios.repo';
@@ -29,7 +30,7 @@ import { UsuariosRepo } from './usuarios.repo';
   ],
   controllers: [AuthController, CuentaController],
   providers: [
-    AuthService, CuentaService, SesionesService, LinksService, GoogleService, UsuariosRepo, VistaUsuario,
+    AuthService, CuentaService, SesionesService, Revocadas, LinksService, GoogleService, UsuariosRepo, VistaUsuario,
     // toda ruta pide sesión salvo las @Publico()
     { provide: APP_GUARD, useClass: JwtGuard },
   ],

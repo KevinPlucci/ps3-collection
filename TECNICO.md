@@ -63,7 +63,7 @@ Servicios principales de `core/`:
 | Archivo | Qué hace |
 |---|---|
 | `api/api.service.ts` | Cliente HTTP: token, renovación (una a la vez, también entre pestañas) y errores `ErrorApi` en español |
-| `api/sesion.store.ts` | Guarda la sesión y la comparte entre pestañas (evento `storage`) |
+| `api/sesion.store.ts` | Guarda la cuenta (y en Android el refresh token); el JWT de acceso solo en memoria |
 | `api/canal-sync.ts` | Protocolo de sync de un recurso: `GET` todo, `PATCH {upsert, remove}` en tandas, pendientes y orden |
 | `auth.service.ts` | Entrar, registrarse, links de los emails, Google y la cuenta (Ajustes) |
 | `catalog.service.ts` | Carga `assets/catalog.json` y arma búsqueda, años y regiones |
@@ -100,6 +100,30 @@ Sesión: un JWT de acceso de 15 minutos y un refresh token opaco (60 días) que 
 rota en cada renovación. `ApiService` renueva antes de que venza o ante un 401, una
 sola vez aunque haya pedidos en paralelo, y entre pestañas lo ordena con Web Locks.
 
+Dónde vive cada token:
+
+| | Web publicada | App de Android | Web en desarrollo |
+|---|---|---|---|
+| Camino a la API | `/api/*` → `functions/api/[[ruta]].ts` → Render | directo a Render | directo a `localhost:3000` |
+| JWT de acceso | solo en memoria | solo en memoria | solo en memoria |
+| Refresh token | cookie `ps3_rt` httpOnly, Secure, SameSite=Strict, Path=/api/auth | almacenamiento privado de la app | localStorage |
+| localStorage `ps3_sesion_v1` | solo los datos de la cuenta | cuenta + refresh token | cuenta + refresh token |
+
+La web pasa por el proxy porque la API está en otro dominio y una cookie suya sería
+de terceros (los navegadores la bloquean). La API entrega la sesión en cookie solo a
+pedidos con `X-Proxy-Secreto` válido (`PROXY_SECRETO`, igual en Cloudflare Pages y en
+Render), y solo a esos les cree la IP del visitante (`X-Cliente-IP`) para los límites
+por IP. Un pedido directo con esos headers falsos se trata como cualquier otro.
+Las sesiones guardadas por versiones anteriores (tokens en localStorage) pasan solas
+a la cookie en la primera renovación.
+
+Otras defensas: cerrar sesión, cambiar la contraseña o borrar la cuenta invalida en
+el momento los JWT de esas sesiones (lista en memoria de la API, `Revocadas`); el
+login con Google de la app usa PKCE (el código de un solo uso no sirve sin el
+verificador que guardó la app); el token de PSN se guarda pero nunca vuelve al front
+(`psnVinculado: boolean`). Las pruebas de todo esto están en
+`server/test/seguridad.e2e-spec.ts`.
+
 ## 5. API y base de datos
 
 Todo está en [server/README.md](server/README.md): endpoints, tablas, migraciones
@@ -116,6 +140,11 @@ Todo está en [server/README.md](server/README.md): endpoints, tablas, migracion
 
 ## 6. Pages Functions
 
+- **`/api/<ruta>`**: la API, del mismo sitio que la web (ver §4: sesión en cookie
+  httpOnly). Pasa solo `Authorization`, `Content-Type`, `Accept` y la cookie
+  `ps3_rt`; suma `X-Proxy-Secreto` y `X-Cliente-IP`. Rechaza con 403 los pedidos
+  que cambian datos desde otro sitio (`Origin` o `Sec-Fetch-Site`). Variables de
+  Cloudflare: `PROXY_SECRETO` (secreta, obligatoria) y `API_ORIGEN` (opcional).
 - **`/cover/<idioma>/<serial>.jpg`**: proxy de carátulas de GameTDB con caché en
   Cloudflare. El idioma de cada carátula está resuelto de antemano en el campo `c`
   de `catalog.json` (una sola URL por edición, o ninguna si no tiene arte).
@@ -129,6 +158,9 @@ existen: `ORIGEN_FUNCIONES` (en `models.ts`) las pide al sitio publicado.
 
 ## 7. Escáner y códigos de barras
 
+- `LectorCamara` (`features/scanner/lector-camara.ts`) prende la cámara, analiza
+  un cuadro cada 350 ms y avisa cada código válido; después queda en pausa hasta
+  `seguir()`. La página solo decide qué hacer con el código.
 - Detector nativo si el navegador lo trae (Chrome en Android y Mac). Si no (Chrome
   en Windows, Safari, Firefox), ZXing en WebAssembly, servido desde `assets/zxing/`
   y cargado recién al prender la cámara.

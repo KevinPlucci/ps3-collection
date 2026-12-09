@@ -92,15 +92,15 @@
           <a href="https://www.playstation.com" target="_blank">{{ 'playstation.com' | t }}</a> {{ 'y después' | t }}
           <a href="https://ca.account.sony.com/api/v1/ssocookie" target="_blank">{{ 'abrí este enlace' | t }}</a> {{ 'para copiar tu token (npsso). Vence cada ~2 meses.' | t }}
         </p>
-        @if (auth.psnToken()) {
+        @if (auth.psnVinculado()) {
           <p class="ok">{{ '✓ Cuenta PSN vinculada (token cargado)' | t }}</p>
         }
         <form class="psn-form" (submit)="$event.preventDefault(); savePsn(npssoInput)">
           <input #npssoInput name="npsso" type="password" autocomplete="off" maxlength="200"
-                 [value]="auth.psnToken() ?? ''" [class.bad]="!!psnErr()" (input)="psnErr.set(null)"
-                 [placeholder]="'Pegá acá tu token npsso (64 caracteres)' | t" />
+                 [class.bad]="!!psnErr()" (input)="psnErr.set(null)"
+                 [placeholder]="(auth.psnVinculado() ? 'Token guardado. Pegá uno nuevo para reemplazarlo' : 'Pegá acá tu token npsso (64 caracteres)') | t" />
           <ion-button type="submit" size="small" [disabled]="busy()">{{ 'Guardar' | t }}</ion-button>
-          @if (auth.psnToken()) {
+          @if (auth.psnVinculado()) {
             <ion-button type="button" size="small" fill="outline" color="medium"
                         [disabled]="busy()" (click)="clearPsn(npssoInput)">{{ 'Desvincular' | t }}</ion-button>
           }
