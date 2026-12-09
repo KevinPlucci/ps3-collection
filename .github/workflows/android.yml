@@ -40,7 +40,7 @@ jobs:
           CODE=$(( GITHUB_RUN_NUMBER + 3 ))
           echo "APP_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
           echo "APP_VERSION_NAME=2.$CODE" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
