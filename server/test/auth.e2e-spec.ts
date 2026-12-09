@@ -159,6 +159,15 @@ describe('cuentas', () => {
       await api().post('/auth/login').send({ email: u.email, password: u.password }).expect(200);
     });
 
+    it('la app de Android vuelve a su link propio (Google no deja entrar desde un WebView)', async () => {
+      PERFILES_GOOGLE['code-app'] = { sub: 'g-app', email: 'android@gmail.com', email_verified: true };
+      const destino = await entrarConGoogle('code-app', 'ar.ps3coleccion.app://auth');
+      expect(destino.href).toMatch(/^ar\.ps3coleccion\.app:\/\/auth\/entrar#google=/);
+      const codigo = new URLSearchParams(destino.hash.slice(1)).get('google')!;
+      const { body } = await api().post('/auth/google/canje').send({ token: codigo }).expect(200);
+      expect(body.user.email).toBe('android@gmail.com');
+    });
+
     it('no vincula si Google no verificó el email, y no acepta un origen fuera de la lista', async () => {
       const u = await cuentaNueva(e);
       PERFILES_GOOGLE['code-3'] = { sub: 'g-3', email: u.email, email_verified: false };

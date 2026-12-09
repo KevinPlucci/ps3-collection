@@ -10,6 +10,12 @@ const AUTORIZAR = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
 
 /**
+ * La app de Android: abre Google en el navegador del celular (Google no deja
+ * entrar desde un WebView) y vuelve a la app con este link propio.
+ */
+export const VUELTA_APP = 'ar.ps3coleccion.app://auth';
+
+/**
  * Login con Google (OAuth 2.0, flujo "authorization code") sin librerías:
  *  1. /auth/google redirige a Google con un `state` firmado y una cookie con su nonce
  *  2. Google vuelve a /auth/google/vuelta con ?code&state
@@ -35,7 +41,7 @@ export class GoogleService {
   /** URL de Google, el nonce para la cookie y a qué front volver. */
   async inicio(vuelta?: string): Promise<{ url: string; nonce: string }> {
     const g = this.credenciales();
-    const destino = vuelta && this.config.corsOrigins.includes(vuelta) ? vuelta : this.config.frontUrl;
+    const destino = vuelta && (vuelta === VUELTA_APP || this.config.corsOrigins.includes(vuelta)) ? vuelta : this.config.frontUrl;
     const nonce = tokenAleatorio();
     const state = await this.jwt.signAsync({ n: nonce, v: destino }, { expiresIn: '10m' });
     const q = new URLSearchParams({

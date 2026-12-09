@@ -1,9 +1,18 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
+import { App } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { environment } from '../../environments/environment';
 import { ApiService, ErrorApi, mensajeDe } from './api/api.service';
 import { SesionNueva, SesionStore, Usuario } from './api/sesion.store';
 
 const LS_RECENT = 'ps3_ultimos_usuarios_v1';
+
+/**
+ * La app de Android entra con Google desde el navegador del celular (Google no
+ * deja hacerlo dentro de un WebView) y la API la devuelve a este link propio.
+ */
+const VUELTA_APP = 'ar.ps3coleccion.app://auth';
 
 /** Usuario recordado en ESTA PC (solo email y nombre; jamás la contraseña). */
 export interface RecentUser {
@@ -59,8 +68,17 @@ export class AuthService {
 
   private tokenRecuperacion: string | null = null;
 
+  private readonly zone = inject(NgZone);
+
   constructor() {
     void this.arrancar();
+    if (Capacitor.isNativePlatform()) {
+      void App.addListener('appUrlOpen', ({ url }) => {
+        if (!url.startsWith(VUELTA_APP)) return;
+        void Browser.close().catch(() => undefined);
+        this.zone.run(() => void this.procesarVuelta(new URLSearchParams(), new URLSearchParams(url.split('#')[1] ?? '')));
+      });
+    }
   }
 
   private async arrancar(): Promise<void> {
@@ -96,6 +114,14 @@ export class AuthService {
     // que un F5 no vuelva a gastar el token
     history.replaceState(history.state, '', location.pathname);
     (window as { __initialSearch?: string }).__initialSearch = '';
+    await this.procesarVuelta(query, hash);
+  }
+
+  private async procesarVuelta(query: URLSearchParams, hash: URLSearchParams): Promise<void> {
+    const confirmar = query.get('confirmar');
+    const recuperar = query.get('recuperar');
+    const google = hash.get('google');
+    const error = hash.get('error');
 
     if (recuperar) {
       this.tokenRecuperacion = recuperar;
@@ -145,6 +171,11 @@ export class AuthService {
   signInWithGoogle(): string | null {
     if (!this.api.configurada) return 'La sincronización no está configurada.';
     if (!this.googleHabilitado()) return 'El acceso con Google todavía no está habilitado.';
+    if (Capacitor.isNativePlatform()) {
+      // vuelve por appUrlOpen (ver el constructor)
+      void Browser.open({ url: this.api.url(`/auth/google?vuelta=${encodeURIComponent(VUELTA_APP)}`) });
+      return null;
+    }
     location.assign(this.api.url(`/auth/google?vuelta=${encodeURIComponent(location.origin)}`));
     return null;
   }
