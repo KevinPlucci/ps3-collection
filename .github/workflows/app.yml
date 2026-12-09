@@ -2,7 +2,7 @@ name: App
 
 on:
   push:
-    branches: [main, frontend-propio]
+    branches: [main]
     paths-ignore: ['server/**', '**/*.md', 'docs/**']
   pull_request:
 

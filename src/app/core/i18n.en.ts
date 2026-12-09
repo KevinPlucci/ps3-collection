@@ -536,6 +536,11 @@ export const EN: Record<string, string> = {
   'Los precios (presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. En pesos, la cotización se actualiza sola con el dólar que elijas (o la escribís vos).':
     'Prices (wishlist budget and max price) are stored in dollars; here you choose how to see them. In pesos, the rate updates itself with the dollar you pick (or you type it).',
   'Dólar': 'Dollar',
+  'Hay una versión nueva de la app ({0}).': 'A new version of the app is available ({0}).',
+  'Descargar': 'Download',
+  'App de Android:': 'Android app:',
+  'instalada': 'installed',
+  'Descargar la versión': 'Download version',
   'Hay una versión nueva de la app.': 'A new version of the app is available.',
   'Después': 'Later',
   'Compartir lista': 'Share list',

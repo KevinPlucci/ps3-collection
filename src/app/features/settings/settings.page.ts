@@ -12,6 +12,7 @@ import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { MonedaService, TIPOS_DOLAR } from '../../core/moneda.service';
+import { ApkUpdateService } from '../../core/apk-update.service';
 import { PsnService, TextoSyncPsn } from '../../core/psn.service';
 import { ThemeService } from '../../core/theme.service';
 import { LIMITE, errorNombre, errorNpsso, extraerNpsso, normalizarNombre, passwordOk } from '../../core/validacion';
@@ -47,6 +48,7 @@ export class SettingsPage {
   protected readonly theme = inject(ThemeService);
   protected readonly moneda = inject(MonedaService);
   protected readonly TIPOS_DOLAR = TIPOS_DOLAR;
+  protected readonly apk = inject(ApkUpdateService);
   private readonly psn = inject(PsnService);
   protected readonly version = VERSION;
   protected readonly idioma = idioma;

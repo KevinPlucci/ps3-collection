@@ -5,6 +5,7 @@ import { IonApp, IonRouterOutlet, ToastController } from '@ionic/angular/standal
 import { t } from './core/i18n';
 import { AuthService } from './core/auth.service';
 import { BarcodeService } from './core/barcode.service';
+import { ApkUpdateService } from './core/apk-update.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
@@ -21,6 +22,8 @@ import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
 export class AppComponent {
   constructor() {
     const catalog = inject(CatalogService);
+    // app de Android: avisa si hay una APK más nueva publicada
+    inject(ApkUpdateService).iniciar();
 
     // Instanciar acá (root) los tres servicios ligados a la cuenta, en vez de
     // dejar que cada uno se construya recién cuando una pantalla los inyecta:

@@ -276,6 +276,14 @@
         <b>{{ 'Mi Colección PS3' | t }}</b> {{ '· versión' | t }} {{ version }} {{ '· catálogo físico mundial:' | t }} {{ catalog.games().length | number }} {{ 'juegos ·' | t }}
         {{ catalog.totalEditions() | number }} {{ 'ediciones · 5 regiones.' | t }}
       </p>
+      @if (apk.instalada(); as v) {
+        <p class="muted small">
+          {{ 'App de Android:' | t }} {{ v }} {{ 'instalada' | t }}.
+          @if (apk.nueva(); as n) {
+            <ion-button size="small" fill="outline" (click)="apk.descargar()">{{ 'Descargar la versión' | t }} {{ n.nombre }}</ion-button>
+          }
+        </p>
+      }
 
       <h3 class="sub">{{ 'De dónde salen los datos' | t }}</h3>
       <ul class="fuentes">
