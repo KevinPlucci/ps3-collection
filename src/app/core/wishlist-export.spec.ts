@@ -17,7 +17,7 @@ const usd = (n: number) => `US$ ${n}`;
 describe('exportar la wishlist', () => {
   it('CSV con edición buscada, prioridad y tope (comillas escapadas, BOM para Excel)', () => {
     const csv = wishlistCsv(filas, usd);
-    expect(csv.startsWith('﻿')).toBeTrue();
+    expect(csv.startsWith('﻿')).toBe(true);
     const lineas = csv.slice(1).split('\r\n');
     expect(lineas[0]).toBe('Juego;Edición buscada;Prioridad;Precio máximo (US$);Precio máximo;Agregado');
     expect(lineas[1]).toBe('"Batman: Arkham City GOTY";"BLUS30978 (América)";Alta;20,5;"US$ 20.5";2026-12-01');

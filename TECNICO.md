@@ -12,7 +12,7 @@ Cómo está hecha, cómo se corre y cómo se publica. Qué hace cada pantalla es
 | API y cuentas | NestJS 12 + PostgreSQL 18 + Drizzle, sesiones JWT con refresh rotativo ([server/README.md](server/README.md)) |
 | Hosting | Cloudflare Pages (`www/`) + Pages Functions (`functions/`); API en Render, base en Neon |
 | Emails | Brevo (confirmación y recuperación de contraseña) |
-| Tests | Karma/Jasmine (unitarios), Jest + Postgres embebido (API), Playwright (punta a punta) |
+| Tests | Vitest + jsdom (unitarios; `src/test-setup.ts` hace fallar las imágenes como sin red), Jest + Postgres embebido (API), Playwright (punta a punta) |
 | Lector de códigos | `BarcodeDetector` nativo o ZXing en WebAssembly (`barcode-detector`) |
 
 Producción: <https://ps3-collection.pages.dev> (rama `main`).
@@ -25,7 +25,7 @@ npm install          # dependencias
 npx ionic serve      # dev server con recarga en vivo (/cover/* va al proxy de producción)
 npx ng build         # build de producción (sale en www/)
 npx ng lint
-npx ng test --watch=false --browsers=ChromeHeadless   # tests unitarios (Karma)
+npx ng test --watch=false   # tests unitarios (Vitest + jsdom)
 npx playwright test                                   # punta a punta: app (:8100) + API (:3000)
 ```
 

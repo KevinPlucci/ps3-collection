@@ -6,7 +6,7 @@ import {
 describe('validacion', () => {
   it('email: acepta los normales', () => {
     for (const e of ['nombre@gmail.com', 'a.b+ps3@mail.com.ar', 'x_y-z@sub.dominio.io', ' Kevin@Hotmail.com ']) {
-      expect(errorEmail(e)).withContext(e).toBeNull();
+      expect(errorEmail(e), e).toBeNull();
     }
     expect(normalizarEmail(' Kevin@Hotmail.COM ')).toBe('kevin@hotmail.com');
   });
@@ -19,26 +19,26 @@ describe('validacion', () => {
       'nombre@gmail.c0m', '<script>@x.com', 'ñandú@gmail.com', 'a'.repeat(65) + '@gmail.com',
       'a@' + 'b'.repeat(250) + '.com',
     ];
-    for (const e of malos) expect(errorEmail(e)).withContext(e).not.toBeNull();
+    for (const e of malos) expect(errorEmail(e), e).not.toBeNull();
   });
 
   it('nombre y apellido: letras, con tildes, apóstrofos y guiones entre palabras', () => {
     for (const n of ['Kevin', 'José María', "O'Connor", 'Pérez-Ñúñez', 'Zoë']) {
-      expect(errorNombre(n, 'nombre')).withContext(n).toBeNull();
+      expect(errorNombre(n, 'nombre'), n).toBeNull();
     }
     for (const n of ['', 'K', 'Kevin2', 'Kev!n', '-Kevin', 'Kevin-', "Ke''vin", '<b>', 'a'.repeat(41)]) {
-      expect(errorNombre(n, 'nombre')).withContext(n).not.toBeNull();
+      expect(errorNombre(n, 'nombre'), n).not.toBeNull();
     }
     expect(normalizarNombre('  José   María ')).toBe('José María');
   });
 
   it('contraseña: 8 a 72, 4 letras, 2 números, 1 especial, sin espacios en los bordes', () => {
-    expect(passwordOk('abcd12!x')).toBeTrue();
-    expect(passwordOk('abc12!x')).toBeFalse();
-    expect(passwordOk('abcdefg!')).toBeFalse();
-    expect(passwordOk('abcd1234')).toBeFalse();
-    expect(passwordOk(' abcd12!x')).toBeFalse();
-    expect(reglasPassword('ab!1' + 'x'.repeat(69)).len).toBeFalse();
+    expect(passwordOk('abcd12!x')).toBe(true);
+    expect(passwordOk('abc12!x')).toBe(false);
+    expect(passwordOk('abcdefg!')).toBe(false);
+    expect(passwordOk('abcd1234')).toBe(false);
+    expect(passwordOk(' abcd12!x')).toBe(false);
+    expect(reglasPassword('ab!1' + 'x'.repeat(69)).len).toBe(false);
   });
 
   it('npsso: 64 letras y números; acepta pegar la respuesta de Sony entera', () => {
@@ -74,7 +74,7 @@ describe('validacion', () => {
 
   it('respaldo: sanea la wishlist y descarta vínculos inválidos', () => {
     expect(sanearWishItem({ k: 'demonssouls', priority: 9, region: 'MARTE', maxPrice: -3, extra: 'x' }))
-      .toEqual(jasmine.objectContaining({ k: 'demonssouls', priority: 3 }));
+      .toEqual(expect.objectContaining({ k: 'demonssouls', priority: 3 }));
     const w = sanearWishItem({ k: 'gt6', priority: 1, region: 'PAL', maxPrice: 30, added: '2026-01-02T10:00' });
     expect(w).toEqual({ k: 'gt6', priority: 1, region: 'PAL', maxPrice: 30, added: '2026-01-02' });
     expect(Object.keys(sanearWishItem({ k: 'a', extra: 1 })!)).not.toContain('extra');
@@ -83,8 +83,8 @@ describe('validacion', () => {
     expect(sanearWishItem({ k: 'gt6', serial: "x'; drop table--" })?.serial).toBeUndefined();
     expect(sanearWishItem({ k: 5 })).toBeNull();
     expect(sanearWishItem('texto')).toBeNull();
-    expect(vinculoValido('4006381333931', 'BLUS30490')).toBeTrue();
-    expect(vinculoValido('abc', 'BLUS30490')).toBeFalse();
-    expect(vinculoValido('4006381333931', '<img src=x>')).toBeFalse();
+    expect(vinculoValido('4006381333931', 'BLUS30490')).toBe(true);
+    expect(vinculoValido('abc', 'BLUS30490')).toBe(false);
+    expect(vinculoValido('4006381333931', '<img src=x>')).toBe(false);
   });
 });

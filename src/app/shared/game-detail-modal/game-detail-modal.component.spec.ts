@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ModalController } from '@ionic/angular';
@@ -19,13 +20,13 @@ describe('GameDetailModalComponent (las 3 tarjetas)', () => {
   const el = () => f.nativeElement as HTMLElement;
   const selectores = () => Array.from(el().querySelectorAll('.sel-card')) as HTMLButtonElement[];
 
-  let modal: { create: jasmine.Spy; dismiss: jasmine.Spy };
+  let modal: { create: Mock; dismiss: Mock };
 
   beforeEach(() => {
     LS.forEach((k) => localStorage.removeItem(k));
     modal = {
-      create: jasmine.createSpy('create').and.resolveTo({ present: () => Promise.resolve() }),
-      dismiss: jasmine.createSpy('dismiss').and.resolveTo(true),
+      create: vi.fn().mockResolvedValue({ present: () => Promise.resolve() }),
+      dismiss: vi.fn().mockResolvedValue(true),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -82,6 +83,6 @@ describe('GameDetailModalComponent (las 3 tarjetas)', () => {
     (Array.from(el().querySelectorAll('app-info-card .pill')) as HTMLElement[])
       .find((b) => b.textContent?.includes('Ver ediciones'))!.click();
     await f.whenStable();
-    expect(modal.create).toHaveBeenCalledWith(jasmine.objectContaining({ componentProps: { game: GAME } }));
+    expect(modal.create).toHaveBeenCalledWith(expect.objectContaining({ componentProps: { game: GAME } }));
   });
 });

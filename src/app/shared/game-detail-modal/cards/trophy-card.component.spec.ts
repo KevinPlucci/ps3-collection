@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ChecklistService } from '../../../core/checklist.service';
 import { Game } from '../../../core/models';
@@ -13,7 +14,7 @@ const LS = ['ps3_checklists_v1', 'ps3_checklists_last_uid', 'ps3_checklists_pend
 
 describe('TrophyCardComponent (pestaña Trofeos)', () => {
   let f: ComponentFixture<TrophyCardComponent>;
-  let psn: { forGame: jasmine.Spy; importTrophies: jasmine.Spy; progress: () => Map<string, unknown> };
+  let psn: { forGame: Mock; importTrophies: Mock; progress: () => Map<string, unknown> };
   const el = () => f.nativeElement as HTMLElement;
   const filas = () => Array.from(el().querySelectorAll('.tro-row')) as HTMLElement[];
   const texto = (sel: string) => el().querySelector(sel)?.textContent?.trim() ?? '';
@@ -27,8 +28,8 @@ describe('TrophyCardComponent (pestaña Trofeos)', () => {
   beforeEach(() => {
     LS.forEach((k) => localStorage.removeItem(k));
     psn = {
-      forGame: jasmine.createSpy('forGame').and.returnValue({ progress: 29, earned: 1, total: 3 }),
-      importTrophies: jasmine.createSpy('importTrophies'),
+      forGame: vi.fn().mockReturnValue({ progress: 29, earned: 1, total: 3 }),
+      importTrophies: vi.fn(),
       progress: () => new Map(),
     };
     TestBed.configureTestingModule({ providers: [provideApiOffline(), { provide: PsnService, useValue: psn }] });
@@ -99,7 +100,7 @@ describe('TrophyCardComponent (pestaña Trofeos)', () => {
   });
 
   it('«Importar de PSN» llama al servicio y resume lo que pasó', async () => {
-    psn.importTrophies.and.resolveTo({ added: 2, updated: 1, total: 3 });
+    psn.importTrophies.mockResolvedValue({ added: 2, updated: 1, total: 3 });
     (el().querySelector('.row .pill') as HTMLButtonElement).click();
     await f.whenStable();
     f.detectChanges();
@@ -108,13 +109,13 @@ describe('TrophyCardComponent (pestaña Trofeos)', () => {
   });
 
   it('si PSN falla, muestra el mensaje y vuelve a habilitar el botón', async () => {
-    psn.importTrophies.and.rejectWith(new PsnError('Tu token de PSN venció'));
+    psn.importTrophies.mockRejectedValue(new PsnError('Tu token de PSN venció'));
     const boton = el().querySelector('.row .pill') as HTMLButtonElement;
     boton.click();
     await f.whenStable();
     f.detectChanges();
     expect(el().textContent).toContain('Tu token de PSN venció');
-    expect(boton.disabled).toBeFalse();
+    expect(boton.disabled).toBe(false);
   });
 
   it('el resumen distingue nuevos, actualizados y al día', () => {

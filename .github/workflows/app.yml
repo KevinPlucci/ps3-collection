@@ -21,7 +21,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx ng lint
-      - run: npx ng test --watch=false --browsers=ChromeHeadless
+      - run: npx ng test --watch=false
       - run: npx ng build
 
   # La app contra la API real. Necesita server/: corre una vez unidas las ramas.

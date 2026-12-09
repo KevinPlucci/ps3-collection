@@ -1,5 +1,6 @@
+import type { Mock } from 'vitest';
 import { signal } from '@angular/core';
-import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { GameInfoService } from '../../../core/game-info.service';
 import { Game } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
@@ -14,7 +15,7 @@ const GAME: Game = {
 
 describe('InfoCardComponent (pestaña Información)', () => {
   let f: ComponentFixture<InfoCardComponent>;
-  let psn: { progress: ReturnType<typeof signal>; forGame: jasmine.Spy; importAll: jasmine.Spy };
+  let psn: { progress: ReturnType<typeof signal>; forGame: Mock; importAll: Mock };
   const el = () => f.nativeElement as HTMLElement;
   const fact = (etiqueta: string) =>
     (Array.from(el().querySelectorAll('.fact')) as HTMLElement[]).find((x) => x.textContent?.includes(etiqueta))?.textContent ?? '';
@@ -22,9 +23,9 @@ describe('InfoCardComponent (pestaña Información)', () => {
   beforeEach(async () => {
     psn = {
       progress: signal(new Map()),
-      forGame: jasmine.createSpy('forGame').and.returnValue(
+      forGame: vi.fn().mockReturnValue(
         { progress: 29, earned: 13, total: 45, lastPlayed: '2026-08-20T21:15:00Z', psnTitle: 'Demon\'s Souls', gameKey: GAME.k }),
-      importAll: jasmine.createSpy('importAll'),
+      importAll: vi.fn(),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -49,25 +50,30 @@ describe('InfoCardComponent (pestaña Información)', () => {
     expect(el().querySelector('.desc')?.textContent).toContain('Juego de rol de acción.');
   });
 
-  // fakeAsync: el mensaje se borra solo a los 4 s, y whenStable esperaría ese timer
-  it('«Actualizar» refresca el progreso sin volver a agregar juegos a Míos', fakeAsync(() => {
-    psn.importAll.and.resolveTo({ matched: 1, added: 0, psnGames: 1, unmatched: [] });
-    (el().querySelector('.mini-btn') as HTMLButtonElement).click();
-    flushMicrotasks();
-    f.detectChanges();
-    expect(psn.importAll).toHaveBeenCalledWith(jasmine.any(Array), { agregarAMios: false, trofeos: false });
-    expect(el().textContent).toContain('actualizado ✓');
-    tick(4000);
-    f.detectChanges();
-    expect(el().textContent).not.toContain('actualizado ✓');
-  }));
+  describe('con timers falsos', () => {
+    // el mensaje se borra solo a los 4 s, y whenStable esperaría ese timer
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
 
-  it('si PSN falla, muestra el motivo', fakeAsync(() => {
-    psn.importAll.and.rejectWith(new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.'));
-    (el().querySelector('.mini-btn') as HTMLButtonElement).click();
-    flushMicrotasks();
-    f.detectChanges();
-    expect(el().textContent).toContain('Primero vinculá tu cuenta PSN');
-    tick(4000);
-  }));
+    it('«Actualizar» refresca el progreso sin volver a agregar juegos a Míos', async () => {
+      psn.importAll.mockResolvedValue({ matched: 1, added: 0, psnGames: 1, unmatched: [] });
+      (el().querySelector('.mini-btn') as HTMLButtonElement).click();
+      await vi.advanceTimersByTimeAsync(0);
+      f.detectChanges();
+      expect(psn.importAll).toHaveBeenCalledWith(expect.any(Array), { agregarAMios: false, trofeos: false });
+      expect(el().textContent).toContain('actualizado ✓');
+      vi.advanceTimersByTime(4000);
+      f.detectChanges();
+      expect(el().textContent).not.toContain('actualizado ✓');
+    });
+
+    it('si PSN falla, muestra el motivo', async () => {
+      psn.importAll.mockRejectedValue(new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.'));
+      (el().querySelector('.mini-btn') as HTMLButtonElement).click();
+      await vi.advanceTimersByTimeAsync(0);
+      f.detectChanges();
+      expect(el().textContent).toContain('Primero vinculá tu cuenta PSN');
+      vi.advanceTimersByTime(4000);
+    });
+  });
 });
