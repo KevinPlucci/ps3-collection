@@ -83,7 +83,7 @@
                 </label>
               </div>
               @if (priceErr()?.k === r.wish.k) {
-                <p class="precio-error" role="alert">{{ priceErr()?.msg | t }}</p>
+                <p class="precio-error" role="alert">{{ priceErr()!.msg | t }}</p>
               }
             </div>
           </article>
