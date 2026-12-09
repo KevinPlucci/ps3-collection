@@ -37,11 +37,36 @@ export function juegoDelProducto<G extends MatchableGame>(titulo: string, juegos
   const limpio = limpiarTituloProducto(titulo);
   if (limpio.length < 2) return undefined;
   const indice = new PsnTitleIndex(juegos);
-  for (const nombre of [limpio, ...otraNumeracion(limpio)]) {
-    const g = indice.find(nombre) ?? buscarFlexible(nombre, juegos);
-    if (g) return g;
+  for (const base of variantesDelNombre(limpio)) {
+    for (const nombre of [base, ...otraNumeracion(base)]) {
+      const g = indice.find(nombre) ?? buscarFlexible(nombre, juegos);
+      if (g) return g;
+    }
   }
   return undefined;
+}
+
+/** Editoras que algunas tiendas anteponen al título: «Ubisoft Assassins Creed Rogue». */
+const EDITORA = new RegExp(
+  '^(' + [
+    'ubisoft', 'electronic arts', 'ea games', 'activision( blizzard)?', 'sony( computer entertainment)?', 'scea',
+    'bethesda( softworks)?', 'square enix', 'capcom', 'konami', 'namco bandai', 'bandai namco', 'sega', 'thq',
+    'take[- ]?two', '2k( games| sports)?', 'rockstar( games)?', String.raw`warner bros\.?( games| interactive)?`, 'wb games',
+    'codemasters', 'atlus', 'nis america', 'tecmo koei', 'koei tecmo', 'deep silver', 'eidos', 'disney( interactive)?',
+    'lucasarts', 'midway', 'majesco', 'd3 publisher', 'xseed', 'aksys', 'focus home( interactive)?', 'tecmo', 'koei',
+  ].join('|') + String.raw`)\s+`,
+  'i',
+);
+
+/**
+ * El nombre limpio y, si no alcanza, sus pedazos: sin la editora del principio
+ * y cada tramo entre « - » («… Rogue - Action/Adventure Game» → «… Rogue»).
+ */
+function variantesDelNombre(limpio: string): string[] {
+  const tramos = limpio.split(/\s+[-–—|]\s+/).map((t) => t.trim()).filter((t) => t.length >= 2);
+  // cada pedazo seguido de su versión sin editora, en orden: el título suele ir primero
+  const salida = [limpio, ...tramos].flatMap((t) => [t, t.replace(EDITORA, '').trim()]);
+  return [...new Set(salida)].filter((t) => t.length >= 2);
 }
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
