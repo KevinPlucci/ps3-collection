@@ -8,6 +8,8 @@ updates:
     groups:
       angular: { patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*'] }
       capacitor: { patterns: ['@capacitor/*'] }
+      # el resto de lo de desarrollo (lint, tests, tipos): un solo PR por semana
+      herramientas: { dependency-type: development, update-types: [minor, patch] }
     # Las mayores de Angular (con zone.js) se hacen con `ng update` y las de
     # Capacitor con `npx cap migrate`: tocan código y el proyecto de Android.
     ignore:
@@ -24,6 +26,7 @@ updates:
     groups:
       nest: { patterns: ['@nestjs/*'] }
       drizzle: { patterns: ['drizzle-*'] }
+      herramientas: { dependency-type: development, update-types: [minor, patch] }
     # Mayores que piden migrar código: NestJS 12 es solo ESM y TypeScript 7 no
     # funciona todavía con ts-jest. Se hacen a mano, no desde un PR automático.
     ignore:
@@ -37,3 +40,5 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      acciones: { patterns: ['*'] }
