@@ -267,7 +267,7 @@ export class SettingsPage {
   }
 
   protected exportCsv(): void {
-    this.collection.exportCsv(this.catalog.games());
+    void this.collection.exportCsv(this.catalog.games());
   }
 
   private toast(message: string, error = false): Promise<void> {

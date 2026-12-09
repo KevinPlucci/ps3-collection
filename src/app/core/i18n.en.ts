@@ -536,6 +536,11 @@ export const EN: Record<string, string> = {
   'Los precios (presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. En pesos, la cotización se actualiza sola con el dólar que elijas (o la escribís vos).':
     'Prices (wishlist budget and max price) are stored in dollars; here you choose how to see them. In pesos, the rate updates itself with the dollar you pick (or you type it).',
   'Dólar': 'Dollar',
+  'Compartir lista': 'Share list',
+  'No se pudo exportar la wishlist.': "Couldn't export the wishlist.",
+  'Juegos de PS3 que busco': "PS3 games I'm looking for",
+  'Lista copiada: pegala donde quieras.': 'List copied: paste it anywhere.',
+  'No se pudo compartir la lista.': "Couldn't share the list.",
   'Se agotaron las consultas gratis del día a la base de códigos': 'The free daily lookups to the barcode database ran out',
   ': se liberan': ': they come back',
   'Mientras tanto, buscalo a mano: el vínculo queda igual.': 'Meanwhile, search it by hand: the link is saved just the same.',

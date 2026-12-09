@@ -8,6 +8,14 @@
         @if (wishlist.budget() > 0) {
           <span>{{ 'Presupuesto estimado:' | t }} <b>{{ wishlist.budget() | precio }}</b></span>
         }
+        <span class="acciones">
+          <button type="button" class="accion" (click)="compartir()">
+            <ion-icon name="share-social-outline" aria-hidden="true" />{{ 'Compartir lista' | t }}
+          </button>
+          <button type="button" class="accion" (click)="exportar()">
+            <ion-icon name="download-outline" aria-hidden="true" />{{ 'Exportar CSV' | t }}
+          </button>
+        </span>
       </div>
 
       @if (rows().length > 8) {

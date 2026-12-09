@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
-  IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSelect, IonSelectOption, ModalController,
+  IonContent, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSelect, IonSelectOption, ModalController, ToastController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { closeOutline, searchOutline, trashOutline } from 'ionicons/icons';
+import { closeOutline, downloadOutline, searchOutline, shareSocialOutline, trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { MonedaService } from '../../core/moneda.service';
 import { CollectionService } from '../../core/collection.service';
@@ -14,7 +14,9 @@ import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { PrecioPipe } from '../../shared/precio.pipe';
 import { EditionsModalComponent } from '../../shared/editions-modal/editions-modal.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
-import { TPipe } from '../../core/i18n';
+import { TPipe, t } from '../../core/i18n';
+import { compartirTexto, downloadFile } from '../../core/download';
+import { wishlistCsv, wishlistTexto } from '../../core/wishlist-export';
 
 interface WishRow {
   wish: WishItem;
@@ -41,6 +43,7 @@ export class WishlistPage implements OnInit {
   protected readonly wishlist = inject(WishlistService);
   protected readonly moneda = inject(MonedaService);
   private readonly modalCtrl = inject(ModalController);
+  private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
   protected readonly PRIORITY_LABEL: Record<Priority, string> = { 1: 'Alta', 3: 'Media', 5: 'Baja' };
@@ -93,11 +96,38 @@ export class WishlistPage implements OnInit {
     (ev as CustomEvent & { target: { complete: () => void } }).target.complete();
   }
 
+  /** La lista entera (no solo lo filtrado) en CSV: en la web se descarga, en Android se comparte. */
+  protected async exportar(): Promise<void> {
+    const formato = (usd: number) => this.moneda.formato(usd);
+    const hoy = new Date().toISOString().slice(0, 10);
+    try {
+      await downloadFile(`wishlist-ps3-${hoy}.csv`, wishlistCsv(this.rows(), formato), 'text/csv;charset=utf-8');
+    } catch {
+      await this.aviso(t('No se pudo exportar la wishlist.'));
+    }
+  }
+
+  /** La lista como texto (WhatsApp, mail…); sin menú de compartir, queda copiada. */
+  protected async compartir(): Promise<void> {
+    const formato = (usd: number) => this.moneda.formato(usd);
+    try {
+      const r = await compartirTexto(t('Juegos de PS3 que busco'), wishlistTexto(this.rows(), formato));
+      if (r === 'copiado') await this.aviso(t('Lista copiada: pegala donde quieras.'));
+    } catch {
+      await this.aviso(t('No se pudo compartir la lista.'));
+    }
+  }
+
+  private async aviso(message: string): Promise<void> {
+    const toast = await this.toastCtrl.create({ message, duration: 2500, position: 'bottom' });
+    await toast.present();
+  }
+
   /** Cuántos buscás por prioridad, para el resumen. */
   protected readonly altas = computed(() => this.rows().filter((r) => r.wish.priority === 1).length);
 
   constructor() {
-    addIcons({ trashOutline, searchOutline, closeOutline });
+    addIcons({ trashOutline, searchOutline, closeOutline, shareSocialOutline, downloadOutline });
   }
 
   async ngOnInit(): Promise<void> {

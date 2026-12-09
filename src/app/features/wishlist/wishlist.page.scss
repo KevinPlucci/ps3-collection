@@ -6,6 +6,25 @@
 }
 
 .summary {
+  .acciones { margin-left: auto; gap: 8px; }
+  .accion {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(var(--tinta-rgb), 0.06);
+    border: 1px solid rgba(var(--tinta-rgb), 0.18);
+    border-radius: 999px;
+    color: var(--ion-text-color);
+    font: inherit;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+    cursor: pointer;
+    min-height: 32px;
+
+    &:hover { border-color: rgba(var(--tinta-rgb), 0.45); }
+    ion-icon { font-size: 1rem; }
+  }
+
   display: flex;
   align-items: center;
   gap: 8px 20px;
