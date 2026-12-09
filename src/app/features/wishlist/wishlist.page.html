@@ -10,8 +10,26 @@
         }
       </div>
 
+      @if (rows().length > 8) {
+        <div class="search">
+          <ion-icon class="ico" name="search-outline" aria-hidden="true" />
+          <input type="search" name="buscarWishlist" maxlength="100" [placeholder]="'Buscar por título o serial…' | t"
+                 [attr.aria-label]="'Buscar en la wishlist' | t" [value]="query()"
+                 (input)="buscar($any($event.target).value)" />
+          @if (query()) {
+            <span class="count">{{ filtradas().length }} {{ 'de' | t }} {{ rows().length }}</span>
+            <button class="clear" type="button" (click)="buscar('')" [attr.aria-label]="'Limpiar búsqueda' | t">
+              <ion-icon name="close-outline" />
+            </button>
+          }
+        </div>
+        @if (query() && !filtradas().length) {
+          <p class="no-match">{{ 'Nada en tu wishlist coincide con «' | t }}{{ query() }}».</p>
+        }
+      }
+
       <div class="list">
-        @for (r of rows(); track r.wish.k) {
+        @for (r of visibles(); track r.wish.k) {
           <article class="wish prio-{{ r.wish.priority }}">
             <div class="cover" (click)="openModal(r.game)">
               <app-cover-img [edition]="r.edicion ?? r.game.eds[0]" [fallbacks]="r.game.eds" />
@@ -89,6 +107,9 @@
           </article>
         }
       </div>
+      <ion-infinite-scroll [disabled]="visibles().length >= filtradas().length" (ionInfinite)="mas($event)">
+        <ion-infinite-scroll-content loadingSpinner="dots" />
+      </ion-infinite-scroll>
     } @else {
       <div class="empty">
         <app-xmb-icon class="bolsa" nombre="wishlist" />

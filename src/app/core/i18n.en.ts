@@ -335,6 +335,8 @@ export const EN: Record<string, string> = {
   'al 100 %': 'at 100 %',
   'Buscar en esta sección de Míos': 'Search this section of Mine',
   'Nada en esta sección coincide con «': 'Nothing in this section matches «',
+  'Buscar en la wishlist': 'Search the wishlist',
+  'Nada en tu wishlist coincide con «': 'Nothing in your wishlist matches «',
   'Todavía no hay juegos en tu colección': 'No games in your collection yet',
   'Escaneá el código de barras de tus cajas con «Agregar a Míos»: el juego se reconoce y queda acá. También podés marcar «Lo tengo» en el Catálogo.':
     'Scan the barcode of your boxes with «Add to Mine»: the game is recognized and stays here. You can also mark «I own it» in the Catalog.',
