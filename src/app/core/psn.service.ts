@@ -361,7 +361,7 @@ export class PsnService {
 
   private exigirToken(): void {
     if (!this.api.configurada) throw new PsnError('La sincronización no está configurada.');
-    if (!this.auth.psnToken()) throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
+    if (!this.auth.psnVinculado()) throw new PsnError('Primero vinculá tu cuenta PSN en Ajustes → Cuenta PSN.');
   }
 
   /** POST a la API, con sus fallas ya traducidas a PsnError. */

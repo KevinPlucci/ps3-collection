@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { environment } from '../../../environments/environment';
 import { SesionStore } from './sesion.store';
 
@@ -29,17 +30,23 @@ interface Opciones {
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly sesiones = inject(SesionStore);
-  private readonly base = environment.apiUrl.replace(/\/+$/, '');
+  /** la API directa: la app de Android y la vuelta de Google */
+  private readonly directa = environment.apiUrl.replace(/\/+$/, '');
+  /**
+   * La web publicada habla con la API a través de /api (functions/api), del
+   * mismo sitio: así la sesión puede ir en una cookie httpOnly.
+   */
+  private readonly base = !Capacitor.isNativePlatform() && environment.apiWeb ? environment.apiWeb : this.directa;
   private renovando: Promise<boolean> | null = null;
 
   /** Sin API (apiUrl vacía): la app funciona solo con los datos de este dispositivo. */
   get configurada(): boolean {
-    return this.base !== '';
+    return this.directa !== '';
   }
 
-  /** URL absoluta de la API, para navegar a ella (login con Google). */
+  /** URL absoluta de la API, para navegar a ella (login con Google: Google vuelve a la API directa). */
   url(ruta: string): string {
-    return this.base + ruta;
+    return this.directa + ruta;
   }
 
   get<T>(ruta: string, op?: Opciones): Promise<T> {
@@ -58,35 +65,39 @@ export class ApiService {
     if (!this.configurada) throw new ErrorApi(0, 'sin_api', 'La sincronización no está configurada.');
     const token = sesion ? await this.tokenVigente() : null;
     let res = await this.enviar(metodo, ruta, cuerpo, token);
-    if (res.status === 401 && token && (await this.renovar(token))) {
+    if (res.status === 401 && token && (await this.renovar())) {
       res = await this.enviar(metodo, ruta, cuerpo, this.sesiones.sesion()?.accessToken ?? null);
     }
     return leerRespuesta<T>(res);
   }
 
-  /** El access token de la sesión, renovado antes si está por vencer. */
+  /** El access token de la sesión, renovado antes si está por vencer (o si recién arranca). */
   private async tokenVigente(): Promise<string | null> {
     const s = this.sesiones.sesion();
     if (!s) return null;
-    if (s.venceEn - Date.now() > MARGEN_MS) return s.accessToken;
-    await this.renovar(s.accessToken);
+    if (s.accessToken && s.venceEn - Date.now() > MARGEN_MS) return s.accessToken;
+    await this.renovar();
     return this.sesiones.sesion()?.accessToken ?? null;
   }
 
-  /** Una sola renovación en vuelo por pestaña; entre pestañas las ordena Web Locks. */
-  private renovar(tokenViejo: string): Promise<boolean> {
-    this.renovando ??= this.renovarYa(tokenViejo).finally(() => (this.renovando = null));
+  /**
+   * Una sola renovación en vuelo por pestaña. Entre pestañas las ordena Web
+   * Locks: cada renovación rota el refresh token, y dos a la vez con el mismo
+   * harían que la API lo tome como robado.
+   */
+  private renovar(): Promise<boolean> {
+    this.renovando ??= this.renovarYa().finally(() => (this.renovando = null));
     return this.renovando;
   }
 
-  private async renovarYa(tokenViejo: string): Promise<boolean> {
+  private async renovarYa(): Promise<boolean> {
     const renovar = async (): Promise<boolean> => {
+      // el refresh token más nuevo: otra pestaña pudo rotarlo mientras esperábamos
       const s = this.sesiones.releer();
       if (!s) return false;
-      // otra pestaña ya renovó mientras esperábamos el lock
-      if (s.accessToken !== tokenViejo && s.venceEn - Date.now() > MARGEN_MS) return true;
       try {
-        const res = await this.enviar('POST', '/auth/renovar', { refreshToken: s.refreshToken }, null);
+        // en la web no hay refresh token a mano: lo pone el navegador (cookie httpOnly)
+        const res = await this.enviar('POST', '/auth/renovar', s.refreshToken ? { refreshToken: s.refreshToken } : {}, null);
         if (res.ok) {
           this.sesiones.guardar(await res.json());
           return true;

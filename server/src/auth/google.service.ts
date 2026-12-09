@@ -8,6 +8,8 @@ import { tokenAleatorio } from './tokens';
 
 const AUTORIZAR = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
+/** base64url de un SHA-256 (PKCE S256) */
+const RETO = /^[A-Za-z0-9_-]{43}$/;
 
 /**
  * La app de Android: abre Google en el navegador del celular (Google no deja
@@ -38,12 +40,19 @@ export class GoogleService {
     return `${this.config.apiUrl}/auth/google/vuelta`;
   }
 
-  /** URL de Google, el nonce para la cookie y a qué front volver. */
-  async inicio(vuelta?: string): Promise<{ url: string; nonce: string }> {
+  /**
+   * URL de Google, el nonce para la cookie y a qué front volver. La app de
+   * Android tiene que mandar su reto PKCE: el link propio con el que vuelve
+   * lo podría registrar otra app instalada, y sin el verificador el código
+   * que se lleve no le sirve.
+   */
+  async inicio(vuelta?: string, reto?: string): Promise<{ url: string; nonce: string }> {
     const g = this.credenciales();
     const destino = vuelta && (vuelta === VUELTA_APP || this.config.corsOrigins.includes(vuelta)) ? vuelta : this.config.frontUrl;
+    const r = reto && RETO.test(reto) ? reto : undefined;
+    if (destino === VUELTA_APP && !r) throw invalido('google_pkce', 'Actualizá la app para entrar con Google.');
     const nonce = tokenAleatorio();
-    const state = await this.jwt.signAsync({ n: nonce, v: destino }, { expiresIn: '10m' });
+    const state = await this.jwt.signAsync({ n: nonce, v: destino, ...(r && { r }) }, { expiresIn: '10m' });
     const q = new URLSearchParams({
       client_id: g.clientId,
       redirect_uri: this.redirectUri,
@@ -55,12 +64,12 @@ export class GoogleService {
     return { url: `${AUTORIZAR}?${q}`, nonce };
   }
 
-  /** Valida el state contra la cookie y devuelve el front al que volver. */
-  async validarState(state: string, nonceCookie: string | undefined): Promise<string> {
+  /** Valida el state contra la cookie: a qué front volver y el reto PKCE, si hubo. */
+  async validarState(state: string, nonceCookie: string | undefined): Promise<{ destino: string; reto?: string }> {
     try {
-      const p = await this.jwt.verifyAsync<{ n: string; v: string }>(state);
+      const p = await this.jwt.verifyAsync<{ n: string; v: string; r?: string }>(state);
       if (!nonceCookie || p.n !== nonceCookie) throw new Error('nonce');
-      return p.v;
+      return { destino: p.v, reto: p.r };
     } catch {
       throw invalido('google_state', 'El inicio de sesión con Google venció. Probá de nuevo.');
     }

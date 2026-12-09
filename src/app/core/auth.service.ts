@@ -13,6 +13,12 @@ const LS_RECENT = 'ps3_ultimos_usuarios_v1';
  * deja hacerlo dentro de un WebView) y la API la devuelve a este link propio.
  */
 const VUELTA_APP = 'ar.ps3coleccion.app://auth';
+/**
+ * Verificador PKCE del login con Google en curso (app de Android). Ese link
+ * propio lo podría registrar otra app instalada; sin este verificador, el
+ * código que se lleve no le sirve.
+ */
+const LS_PKCE = 'ps3_pkce_v1';
 
 /** Usuario recordado en ESTA PC (solo email y nombre; jamás la contraseña). */
 export interface RecentUser {
@@ -59,8 +65,8 @@ export class AuthService {
 
   readonly firstName = computed(() => this.user()?.firstName?.trim() || null);
   readonly lastName = computed(() => this.user()?.lastName?.trim() || null);
-  /** Token npsso de PSN guardado en la cuenta (para importar trofeos, #24). */
-  readonly psnToken = computed(() => this.user()?.psnNpsso?.trim() || null);
+  /** Si la cuenta tiene un token de PSN guardado (#24). El token queda en el servidor. */
+  readonly psnVinculado = computed(() => !!this.user()?.psnVinculado);
   /** La cuenta demo la comparte todo el que prueba la app: no se cambia ni se borra. */
   readonly esDemo = computed(() => !!this.user()?.esDemo);
   /** false en cuentas que solo entran con Google: no hay contraseña que cambiar */
@@ -130,7 +136,10 @@ export class AuthService {
       const r = await this.entrar(this.api.post<SesionNueva>('/auth/confirmar', { token: confirmar }, { sesion: false }));
       this.aviso.set(r ? { tipo: 'error', texto: r } : { tipo: 'ok', texto: '¡Email confirmado! Ya podés usar tu cuenta.' });
     } else if (google) {
-      const r = await this.entrar(this.api.post<SesionNueva>('/auth/google/canje', { token: google }, { sesion: false }));
+      const verificador = localStorage.getItem(LS_PKCE);
+      localStorage.removeItem(LS_PKCE);
+      const r = await this.entrar(this.api.post<SesionNueva>('/auth/google/canje',
+        { token: google, ...(verificador && { verificador }) }, { sesion: false }));
       if (r) this.aviso.set({ tipo: 'error', texto: r });
     } else if (error) {
       this.aviso.set({ tipo: 'error', texto: ERRORES_GOOGLE[error] ?? 'No se pudo entrar con Google. Probá de nuevo.' });
@@ -173,11 +182,18 @@ export class AuthService {
     if (!this.googleHabilitado()) return 'El acceso con Google todavía no está habilitado.';
     if (Capacitor.isNativePlatform()) {
       // vuelve por appUrlOpen (ver el constructor)
-      void Browser.open({ url: this.api.url(`/auth/google?vuelta=${encodeURIComponent(VUELTA_APP)}`) });
+      void this.googleNativo();
       return null;
     }
     location.assign(this.api.url(`/auth/google?vuelta=${encodeURIComponent(location.origin)}`));
     return null;
+  }
+
+  private async googleNativo(): Promise<void> {
+    const { verificador, reto } = await pkce();
+    localStorage.setItem(LS_PKCE, verificador);
+    const q = new URLSearchParams({ vuelta: VUELTA_APP, reto });
+    await Browser.open({ url: this.api.url(`/auth/google?${q}`) });
   }
 
   /** Cuenta demo real y confirmada (#5), con contraseña fija. */
@@ -244,7 +260,7 @@ export class AuthService {
     }
   }
 
-  private cambiarCuenta(cambios: Partial<Pick<Usuario, 'firstName' | 'lastName' | 'psnNpsso'>>): Promise<string | null> {
+  private cambiarCuenta(cambios: Partial<Pick<Usuario, 'firstName' | 'lastName'>> & { psnNpsso?: string | null }): Promise<string | null> {
     return this.accion(async () => this.sesiones.actualizarUsuario(await this.api.patch<Usuario>('/cuenta', cambios)));
   }
 
@@ -295,4 +311,13 @@ export class AuthService {
     const rest = this.recentUsers().filter((u) => u.email !== email);
     localStorage.setItem(LS_RECENT, JSON.stringify([{ email, name }, ...rest].slice(0, 2)));
   }
+}
+
+/** Verificador PKCE al azar y su reto S256 (RFC 7636). */
+export async function pkce(): Promise<{ verificador: string; reto: string }> {
+  const base64url = (b: ArrayBuffer | Uint8Array) =>
+    btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const verificador = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const reto = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificador)));
+  return { verificador, reto };
 }

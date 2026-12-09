@@ -3,7 +3,7 @@ import { ApiService, ErrorApi } from './api.service';
 import { SesionNueva, SesionStore } from './sesion.store';
 
 const USUARIO = {
-  id: 'u1', email: 'a@b.com', firstName: 'Ana', lastName: null, psnNpsso: null, tienePassword: true, esDemo: false,
+  id: 'u1', email: 'a@b.com', firstName: 'Ana', lastName: null, psnVinculado: false, tienePassword: true, esDemo: false,
 };
 const sesion = (n: number, expiresIn = 900): SesionNueva => ({
   accessToken: `acceso-${n}`, refreshToken: `refresh-${n}`, expiresIn, user: USUARIO,
@@ -82,15 +82,56 @@ describe('ApiService', () => {
     expect(store.sesion()).toBeNull();
   });
 
-  it('usa la sesión que renovó otra pestaña en vez de renovar de nuevo', async () => {
+  it('renueva con el refresh token que rotó otra pestaña', async () => {
     store.guardar(sesion(1, 0));
     // otra pestaña rota el refresh token y lo guarda
-    localStorage.setItem('ps3_sesion_v1', JSON.stringify({
-      accessToken: 'acceso-9', refreshToken: 'refresh-9', venceEn: Date.now() + 900_000, user: USUARIO,
-    }));
-    fetchSpy.and.resolveTo(json(200, []));
+    localStorage.setItem('ps3_sesion_v1', JSON.stringify({ refreshToken: 'refresh-9', user: USUARIO }));
+    let cuerpo: unknown;
+    fetchSpy.and.callFake(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/auth/renovar')) {
+        cuerpo = JSON.parse(String(init.body));
+        return json(200, sesion(10));
+      }
+      return json(200, []);
+    });
     await api.get('/coleccion');
-    expect(pedidos()).toEqual([['GET', '/coleccion', 'Bearer acceso-9']]);
+    expect(cuerpo).toEqual({ refreshToken: 'refresh-9' });
+    expect(pedidos().at(-1)).toEqual(['GET', '/coleccion', 'Bearer acceso-10']);
+  });
+
+  it('el token de acceso no se guarda en el dispositivo', () => {
+    store.guardar(sesion(1));
+    const guardado = localStorage.getItem('ps3_sesion_v1')!;
+    expect(guardado).not.toContain('acceso-1');
+    expect(JSON.parse(guardado)).toEqual({ refreshToken: 'refresh-1', user: USUARIO });
+  });
+
+  it('en la web (cookie httpOnly) no queda ningún token en el dispositivo y renueva sin mandar uno', async () => {
+    const { refreshToken: _, ...sinRefresh } = sesion(1, 0);
+    store.guardar(sinRefresh);
+    expect(JSON.parse(localStorage.getItem('ps3_sesion_v1')!)).toEqual({ user: USUARIO });
+    let cuerpo: unknown;
+    fetchSpy.and.callFake(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/auth/renovar')) {
+        cuerpo = JSON.parse(String(init.body));
+        const { refreshToken: __, ...nueva } = sesion(2);
+        return json(200, nueva);
+      }
+      return json(200, []);
+    });
+    await api.get('/coleccion');
+    expect(cuerpo).toEqual({});
+    expect(localStorage.getItem('ps3_sesion_v1')).not.toContain('acceso');
+  });
+
+  it('una sesión guardada por una versión anterior pierde el token de acceso al arrancar', () => {
+    localStorage.setItem('ps3_sesion_v1', JSON.stringify({
+      accessToken: 'acceso-viejo', refreshToken: 'refresh-viejo', venceEn: Date.now() + 900_000, user: USUARIO,
+    }));
+    TestBed.resetTestingModule();
+    const nuevo = TestBed.inject(SesionStore);
+    expect(nuevo.sesion()?.accessToken).toBeNull();
+    expect(localStorage.getItem('ps3_sesion_v1')).not.toContain('acceso-viejo');
   });
 
   it('traduce los errores: los de la API, la validación de Nest, el límite y la red', async () => {

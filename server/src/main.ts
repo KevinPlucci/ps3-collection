@@ -8,6 +8,7 @@ import { AppModule } from './app.module';
 import { cargarConfig, Config } from './config';
 import { migrar } from './db/migrar';
 import type { Fetch } from './common/fetch';
+import { reconocerProxy } from './common/proxy';
 
 /** Arma la app con todo lo de producción (también la usan los tests). */
 export async function crearApp(config: Config, fetchFn?: Fetch): Promise<INestApplication> {
@@ -17,6 +18,8 @@ export async function crearApp(config: Config, fetchFn?: Fetch): Promise<INestAp
   });
   // detrás del proxy (Caddy): la IP real del cliente para el límite de pedidos
   app.set('trust proxy', 1);
+  // la web llega por el proxy de Cloudflare: ahí la IP real viene en un header firmado
+  app.use(reconocerProxy(config));
   app.useBodyParser('json', { limit: '2mb' });
   app.use(helmet());
   app.enableCors({

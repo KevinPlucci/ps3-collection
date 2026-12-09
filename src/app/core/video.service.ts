@@ -15,6 +15,9 @@ const LS_PREFIX = 'ps3_yt_';
  * la API (/videos) leyendo la página pública de resultados de YouTube.
  * Los componentes piden "el tráiler de este juego" y no saben nada de eso.
  */
+/** Los id de YouTube: 11 letras, números, - o _. Nada que pueda cambiar la URL del iframe. */
+const ID_VIDEO = /^[\w-]{11}$/;
+
 @Injectable({ providedIn: 'root' })
 export class VideoService {
   private readonly api = inject(ApiService);
@@ -24,7 +27,7 @@ export class VideoService {
   async findVideoId(gameTitle: string, kind: VideoKind): Promise<string | null> {
     const cacheKey = `${LS_PREFIX}${normalize(gameTitle)}_${kind}`;
     const cached = localStorage.getItem(cacheKey);
-    if (cached) return cached;
+    if (cached && ID_VIDEO.test(cached)) return cached;
 
     if (!this.api.configurada) return null;
 
@@ -32,7 +35,7 @@ export class VideoService {
     const id = await this.api.get<{ videoId: string | null }>(`/videos?q=${encodeURIComponent(q)}`)
       .then((r) => r.videoId)
       .catch(() => null);
-    if (!id) return null;
+    if (!id || !ID_VIDEO.test(id)) return null;
 
     localStorage.setItem(cacheKey, id);
     return id;
@@ -40,6 +43,8 @@ export class VideoService {
 
   /** URL de embed lista para un iframe (ya marcada como confiable). */
   embedUrl(videoId: string): SafeResourceUrl {
+    // se marca como confiable: solo si es un id de YouTube de verdad (11 caracteres)
+    if (!ID_VIDEO.test(videoId)) throw new Error('id de video inválido');
     return this.sanitizer.bypassSecurityTrustResourceUrl(
       `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`,
     );

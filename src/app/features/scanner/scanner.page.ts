@@ -21,80 +21,7 @@ import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { avisar } from '../../shared/ps3/aviso';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
-
-/** Lo que entrega un detector de códigos: el nativo del navegador o el de ZXing. */
-interface Detector {
-  detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
-}
-interface DetectorNativo {
-  new (options?: { formats: string[] }): Detector;
-  getSupportedFormats?(): Promise<string[]>;
-}
-declare global {
-  interface Window {
-    BarcodeDetector?: DetectorNativo;
-  }
-}
-
-/** Los códigos de las cajas: EAN-13/EAN-8 (Europa, Japón) y UPC-A/UPC-E (América). */
-const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'] as const;
-
-/**
- * El detector nativo (Chrome en Android y Mac) o, si el navegador no trae
- * uno (Chrome en Windows, Safari del iPhone, Firefox), ZXing compilado a
- * WebAssembly. El .wasm lo sirve la propia app: sin depender de un CDN y
- * se carga recién la primera vez que se prende la cámara.
- */
-async function crearDetector(): Promise<Detector> {
-  const Nativo = window.BarcodeDetector;
-  if (Nativo) {
-    const soportados = Nativo.getSupportedFormats
-      ? await Nativo.getSupportedFormats().catch(() => [] as string[])
-      : [...FORMATOS];
-    const formatos = FORMATOS.filter((f) => soportados.includes(f));
-    if (formatos.length) return new Nativo({ formats: formatos });
-  }
-  const { BarcodeDetector, prepareZXingModule } = await import('barcode-detector/ponyfill');
-  prepareZXingModule({
-    overrides: {
-      locateFile: (archivo: string, prefijo: string) =>
-        archivo.endsWith('.wasm') ? new URL(`assets/zxing/${archivo}`, document.baseURI).href : prefijo + archivo,
-    },
-  });
-  return new BarcodeDetector({ formats: [...FORMATOS] });
-}
-
-/**
- * La cámara de atrás si hay (celular); si no, cualquiera (la webcam de la PC).
- * Si el dispositivo no acepta ni lo mínimo pedido, se reintenta sin condiciones.
- */
-async function pedirCamara(): Promise<MediaStream> {
-  try {
-    return await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-    });
-  } catch (e) {
-    if ((e as { name?: string })?.name !== 'OverconstrainedError') throw e;
-    return navigator.mediaDevices.getUserMedia({ video: true });
-  }
-}
-
-/** Por qué no se pudo prender la cámara, dicho para el usuario (antes todo era «¿permiso denegado?»). */
-export function mensajeErrorCamara(e: unknown): string {
-  switch ((e as { name?: string })?.name) {
-    case 'NotAllowedError':
-    case 'SecurityError':
-      return 'No diste permiso para usar la cámara. Habilitalo desde el candado de la barra de direcciones (o en los permisos de la app) y volvé a tocar «Iniciar cámara».';
-    case 'NotFoundError':
-    case 'OverconstrainedError':
-      return 'No se encontró ninguna cámara en este dispositivo. Usá la entrada manual.';
-    case 'NotReadableError':
-    case 'AbortError':
-      return 'La cámara está en uso por otra aplicación (Zoom, Teams, otra pestaña…). Cerrala y volvé a intentar.';
-    default:
-      return 'No se pudo prender la cámara. Usá la entrada manual.';
-  }
-}
+import { LectorCamara } from './lector-camara';
 
 /** Qué hace un escaneo: sumar el juego a Míos (lo de siempre) o solo decir si ya lo tenés. */
 export type ModoEscaner = 'agregar' | 'consultar';
@@ -146,21 +73,16 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
-  /** con el lector de ZXing alcanza con que el navegador deje usar la cámara */
-  protected readonly camaraDisponible = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
   protected readonly modo = signal<ModoEscaner>(leerModo());
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly content = viewChild<IonContentEl>(IonContent);
   private readonly cajaSugerido = viewChild<ElementRef<HTMLElement>>('cajaSugerido');
-  private stream: MediaStream | null = null;
-  private timer: ReturnType<typeof setInterval> | null = null;
-  private detector: Detector | null = null;
-  /** un cuadro todavía en análisis: ZXing puede tardar más que el intervalo */
-  private detectando = false;
-
-  protected readonly scanning = signal(false);
-  protected readonly cameraError = signal<string | null>(null);
+  /** la cámara y el detector; cada código leído viene a handleCode (y la lectura queda en pausa) */
+  private readonly lector = new LectorCamara((codigo) => this.handleCode(codigo));
+  protected readonly camaraDisponible = this.lector.disponible;
+  protected readonly scanning = this.lector.activa;
+  protected readonly cameraError = this.lector.error;
   /** por qué no se aceptó el código escrito a mano */
   protected readonly manualError = signal<string | null>(null);
   /** último código leído (para vincular si es desconocido) */
@@ -247,56 +169,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     }
   }
 
-  protected async startCamera(): Promise<void> {
-    this.cameraError.set(null);
-    if (!this.camaraDisponible) {
-      this.cameraError.set('Este navegador no permite usar la cámara. Usá la entrada manual.');
-      return;
-    }
-    try {
-      this.detector ??= await crearDetector();
-    } catch {
-      this.cameraError.set('No se pudo cargar el lector de códigos (¿sin conexión?). Usá la entrada manual.');
-      return;
-    }
-    try {
-      this.stream = await pedirCamara();
-      const videoEl = this.video()?.nativeElement;
-      if (!videoEl) return;
-      videoEl.srcObject = this.stream;
-      await videoEl.play();
-      this.scanning.set(true);
-      this.timer = setInterval(() => void this.detectFrame(), 350);
-    } catch (e) {
-      // que no quede la cámara prendida si falló después de abrirla
-      this.stream?.getTracks().forEach((t) => t.stop());
-      this.stream = null;
-      this.cameraError.set(mensajeErrorCamara(e));
-    }
+  protected startCamera(): Promise<void> {
+    return this.lector.iniciar(this.video()?.nativeElement);
   }
 
   protected stopCamera(): void {
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
-    this.stream?.getTracks().forEach((t) => t.stop());
-    this.stream = null;
-    this.scanning.set(false);
-  }
-
-  private async detectFrame(): Promise<void> {
-    const videoEl = this.video()?.nativeElement;
-    if (!videoEl || !this.detector || videoEl.readyState < 2 || this.detectando) return;
-    this.detectando = true;
-    try {
-      const found = await this.detector.detect(videoEl);
-      // solo códigos de caja que pasan la verificación (largo y dígito verificador)
-      const codigo = found.map((f) => normalizarCodigo(f.rawValue)).find((c) => !errorCodigo(c));
-      if (codigo && this.timer) this.handleCode(codigo);
-    } catch {
-      // frame no decodificable: se ignora
-    } finally {
-      this.detectando = false;
-    }
+    this.lector.detener();
   }
 
   protected manualSubmit(input: HTMLInputElement): void {
@@ -311,8 +189,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   protected handleCode(code: string): void {
     // pausa la detección mientras se muestra el resultado
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+    this.lector.pausar();
 
     // feedback inmediato: el resultado aparece debajo de la cámara y sin esto
     // parecía que el escaneo "no devolvía nada"
@@ -486,9 +363,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.cartel.set(false);
     this.hit.set(null);
     this.unknownCode.set(null);
-    if (this.scanning() && !this.timer) {
-      this.timer = setInterval(() => void this.detectFrame(), 350);
-    }
+    this.lector.seguir();
   }
 
   private toast(message: string): Promise<void> {

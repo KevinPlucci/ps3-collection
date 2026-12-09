@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { CONFIG, Config } from '../config';
 import { conflicto, noAutorizado, prohibido } from '../common/errores';
@@ -114,12 +115,14 @@ export class AuthService {
   }
 
   /** Código de un solo uso que el front canjea por la sesión al volver de Google. */
-  codigoOauth(userId: string): Promise<string> {
-    return this.links.emitir(userId, 'oauth');
+  /** reto: el de PKCE de la app; el código solo se canjea con su verificador. */
+  codigoOauth(userId: string, reto?: string): Promise<string> {
+    return this.links.emitir(userId, 'oauth', reto);
   }
 
-  async canjearOauth(codigo: string): Promise<SesionNueva> {
-    return this.sesiones.crear(await this.usuarios.deSesion(await this.links.canjear(codigo, 'oauth')));
+  async canjearOauth(codigo: string, verificador?: string): Promise<SesionNueva> {
+    const reto = verificador && createHash('sha256').update(verificador).digest('base64url');
+    return this.sesiones.crear(await this.usuarios.deSesion(await this.links.canjear(codigo, 'oauth', reto || undefined)));
   }
 
   private async enviarConfirmacion(u: Usuario): Promise<void> {

@@ -163,8 +163,6 @@ export class SettingsPage {
     }
     // se guarda solo el token, aunque se haya pegado la respuesta entera de Sony
     const token = extraerNpsso(input.value);
-    input.value = token;
-    const anterior = this.auth.psnToken();
     this.busy.set(true);
     const err = await this.auth.updatePsnToken(token);
     if (err) {
@@ -172,11 +170,8 @@ export class SettingsPage {
       this.psnErr.set(err);
       return;
     }
-    if (token === anterior) {
-      this.busy.set(false);
-      this.psnMsg.set('Token guardado (era el mismo que ya estaba).');
-      return;
-    }
+    // el token no se vuelve a mostrar: queda en el servidor
+    input.value = '';
     // Token nuevo (puede ser otra cuenta PSN): se sincroniza ya, así solo
     // quedan los datos de la cuenta vinculada. No agrega juegos a Míos: eso
     // sigue siendo el botón «Importar juegos de mi PSN».

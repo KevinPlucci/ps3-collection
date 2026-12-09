@@ -30,6 +30,12 @@ export interface Config {
   limitePorMinuto: number;
   /** false apaga los límites por IP (solo para los tests) */
   limites: boolean;
+  /**
+   * Clave compartida con el proxy de Cloudflare (functions/api): con ella la API
+   * confía en la IP del cliente que manda el proxy y entrega la sesión de la web
+   * en una cookie httpOnly. Sin ella, todo pedido se trata como directo.
+   */
+  proxySecreto: string | null;
 }
 
 function requerida(env: NodeJS.ProcessEnv, nombre: string): string {
@@ -55,6 +61,8 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const frontUrl = sinBarraFinal(requerida(env, 'FRONT_URL'));
   const googleId = opcional(env, 'GOOGLE_CLIENT_ID');
   const googleSecret = opcional(env, 'GOOGLE_CLIENT_SECRET');
+  const proxySecreto = opcional(env, 'PROXY_SECRETO');
+  if (proxySecreto && proxySecreto.length < 32) throw new Error('PROXY_SECRETO tiene que tener al menos 32 caracteres');
   return {
     port: Number(env.PORT ?? 3000),
     databaseUrl: requerida(env, 'DATABASE_URL'),
@@ -70,6 +78,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     google: googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : null,
     limitePorMinuto: Number(env.LIMITE_POR_MINUTO ?? 300),
     limites: env.LIMITES !== 'false',
+    proxySecreto,
   };
 }
 

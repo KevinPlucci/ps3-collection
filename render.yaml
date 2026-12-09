@@ -37,3 +37,6 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # la misma que en Cloudflare Pages (functions/api)
+      - key: PROXY_SECRETO
+        sync: false

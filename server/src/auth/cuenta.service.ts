@@ -51,6 +51,8 @@ export class CuentaService {
     const u = await this.usuarios.deSesion(userId);
     this.vista.noDemo(u, 'borrar');
     if (u.passwordHash && !(await passwordCorrecta(password ?? '', u.passwordHash))) throw PASSWORD_ACTUAL();
+    // antes de borrar: así los JWT de acceso de todas sus sesiones dejan de servir ya
+    await this.sesiones.cerrarTodas(userId);
     await this.usuarios.borrar(userId);
   }
 }

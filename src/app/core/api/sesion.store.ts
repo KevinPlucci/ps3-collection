@@ -8,7 +8,8 @@ export interface Usuario {
   email: string;
   firstName: string | null;
   lastName: string | null;
-  psnNpsso: string | null;
+  /** si hay token de PSN guardado (el token en sí nunca vuelve de la API) */
+  psnVinculado: boolean;
   /** false en cuentas que solo entran con Google */
   tienePassword: boolean;
   esDemo: boolean;
@@ -19,40 +20,51 @@ export interface SesionNueva {
   accessToken: string;
   /** segundos de vida del accessToken */
   expiresIn: number;
-  refreshToken: string;
+  /** solo la app de Android: la web lo recibe en una cookie httpOnly */
+  refreshToken?: string;
   user: Usuario;
 }
 
 export interface Sesion {
-  accessToken: string;
-  refreshToken: string;
-  /** cuándo vence el accessToken (ms desde epoch) */
+  /** solo en memoria: nunca se guarda en el dispositivo */
+  accessToken: string | null;
+  /** cuándo vence el accessToken (ms desde epoch); 0 = hay que renovar */
   venceEn: number;
+  /** solo la app de Android (y la web en desarrollo); la web lo tiene en una cookie httpOnly */
+  refreshToken?: string;
   user: Usuario;
 }
 
+/** Lo que queda guardado en el dispositivo: quién es y, en Android, el refresh token. */
+type Guardada = Pick<Sesion, 'user' | 'refreshToken'>;
+
 /**
- * Guarda la sesión en este dispositivo y la comparte entre pestañas: cada
- * renovación rota el refresh token, y si una pestaña siguiera con el viejo
- * la API lo tomaría como robado. Solo guarda: no habla con la API.
+ * La sesión de este dispositivo. El token de acceso vive solo en memoria (cada
+ * pestaña tiene el suyo y lo renueva); en el almacenamiento quedan los datos
+ * de la cuenta, para arrancar mostrando quién entró, y en la app de Android el
+ * refresh token. En la web ese token está en una cookie httpOnly que ningún
+ * script puede leer. Solo guarda: no habla con la API.
  */
 @Injectable({ providedIn: 'root' })
 export class SesionStore {
-  private readonly _sesion = signal<Sesion | null>(leer());
+  private readonly _sesion = signal<Sesion | null>(desdeGuardada(leer()));
   readonly sesion = this._sesion.asReadonly();
   readonly usuario = computed(() => this._sesion()?.user ?? null);
 
   constructor() {
+    // las versiones anteriores guardaban también el token de acceso: se limpia
+    const s = this._sesion();
+    if (s) this.persistir(s);
     window.addEventListener('storage', (e) => {
-      if (e.key === LS_SESION || e.key === null) this._sesion.set(leer());
+      if (e.key === LS_SESION || e.key === null) this.releer();
     });
   }
 
   guardar(n: SesionNueva): void {
     this.escribir({
       accessToken: n.accessToken,
-      refreshToken: n.refreshToken,
       venceEn: Date.now() + n.expiresIn * 1000,
+      ...(n.refreshToken && { refreshToken: n.refreshToken }),
       user: n.user,
     });
   }
@@ -67,28 +79,44 @@ export class SesionStore {
     this.escribir(null);
   }
 
-  /** Lo último guardado, por si otra pestaña renovó y este signal todavía no se enteró. */
+  /**
+   * Lo último guardado (otra pestaña pudo rotar el refresh token o cerrar la
+   * sesión). El token de acceso de esta pestaña se conserva si es la misma cuenta.
+   */
   releer(): Sesion | null {
-    const s = leer();
+    const g = leer();
+    const actual = this._sesion();
+    const s = !g ? null : actual && actual.user.id === g.user.id ? { ...actual, ...g, refreshToken: g.refreshToken } : desdeGuardada(g);
     this._sesion.set(s);
     return s;
   }
 
   private escribir(s: Sesion | null): void {
     this._sesion.set(s);
+    this.persistir(s);
+  }
+
+  private persistir(s: Sesion | null): void {
     try {
-      if (s) localStorage.setItem(LS_SESION, JSON.stringify(s));
-      else localStorage.removeItem(LS_SESION);
+      if (s) {
+        const g: Guardada = { user: s.user, ...(s.refreshToken && { refreshToken: s.refreshToken }) };
+        localStorage.setItem(LS_SESION, JSON.stringify(g));
+      } else {
+        localStorage.removeItem(LS_SESION);
+      }
     } catch {
       // sin almacenamiento: la sesión dura lo que la pestaña
     }
   }
 }
 
-function leer(): Sesion | null {
+const desdeGuardada = (g: Guardada | null): Sesion | null => g && { ...g, accessToken: null, venceEn: 0 };
+
+function leer(): Guardada | null {
   try {
-    const s = JSON.parse(localStorage.getItem(LS_SESION) ?? 'null') as Sesion | null;
-    return s && typeof s.refreshToken === 'string' && typeof s.user?.id === 'string' ? s : null;
+    const s = JSON.parse(localStorage.getItem(LS_SESION) ?? 'null') as Guardada | null;
+    if (!s || typeof s.user?.id !== 'string') return null;
+    return { user: s.user, ...(typeof s.refreshToken === 'string' && { refreshToken: s.refreshToken }) };
   } catch {
     return null;
   }
