@@ -7,7 +7,11 @@
  * respuesta queda 30 días en el caché de Cloudflare: la versión gratuita
  * permite 100 consultas por día y un código ya visto no gasta ninguna.
  *
- * Ruta: /upc/<CÓDIGO>  →  { titulo, marca, imagen } (o titulo null si no lo conoce)
+ * Ruta: /upc/<CÓDIGO>  →  { titulo, marca, imagen, ofertas } (o titulo null si no lo conoce)
+ *
+ * `ofertas` son los nombres con que lo publican las tiendas: a veces el título
+ * viene cortado («Batman: Arkham City -») y la edición («Game of the Year») solo
+ * figura ahí.
  */
 
 const ORIGEN = 'https://api.upcitemdb.com/prod/trial/lookup?upc=';
@@ -17,12 +21,23 @@ const CODIGO_VALIDO = /^\d{8,14}$/;
 // la app nativa (Capacitor) corre en https://localhost y la consulta desde ahí
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 
-interface Item { title?: string; brand?: string; images?: string[] }
+interface Item { title?: string; brand?: string; images?: string[]; offers?: { title?: string }[] }
 
 /** La primera foto, en https (las tiendas suelen servir las dos) y de largo razonable. */
 function foto(imagenes: string[] | undefined): string | null {
   const u = imagenes?.find((x) => typeof x === 'string' && /^https?:\/\/[^\s"'<>\\]+$/.test(x) && x.length <= 500);
   return u ? u.replace(/^http:\/\//, 'https://') : null;
+}
+
+/** Los nombres distintos de las ofertas, cortos y sin repetir. */
+function ofertas(item: Item | undefined): string[] {
+  const vistos = new Set<string>();
+  for (const o of item?.offers ?? []) {
+    const t = typeof o?.title === 'string' ? o.title.trim().slice(0, 200) : '';
+    if (t) vistos.add(t);
+    if (vistos.size >= 12) break;
+  }
+  return [...vistos];
 }
 
 const json = (cuerpo: unknown, status: number, cache: string) =>
@@ -36,7 +51,10 @@ export const onRequestGet: PagesFunction = async ({ params, request, waitUntil }
   if (!CODIGO_VALIDO.test(codigo)) return json({ error: 'código inválido' }, 400, 'no-store');
 
   const cache = caches.default;
-  const clave = new Request(new URL(request.url).toString(), { method: 'GET' });
+  // la versión en la clave descarta lo guardado antes de sumar `ofertas`
+  const url = new URL(request.url);
+  url.searchParams.set('v', '2');
+  const clave = new Request(url.toString(), { method: 'GET' });
   const cacheada = await cache.match(clave);
   if (cacheada) return cacheada;
 
@@ -68,7 +86,7 @@ export const onRequestGet: PagesFunction = async ({ params, request, waitUntil }
   }
   const titulo = typeof item?.title === 'string' && item.title.trim() ? item.title.trim().slice(0, 200) : null;
   const resp = json(
-    { titulo, marca: typeof item?.brand === 'string' ? item.brand.slice(0, 100) : null, imagen: foto(item?.images) },
+    { titulo, marca: typeof item?.brand === 'string' ? item.brand.slice(0, 100) : null, imagen: foto(item?.images), ofertas: ofertas(item) },
     200,
     // un código desconocido se vuelve a probar al día siguiente (la base crece)
     titulo ? `public, max-age=${TTL}` : 'public, max-age=86400',

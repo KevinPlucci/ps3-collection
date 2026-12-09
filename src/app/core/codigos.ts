@@ -69,6 +69,42 @@ function variantesDelNombre(limpio: string): string[] {
   return [...new Set(salida)].filter((t) => t.length >= 2);
 }
 
+/**
+ * El juego de un producto mirando también los nombres de las ofertas: la base
+ * de códigos a veces trae el título cortado («Batman: Arkham City -») y la
+ * edición solo figura en las tiendas («… Game of the Year Edition»). Si las
+ * ofertas nombran una reedición que el catálogo guarda aparte, gana esa.
+ */
+export function juegoDeLosNombres<G extends MatchableGame>(
+  titulo: string, ofertas: readonly string[], juegos: readonly G[],
+): G | undefined {
+  const base = juegoDelProducto(titulo, juegos);
+  const votos = new Map<G, number>();
+  for (const o of ofertas) {
+    const g = juegoDelProducto(o, juegos);
+    if (g) votos.set(g, (votos.get(g) ?? 0) + 1);
+  }
+  const ordenados = [...votos.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g);
+  if (!base) return ordenados[0];
+  return ordenados.find((g) => esReedicionDe(g, base)) ?? base;
+}
+
+/** Lo que agrega el nombre de una reedición: «game of the year edition», «complete edition», «director s cut»… */
+const SUFIJO_REEDICION = /^(the )?([a-z0-9 ]+ )?(edition|director s cut|goty)$/;
+
+/** Si `g` es una reedición de `base` que el catálogo guarda como juego aparte. */
+export function esReedicionDe(g: { k: string }, base: { k: string }): boolean {
+  if (g === base || !g.k.startsWith(base.k + ' ')) return false;
+  return SUFIJO_REEDICION.test(g.k.slice(base.k.length + 1));
+}
+
+/** Las reediciones de `juego` que el catálogo guarda aparte (GOTY, Complete…), con lo que agregan al nombre. */
+export function reedicionesDe<G extends { k: string; t: string }>(juego: G, juegos: readonly G[]): { juego: G; marca: string }[] {
+  return juegos
+    .filter((g) => esReedicionDe(g, juego))
+    .map((g) => ({ juego: g, marca: g.t.slice(juego.t.length).replace(/^[\s:\-–—]+/, '') || g.t }));
+}
+
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 /**
