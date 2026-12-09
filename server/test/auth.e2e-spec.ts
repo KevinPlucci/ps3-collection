@@ -81,11 +81,20 @@ describe('cuentas', () => {
       await api().get('/coleccion').set(auth('basura')).expect(401);
     });
 
-    it('rota el refresh token y no acepta el viejo', async () => {
+    it('rota el refresh token', async () => {
       const u = await cuentaNueva(e);
       const r = await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(200);
       expect(r.body.refreshToken).not.toBe(u.refresh);
       await api().get('/cuenta').set(auth(r.body.accessToken)).expect(200);
+    });
+
+    it('si la respuesta de la renovación se perdió, el refresh viejo sirve un minuto más', async () => {
+      const u = await cuentaNueva(e);
+      await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(200);
+      // la página se recargó antes de recibir el nuevo: vuelve con el viejo
+      const otra = await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(200);
+      await api().get('/cuenta').set(auth(otra.body.accessToken)).expect(200);
+      await e.db.query(`update refresh_tokens set revoked_at = now() - interval '2 minutes' where user_id = $1 and revoked_at is not null`, [u.id]);
       await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(401);
     });
 
@@ -97,9 +106,23 @@ describe('cuentas', () => {
       await api().post('/auth/renovar').send({ refreshToken: nueva.body.refreshToken }).expect(401);
     });
 
-    it('logout corta la renovación de esa sesión', async () => {
+    it('dos renovaciones a la vez con el mismo refresh: las dos siguen con sesión', async () => {
+      const u = await cuentaNueva(e);
+      const [a, b] = await Promise.all([1, 2].map(() => api().post('/auth/renovar').send({ refreshToken: u.refresh })));
+      expect([a.status, b.status]).toEqual([200, 200]);
+    });
+
+    it('logout corta la renovación de esa sesión en el momento (sin margen)', async () => {
       const u = await cuentaNueva(e);
       await api().post('/auth/logout').set(auth(u.token)).expect(204);
+      await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(401);
+    });
+
+    it('logout de una sesión recién renovada también corta el refresh anterior', async () => {
+      const u = await cuentaNueva(e);
+      const r = await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(200);
+      await api().post('/auth/logout').set(auth(r.body.accessToken)).expect(204);
+      await api().post('/auth/renovar').send({ refreshToken: r.body.refreshToken }).expect(401);
       await api().post('/auth/renovar').send({ refreshToken: u.refresh }).expect(401);
     });
   });
