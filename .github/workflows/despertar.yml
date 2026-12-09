@@ -1,0 +1,22 @@
+# Mantiene despierta la API en horario de uso. Render gratis la duerme a los 15
+# minutos sin pedidos y el primero tarda ~50 s en despertarla (la app parecía
+# colgada al abrirla). Se la llama cada 10 minutos de 12:00 a 24:00 de
+# Argentina (15:00–03:00 UTC): 12 h por día ≈ 372 h por mes, dentro de las 750 h
+# gratis de Render aunque otros servicios de la cuenta usen las suyas.
+# Para apagarlo: variable DESPERTAR=false (Settings → Variables).
+name: Despertar la API
+
+on:
+  schedule:
+    - cron: '*/10 15-23 * * *'
+    - cron: '*/10 0-2 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.API_URL != '' && vars.DESPERTAR != 'false' }}
+    timeout-minutes: 3
+    steps:
+      - name: Ping
+        run: curl -fsS --retry 6 --retry-delay 10 --retry-all-errors --max-time 30 "${{ vars.API_URL }}/ping" -o /dev/null -w "HTTP %{http_code} en %{time_total}s\n"
