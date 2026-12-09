@@ -10,6 +10,7 @@ import { BarcodeService, CajaConocida } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { limpiarTituloProducto, sugerenciaDelProducto } from '../../core/codigos';
+import { HistorialEscaneosService } from '../../core/historial-escaneos.service';
 import { UpcService } from '../../core/upc.service';
 import { Edition, Game, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
 import { DatePipe } from '@angular/common';
@@ -69,6 +70,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly collection = inject(CollectionService);
   protected readonly wishlist = inject(WishlistService);
   protected readonly barcodes = inject(BarcodeService);
+  protected readonly historial = inject(HistorialEscaneosService);
   private readonly psn = inject(PsnService);
   private readonly toastCtrl = inject(ToastController);
 
@@ -150,6 +152,9 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   async ngOnInit(): Promise<void> {
     await this.catalog.load();
     this.listaConocida = await this.barcodes.listaConocida();
+    // lo escaneado sin red en otra visita: si ahora hay conexión, se consulta
+    const n = await this.historial.reintentar();
+    if (n) void this.toast(t('Se consultaron {0} códigos que habías escaneado sin conexión: mirá «Últimos escaneos».', n));
   }
 
   ionViewWillLeave(): void {
@@ -199,6 +204,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     const conocida = serial ? undefined : this.listaConocida.get(code);
     if (conocida && this.bySerial().has(conocida.serial)) serial = conocida.serial;
     const resolved = serial ? this.bySerial().get(serial) : undefined;
+    this.historial.registrar(code);
     if (serial && resolved) {
       // antes de vincular: después, esa edición ya cuenta como escaneada
       const puestaPorPsn = this.psn.edicionPuestaPorPsn(resolved.game);
@@ -251,6 +257,9 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
    */
   private async lookupUpc(code: string, auto: boolean): Promise<void> {
     const r = await this.upc.consultar(code);
+    // sin respuesta o sin cupo: queda pendiente y se consulta sola al volver la red
+    if (r.tipo !== 'producto') this.historial.marcar(code, { estado: 'pendiente' });
+    else if (r.producto.titulo) this.historial.marcar(code, { sugerencia: r.producto.titulo });
     if (this.unknownCode() !== code) return;
     if (r.tipo === 'limite') {
       this.upcLimite.set({ libre: r.libre });
@@ -357,6 +366,19 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected wished(k: string): boolean {
     this.wishlist.items();
     return this.wishlist.has(k);
+  }
+
+  /** Título de lo que tiene vinculado un código (o null si no está vinculado). */
+  protected tituloDe(code: string): string | null {
+    this.barcodes.count(); // dependencia reactiva
+    const serial = this.barcodes.lookup(code);
+    const r = serial ? this.bySerial().get(serial) : undefined;
+    return r ? (r.edition.ft ?? r.game.t) : null;
+  }
+
+  /** Vuelve a abrir un código del historial, como si se acabara de leer. */
+  protected abrirEscaneo(code: string): void {
+    this.handleCode(code);
   }
 
   protected scanNext(): void {

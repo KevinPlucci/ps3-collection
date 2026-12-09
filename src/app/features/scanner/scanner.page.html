@@ -175,6 +175,40 @@
       </section>
     }
 
+    @if (historial.items().length) {
+      <section class="card historial" aria-labelledby="historial-titulo">
+        <div class="historial-cab">
+          <h2 id="historial-titulo">{{ 'Últimos escaneos' | t }}</h2>
+          <button type="button" class="link-btn" (click)="historial.vaciar()">{{ 'Borrar historial' | t }}</button>
+        </div>
+        @if (historial.pendientes()) {
+          <p class="muted pendientes" role="status">
+            @if (historial.consultando()) { {{ 'Consultando los códigos pendientes…' | t }} }
+            @else { {{ '{0} sin consultar: se consultan solos cuando vuelva la conexión.' | t: historial.pendientes() }} }
+          </p>
+        }
+        <ul>
+          @for (e of historial.items(); track e.code) {
+            <li>
+              <button type="button" class="h-item" (click)="abrirEscaneo(e.code)">
+                <span class="h-code">{{ e.code }}</span>
+                @if (tituloDe(e.code); as titulo) {
+                  <span class="h-titulo">✔ {{ titulo }}</span>
+                } @else if (e.estado === 'pendiente') {
+                  <span class="h-estado pendiente">{{ 'Sin consultar (sin conexión)' | t }}</span>
+                } @else if (e.sugerencia) {
+                  <span class="h-estado">{{ 'Parece:' | t }} {{ e.sugerencia }} — {{ 'tocá para vincularlo' | t }}</span>
+                } @else {
+                  <span class="h-estado">{{ 'Sin vincular' | t }}</span>
+                }
+                <span class="h-hora">{{ e.at | date: 'd/M HH:mm' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     <p class="muted foot">
       {{ 'Códigos vinculados hasta ahora:' | t }} <b>{{ barcodes.count() }}</b> {{ '· se incluyen en tu respaldo.' | t }}
     </p>
