@@ -1,4 +1,4 @@
-import { mensajeErrorCamara } from './scanner.page';
+import { mensajeErrorCamara } from './lector-camara';
 
 describe('mensajeErrorCamara', () => {
   const error = (name: string) => new DOMException('x', name);
