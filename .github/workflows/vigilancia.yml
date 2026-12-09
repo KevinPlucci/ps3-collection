@@ -1,0 +1,60 @@
+# Avisa si la web o la API se caen: abre un issue "Caída" (GitHub manda un mail)
+# y lo cierra solo cuando vuelve. Revisa cada 30 minutos en el mismo horario en
+# que la API se mantiene despierta (ver despertar.yml), así no gasta horas
+# gratis de Render de noche. Revisa lo mismo que usa la app:
+#   - la web publicada (Cloudflare Pages)
+#   - /api/salud por el proxy de la web: functions/api → Render → Neon
+name: Vigilancia
+
+on:
+  schedule:
+    - cron: '7,37 15-23 * * *'
+    - cron: '7,37 0-2 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: vigilancia
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    if: ${{ vars.VIGILANCIA != 'false' }}
+    timeout-minutes: 8
+    env:
+      WEB: https://ps3-collection.pages.dev
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Revisar la web y la API
+        id: revisar
+        run: |
+          fallas=""
+          probar() { # nombre url
+            # varios intentos: Render puede estar despertando (~50 s)
+            if ! curl -fsS --retry 4 --retry-delay 15 --retry-all-errors --max-time 60 "$2" -o /dev/null; then
+              fallas="$fallas- $1 ($2)\n"
+            fi
+          }
+          probar "La web" "$WEB/"
+          probar "La API y la base" "$WEB/api/salud"
+          echo "fallas<<FIN" >> "$GITHUB_OUTPUT"
+          printf "%b" "$fallas" >> "$GITHUB_OUTPUT"
+          echo "FIN" >> "$GITHUB_OUTPUT"
+      - name: Abrir o cerrar el aviso
+        env:
+          FALLAS: ${{ steps.revisar.outputs.fallas }}
+        run: |
+          abierto=$(gh issue list -R "$GITHUB_REPOSITORY" --label caida --state open --json number --jq '.[0].number // empty')
+          ahora=$(TZ=America/Argentina/Buenos_Aires date '+%d/%m %H:%M')
+          if [ -n "$FALLAS" ]; then
+            if [ -z "$abierto" ]; then
+              gh label create caida --color B60205 --description "La web o la API no responden" -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+              gh issue create -R "$GITHUB_REPOSITORY" --label caida --title "Caída: la app no responde" \
+                --body "$(printf "Desde el %s (hora de Argentina) no responde:\n\n%b\nSe cierra solo cuando vuelva. Detalle: %s" "$ahora" "$FALLAS" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
+            fi
+            exit 1
+          elif [ -n "$abierto" ]; then
+            gh issue close "$abierto" -R "$GITHUB_REPOSITORY" --comment "Volvió a responder el $ahora."
+          fi
