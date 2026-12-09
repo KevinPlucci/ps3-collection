@@ -7,7 +7,7 @@ Cómo está hecha, cómo se corre y cómo se publica. Qué hace cada pantalla es
 
 | Parte | Tecnología |
 |---|---|
-| Front | Angular 20 (standalone, signals) + Ionic 8 |
+| Front | Angular 22 (standalone, signals, OnPush) + Ionic 8 |
 | Android | Capacitor 8 (`android/`, versión 2.0) |
 | API y cuentas | NestJS 12 + PostgreSQL 18 + Drizzle, sesiones JWT con refresh rotativo ([server/README.md](server/README.md)) |
 | Hosting | Cloudflare Pages (`www/`) + Pages Functions (`functions/`); API en Render, base en Neon |

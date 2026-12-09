@@ -5,7 +5,7 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalo
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { ChunkReloadErrorHandler } from './app/core/chunk-reload.handler';
-import { ErrorHandler, LOCALE_ID, isDevMode } from '@angular/core';
+import { ErrorHandler, LOCALE_ID, isDevMode, provideZoneChangeDetection } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsAr from '@angular/common/locales/es-AR';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -20,6 +20,8 @@ registerLocaleData(localeEsAr);
 
 bootstrapApplication(AppComponent, {
   providers: [
+    // Angular 21 es zoneless por defecto; la app (e Ionic) sigue con zone.js
+    provideZoneChangeDetection(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     { provide: LOCALE_ID, useValue: 'es-AR' },
     // recarga sola si un chunk lazy quedó viejo tras un deploy (ver el handler)
