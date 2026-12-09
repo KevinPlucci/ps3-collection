@@ -31,12 +31,15 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # 3 era la última APK hecha a mano
-      APP_VERSION_CODE: ${{ github.run_number + 3 }}
-      APP_VERSION_NAME: 2.${{ github.run_number + 3 }}
     steps:
       - uses: actions/checkout@v7
+      # Las expresiones de Actions no suman: la versión se calcula acá.
+      # 3 era la última APK hecha a mano.
+      - name: Versión
+        run: |
+          CODE=$(( GITHUB_RUN_NUMBER + 3 ))
+          echo "APP_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "APP_VERSION_NAME=2.$CODE" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v6
         with:
           node-version: 24
