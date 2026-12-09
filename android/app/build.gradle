@@ -13,8 +13,9 @@ android {
     defaultConfig {
         applicationId "ar.ps3coleccion.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 3
-        versionName "2.1"
+        // en CI salen del número de corrida (android.yml); a mano, los de acá
+        versionCode((System.getenv('APP_VERSION_CODE') ?: '3') as Integer)
+        versionName(System.getenv('APP_VERSION_NAME') ?: '2.1')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,8 +23,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Firma de las versiones release: la clave vive fuera del repo (ver TECNICO.md).
+    // Sin las variables, el release sale sin firmar y el debug sigue igual.
+    signingConfigs {
+        release {
+            def ks = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'ps3coleccion'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv('ANDROID_KEYSTORE_PATH')) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

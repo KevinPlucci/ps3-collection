@@ -46,13 +46,6 @@
           <div class="delta">{{ 'Importá tu cuenta PSN desde Míos' | t }}</div>
         }
       </div>
-      @if (prices.available()) {
-        <div class="tile">
-          <div class="label">{{ 'Valor estimado' | t }}</div>
-          <div class="value">{{ collectionValue().sum | precio }}</div>
-          <div class="delta">{{ collectionValue().priced }} {{ 'de' | t }} {{ collection.ownedCount() }} {{ 'ediciones con precio' | t }}</div>
-        </div>
-      }
     </div>
 
     <!-- ================= Ediciones por año ================= -->

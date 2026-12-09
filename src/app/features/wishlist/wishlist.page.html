@@ -8,6 +8,14 @@
         @if (wishlist.budget() > 0) {
           <span>{{ 'Presupuesto estimado:' | t }} <b>{{ wishlist.budget() | precio }}</b></span>
         }
+        <span class="acciones">
+          <button type="button" class="accion" (click)="compartir()">
+            <ion-icon name="share-social-outline" aria-hidden="true" />{{ 'Compartir lista' | t }}
+          </button>
+          <button type="button" class="accion" (click)="exportar()">
+            <ion-icon name="download-outline" aria-hidden="true" />{{ 'Exportar CSV' | t }}
+          </button>
+        </span>
       </div>
 
       @if (rows().length > 8) {
@@ -55,12 +63,6 @@
                 <p class="buscada">
                   {{ 'Buscás' | t }} <b>{{ e.id }}</b> · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}@if (e.v) { · {{ e.v | t }} }
                   @if (collection.isOwned(e.id)) { <span class="have"> {{ '— ✔ ya la tenés' | t }}</span> }
-                </p>
-              }
-              @if (market(r); as m) {
-                <p class="market" [class.deal]="r.wish.maxPrice !== undefined && m <= r.wish.maxPrice">
-                  {{ 'Mercado:' | t }} {{ m | precio }}
-                  @if (r.wish.maxPrice !== undefined && m <= r.wish.maxPrice) { {{ '— ¡al alcance!' | t }} }
                 </p>
               }
 

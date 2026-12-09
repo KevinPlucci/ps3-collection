@@ -163,7 +163,7 @@ export class CollectionService {
     return this.mergeSerials(serials);
   }
 
-  exportCsv(games: Game[]): void {
+  exportCsv(games: Game[]): Promise<void> {
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
     const rows = ['Juego;Edición;Serial;Región;Año;La tengo;URL Carátula'];
     for (const g of games) {
@@ -177,7 +177,7 @@ export class CollectionService {
         ].join(';'));
       }
     }
-    downloadFile('catalogo-ps3.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
+    return downloadFile('catalogo-ps3.csv', '﻿' + rows.join('\r\n'), 'text/csv;charset=utf-8');
   }
 
   // ---------- Sincronización ----------

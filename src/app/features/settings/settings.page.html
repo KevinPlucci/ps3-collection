@@ -209,7 +209,7 @@
     <section class="card">
       <h2 class="ps3-titulo"><app-xmb-icon nombre="wishlist" />{{ 'Moneda' | t }}</h2>
       <p class="muted">
-        {{ 'Los precios (mercado, presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. Para pesos, poné la cotización que uses (se guarda en este dispositivo).' | t }}
+        {{ 'Los precios (presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. En pesos, la cotización se actualiza sola con el dólar que elijas (o la escribís vos).' | t }}
       </p>
       <div class="opciones" role="radiogroup" [attr.aria-label]="'Moneda' | t">
         <button type="button" role="radio" class="opcion" [class.on]="moneda.moneda() === 'USD'"
@@ -218,14 +218,33 @@
                 [attr.aria-checked]="moneda.moneda() === 'ARS'" (click)="moneda.elegir('ARS')">{{ '$ Pesos argentinos' | t }}</button>
       </div>
       @if (moneda.moneda() === 'ARS') {
-        <form class="cuenta-form" (submit)="$event.preventDefault(); guardarCotizacion(cotizacion)">
-          <label class="muted small" for="cotizacion">{{ '1 US$ =' | t }}</label>
-          <input #cotizacion id="cotizacion" name="cotizacion" type="number" inputmode="decimal" min="1" max="1000000" step="0.01"
-                 [placeholder]="'pesos por dólar' | t" [value]="moneda.cotizacion() || ''" />
-          <ion-button type="submit" size="small">{{ 'Guardar' | t }}</ion-button>
-        </form>
+        <p class="muted small sub-titulo">{{ 'Dólar' | t }}</p>
+        <div class="opciones" role="radiogroup" [attr.aria-label]="'Qué dólar usar' | t">
+          @for (d of TIPOS_DOLAR; track d.id) {
+            <button type="button" role="radio" class="opcion" [class.on]="moneda.tipo() === d.id"
+                    [attr.aria-checked]="moneda.tipo() === d.id" (click)="moneda.elegirTipo(d.id)">
+              {{ d.nombre | t }}@if (d.id !== 'manual' && moneda.dolares()?.venta?.[d.id]; as v) { <small> $ {{ v | number: '1.0-2' : 'es-AR' }}</small> }
+            </button>
+          }
+        </div>
+        @if (moneda.tipo() === 'manual') {
+          <form class="cuenta-form" (submit)="$event.preventDefault(); guardarCotizacion(cotizacion)">
+            <label class="muted small" for="cotizacion">{{ '1 US$ =' | t }}</label>
+            <input #cotizacion id="cotizacion" name="cotizacion" type="number" inputmode="decimal" min="1" max="1000000" step="0.01"
+                   [placeholder]="'pesos por dólar' | t" [value]="moneda.manual() || ''" />
+            <ion-button type="submit" size="small">{{ 'Guardar' | t }}</ion-button>
+          </form>
+          @if (cotizacionErr()) { <p class="error" role="alert">{{ cotizacionErr() | t }}</p> }
+        } @else if (moneda.dolares(); as d) {
+          <p class="muted small">
+            {{ '1 US$ =' | t }} <b>$ {{ moneda.cotizacion() | number: '1.0-2' : 'es-AR' }}</b>
+            · {{ 'según DolarApi, actualizado el' | t }} {{ d.fecha | date: 'd/M HH:mm' }}
+            @if (moneda.sinActualizar()) { · {{ 'sin conexión: es la última que se guardó' | t }} }
+          </p>
+        } @else {
+          <p class="muted small">{{ moneda.sinActualizar() ? ('No se pudo traer la cotización (sin conexión). Probá de nuevo o escribila a mano.' | t) : ('Trayendo la cotización…' | t) }}</p>
+        }
         @if (!moneda.cotizacion()) { <p class="muted small">{{ 'Sin cotización se sigue mostrando en dólares.' | t }}</p> }
-        @if (cotizacionErr()) { <p class="error" role="alert">{{ cotizacionErr() | t }}</p> }
       }
     </section>
 
@@ -257,6 +276,14 @@
         <b>{{ 'Mi Colección PS3' | t }}</b> {{ '· versión' | t }} {{ version }} {{ '· catálogo físico mundial:' | t }} {{ catalog.games().length | number }} {{ 'juegos ·' | t }}
         {{ catalog.totalEditions() | number }} {{ 'ediciones · 5 regiones.' | t }}
       </p>
+      @if (apk.instalada(); as v) {
+        <p class="muted small">
+          {{ 'App de Android:' | t }} {{ v }} {{ 'instalada' | t }}.
+          @if (apk.nueva(); as n) {
+            <ion-button size="small" fill="outline" (click)="apk.descargar()">{{ 'Descargar la versión' | t }} {{ n.nombre }}</ion-button>
+          }
+        </p>
+      }
 
       <h3 class="sub">{{ 'De dónde salen los datos' | t }}</h3>
       <ul class="fuentes">
@@ -268,8 +295,9 @@
           <a href="http://redump.org" target="_blank" rel="noopener">{{ 'Redump' | t }}</a>{{ '; lo que vinculás vos queda en tu cuenta.' | t }}</li>
         <li><b>{{ 'Trofeos y juegos jugados:' | t }}</b> {{ 'tu cuenta PlayStation Network, con tu token npsso (se guarda en tu cuenta y solo lo usa nuestro servidor para hablar con PSN).' | t }}</li>
         <li><b>{{ 'Descripciones:' | t }}</b> {{ 'Wikipedia.' | t }} <b>{{ 'Videos:' | t }}</b> {{ 'YouTube.' | t }}</li>
-        <li><b>{{ 'Precios de mercado:' | t }}</b> <a href="https://www.pricecharting.com" target="_blank" rel="noopener">{{ 'PriceCharting' | t }}</a>
-          {{ '(todavía sin activar: requiere su suscripción).' | t }}</li>
+        <li><b>{{ 'Precios de referencia:' | t }}</b> <a href="https://www.pricecharting.com" target="_blank" rel="noopener">{{ 'PriceCharting' | t }}</a>
+          {{ '(el botón «Precio» de cada edición).' | t }} <b>{{ 'Cotización del dólar:' | t }}</b>
+          <a href="https://dolarapi.com" target="_blank" rel="noopener">DolarApi</a>.</li>
       </ul>
 
       <h3 class="sub">{{ 'Con qué está hecha' | t }}</h3>

@@ -4,11 +4,9 @@ import { IonContent } from '@ionic/angular/standalone';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
-import { PricesService } from '../../core/prices.service';
 import { PsnService } from '../../core/psn.service';
 import { REGION_LABEL, Region, Edition } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
-import { PrecioPipe } from '../../shared/precio.pipe';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 import { TPipe } from '../../core/i18n';
@@ -55,7 +53,7 @@ const CHART_H = 150; // altura máx. de columna en px
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TPipe, IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe, PrecioPipe],
+  imports: [TPipe, IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
@@ -63,26 +61,10 @@ const CHART_H = 150; // altura máx. de columna en px
 export class DashboardPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
-  protected readonly prices = inject(PricesService);
   private readonly barcodes = inject(BarcodeService);
   protected readonly psn = inject(PsnService);
 
   protected readonly showTable = signal(false);
-
-  /** Valor estimado de la colección: mejor precio conocido de cada edición que tengo. */
-  protected readonly collectionValue = computed(() => {
-    this.prices.prices();
-    let sum = 0;
-    let priced = 0;
-    for (const serial of this.collection.owned()) {
-      const v = this.prices.best(serial);
-      if (v !== undefined) {
-        sum += v;
-        priced++;
-      }
-    }
-    return { sum, priced };
-  });
 
   /** ediciones por año: total y cuántas tengo (excluye sin fecha) */
   protected readonly yearBars = computed<YearBar[]>(() => {

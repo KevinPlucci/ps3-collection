@@ -76,9 +76,9 @@ Servicios principales de `core/`:
 | `validacion.ts` | Reglas de validación de todos los campos |
 | `i18n.ts`, `i18n.en.ts` | Idioma: `t()` y el pipe `t`; la clave es el texto en español |
 | `theme.service.ts` | Tema: color del fondo, onda y modo claro/oscuro (`data-modo` en `<html>`) |
-| `moneda.service.ts` | Moneda para mostrar (USD/ARS); los precios se guardan en USD |
+| `moneda.service.ts` | Moneda para mostrar (USD/ARS) con la cotización de DolarApi; los precios se guardan en USD |
 | `sin-trofeos.service.ts` | Juegos de PS3 sin soporte de trofeos (`assets/sin-trofeos.json`, guía de PSU 2021, con alias de nombres del catálogo) |
-| `wishlist.service.ts`, `checklist.service.ts`, `prices.service.ts` | Wishlist, checklist/trofeos, precios |
+| `wishlist.service.ts`, `checklist.service.ts` | Wishlist, checklist/trofeos |
 
 ## 4. Sincronización
 
@@ -111,7 +111,7 @@ Todo está en [server/README.md](server/README.md): endpoints, tablas, migracion
 | Tablas con RLS | `/coleccion`, `/wishlist`, `/codigos`, `/checklist`, `/psn/progreso` (el usuario sale del token) |
 | Edge Function `psn-trophies` | `POST /psn/juegos` y `POST /psn/trofeos` |
 | Edge Function `yt-search` | `GET /videos?q=` |
-| Edge Function `refresh-prices` (nunca desplegada) | `POST /catalogo/precios/actualizar`, con un cron de GitHub Actions |
+| Edge Function `refresh-prices` (nunca desplegada) | se quitó: PriceCharting es pago (queda el link gratuito «Precio» de cada edición) |
 | `borrar_mi_cuenta()` | `POST /cuenta/borrar` |
 
 ## 6. Pages Functions
@@ -185,17 +185,30 @@ cd android && ./gradlew assembleDebug   # con JAVA_HOME y ANDROID_HOME
 # → android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Es un APK firmado con la clave de debug de la PC que lo compila: para instalarlo
-sobre otro compilado en otra máquina, primero hay que desinstalar el anterior.
+Ese APK de debug va firmado con la clave de debug de la PC que lo compila: para
+instalarlo sobre otro hay que desinstalar el anterior.
+
+**Versiones publicadas** (`.github/workflows/android.yml`): en cada cambio de la app
+que llega a `main`, GitHub Actions compila el APK *release*, lo firma con la clave del
+proyecto y lo publica como GitHub Release `android-v<versionCode>` (versionCode = número
+de corrida + 3). La app instalada consulta el último release al abrir y al volver a ella
+(`ApkUpdateService`) y ofrece bajarlo; en Ajustes → Acerca de se ve la versión.
+
+- Clave: `Documents\ps3-collection-firma\ps3-release.jks` (alias `ps3coleccion`); su
+  contraseña está en `server/.env.produccion` (`ANDROID_KEYSTORE_PASSWORD`). En GitHub:
+  secretos `ANDROID_KEYSTORE_BASE64` y `ANDROID_KEYSTORE_PASSWORD`, variable
+  `ANDROID_KEY_ALIAS`. **Guardá una copia de la clave y la contraseña fuera de la PC**:
+  sin ellas, las APK nuevas no se instalan encima de las viejas.
+- Release firmado a mano: las mismas variables (`ANDROID_KEYSTORE_PATH`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`) y `./gradlew assembleRelease`.
 
 ## 11. Configuración de servicios (una vez)
 
-1. **API**: los pasos para Neon, Render, Brevo, Google y el cron de precios están en
+1. **API**: los pasos para Neon, Render, Brevo y Google están en
    [server/README.md](server/README.md#deploy). La URL pública va en
    `src/environments/environment.prod.ts` (`apiUrl`).
 2. **Cloudflare Pages**: conectar el repo. Build `npm run build`, salida `www`.
 3. **CORS**: el dominio de la app (y `https://localhost` para Android) en
    `CORS_ORIGINS` de la API; `FRONT_URL` es a donde llevan los links de los emails.
 4. **Cuenta demo**: `DEMO_EMAIL` en la API y `node scripts/setup_demo.mjs` con `API_URL`.
-5. **Precios reales** (opcional): `PRICECHARTING_TOKEN` en la API. Para ver la
-   interfaz de precios sin la API: `?testPrices=1`.
+5. **Cotización del dólar**: DolarApi (`https://dolarapi.com/v1/dolares`), sin clave.

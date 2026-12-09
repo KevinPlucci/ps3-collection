@@ -26,9 +26,6 @@ export interface Config {
   /** ninguno: los mails quedan en memoria y el link sale en el log */
   mail: { proveedor: ProveedorMail; apiKey: string | null; from: string };
   google: { clientId: string; clientSecret: string } | null;
-  /** clave que manda el cron (GitHub Actions) para actualizar precios */
-  cronSecret: string | null;
-  pricechartingToken: string | null;
   /** pedidos por minuto y por IP (las rutas de login tienen su propio límite, más bajo) */
   limitePorMinuto: number;
   /** false apaga los límites por IP (solo para los tests) */
@@ -58,8 +55,6 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const frontUrl = sinBarraFinal(requerida(env, 'FRONT_URL'));
   const googleId = opcional(env, 'GOOGLE_CLIENT_ID');
   const googleSecret = opcional(env, 'GOOGLE_CLIENT_SECRET');
-  const cronSecret = opcional(env, 'CRON_SECRET');
-  if (cronSecret && cronSecret.length < 32) throw new Error('CRON_SECRET tiene que tener al menos 32 caracteres');
   return {
     port: Number(env.PORT ?? 3000),
     databaseUrl: requerida(env, 'DATABASE_URL'),
@@ -73,8 +68,6 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     demoEmail: opcional(env, 'DEMO_EMAIL')?.toLowerCase() ?? null,
     mail: configMail(env),
     google: googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : null,
-    cronSecret,
-    pricechartingToken: opcional(env, 'PRICECHARTING_TOKEN'),
     limitePorMinuto: Number(env.LIMITE_POR_MINUTO ?? 300),
     limites: env.LIMITES !== 'false',
   };

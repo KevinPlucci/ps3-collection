@@ -116,7 +116,7 @@ export class CatalogPage implements OnInit {
     } else if (sort === 'eds') {
       list.sort((a, b) => b.eds.length - a.eds.length || a.t.localeCompare(b.t, 'es'));
     } else {
-      list.sort((a, b) => a.t.localeCompare(b.t, 'es'));
+      list.sort(porTitulo);
     }
     return list;
   });
@@ -232,4 +232,21 @@ export class CatalogPage implements OnInit {
     });
     await modal.present();
   }
+}
+
+/** Título para ordenar: sin los signos del principio («.hack» va con la H, «&: Sora…» con la S). */
+function claveTitulo(t: string): string {
+  return t.replace(/^[^\p{L}\p{N}]+/u, '');
+}
+
+/**
+ * Orden por título: primero los juegos con carátula (el 17 % no tiene ninguna,
+ * casi todos japoneses, y como empiezan con signos llenaban el comienzo de la
+ * lista de cajas vacías); después alfabético.
+ */
+export function porTitulo(a: Game, b: Game): number {
+  const ca = a.eds.some((e) => !!e.c);
+  const cb = b.eds.some((e) => !!e.c);
+  if (ca !== cb) return ca ? -1 : 1;
+  return claveTitulo(a.t).localeCompare(claveTitulo(b.t), 'es');
 }

@@ -1,5 +1,5 @@
 import {
-  edicionesDelProducto, juegoDeLosNombres, juegoDelProducto, limpiarTituloProducto, reedicionDelTitulo, reedicionesDe, regionesDelCodigo,
+  edicionesDelProducto, juegoDeLosNombres, sugerenciaDelProducto, juegoDelProducto, limpiarTituloProducto, reedicionDelTitulo, reedicionesDe, regionesDelCodigo,
 } from './codigos';
 import { Edition, Game, Region } from './models';
 import { normKey } from './psn-match';
@@ -82,6 +82,17 @@ describe('codigos (código de barras → juego)', () => {
       const { ediciones, seguro } = edicionesDelProducto('883929240814', [titulo, ...ofertas].join(' | '), g);
       expect(ediciones.map((e) => e.id)).toEqual(['BLUS30978']);
       expect(seguro).toBeTrue();
+    });
+
+    it('la sugerencia del escáner: con ofertas se vincula sola; sin ofertas pregunta, porque la GOTY es posible', () => {
+      const conOfertas = sugerenciaDelProducto('883929240814', 'Batman: Arkham City -', ['Batman: Arkham City Game of the Year Edition'], CAT)!;
+      expect(conOfertas.juego).toBe(GOTY);
+      expect(conOfertas.seguro).toBeTrue();
+      const sinOfertas = sugerenciaDelProducto('883929240814', 'Batman: Arkham City -', [], CAT)!;
+      expect(sinOfertas.juego).toBe(AC);
+      expect(sinOfertas.seguro).toBeFalse();
+      expect(sinOfertas.reediciones.map((r) => r.eds.map((e) => e.id))).toEqual([['BLUS30978']]);
+      expect(sugerenciaDelProducto('0', 'Auriculares', [], CAT)).toBeNull();
     });
 
     it('sin ofertas queda el juego común, y la GOTY se ofrece aparte', () => {

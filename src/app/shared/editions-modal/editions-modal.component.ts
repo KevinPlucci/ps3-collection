@@ -7,12 +7,10 @@ import { heart, heartOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
-import { PricesService } from '../../core/prices.service';
-import { MonedaService } from '../../core/moneda.service';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
-import { TPipe, t } from '../../core/i18n';
+import { TPipe } from '../../core/i18n';
 
 /**
  * Nota: @Input clásico a propósito — ModalController inyecta componentProps
@@ -63,9 +61,6 @@ import { TPipe, t } from '../../core/i18n';
                 <a class="pill" [href]="priceUrl(e)" target="_blank"
                    (click)="$event.stopPropagation()" [title]="'Precio de mercado en PriceCharting' | t">{{ 'Precio' | t }}</a>
               </span>
-              @if (priceLine(e.id); as pl) {
-                <span class="price">{{ pl }}</span>
-              }
               <label class="ed-own" [class.on]="isOwned(e.id)">
                 <input type="checkbox" name="tengoEdicion" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
                 {{ 'La tengo' | t }}
@@ -84,8 +79,6 @@ export class EditionsModalComponent {
   private readonly modalCtrl = inject(ModalController);
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
-  private readonly prices = inject(PricesService);
-  private readonly moneda = inject(MonedaService);
   protected readonly barcodes = inject(BarcodeService);
 
   /** Búsqueda en PriceCharting con el catálogo regional correcto (consulta gratuita). */
@@ -96,19 +89,6 @@ export class EditionsModalComponent {
       : 'jp playstation 3'; // JP/Asia/Corea: catálogo japonés, el más cercano
     const q = encodeURIComponent(`${this.game.t} ${consoleName}`);
     return `https://www.pricecharting.com/search-products?type=prices&q=${q}`;
-  }
-
-  /** "US$ 12 suelto · US$ 19 completo · US$ 45 nuevo" (o en pesos) o null si no hay datos. */
-  protected priceLine(serial: string): string | null {
-    this.prices.prices(); // dependencia reactiva
-    this.moneda.activa();
-    const p = this.prices.get(serial);
-    if (!p) return null;
-    const parts: string[] = [];
-    if (p.loose !== undefined) parts.push(t('{0} suelto', this.moneda.formato(p.loose)));
-    if (p.cib !== undefined) parts.push(t('{0} completo', this.moneda.formato(p.cib)));
-    if (p.nuevo !== undefined) parts.push(t('{0} nuevo', this.moneda.formato(p.nuevo)));
-    return parts.length ? parts.join(' · ') : null;
   }
 
   constructor() {

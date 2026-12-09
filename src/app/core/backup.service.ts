@@ -21,9 +21,9 @@ export class BackupService {
   private readonly wishlist = inject(WishlistService);
   private readonly barcodes = inject(BarcodeService);
 
-  export(): void {
+  export(): Promise<void> {
     const d = new Date().toISOString().slice(0, 10);
-    downloadFile(
+    return downloadFile(
       `coleccion-ps3-${d}.json`,
       JSON.stringify(
         {

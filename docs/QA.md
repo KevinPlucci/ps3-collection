@@ -8,7 +8,7 @@ cada push; lo manual se repasa antes de cada versión que va a producción.
 | Nivel | Qué asegura | Cómo | Dónde | Cantidad |
 |---|---|---|---|---|
 | **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Karma + Jasmine, API falsa en memoria | `src/**/*.spec.ts` | 138 |
-| **Técnico: integración (API)** | Cada endpoint contra un Postgres real: auth, sesiones, datos, PSN/YouTube/precios con fakes | Jest + supertest + Postgres embebido | `server/test/*.e2e-spec.ts` | 37 |
+| **Técnico: integración (API)** | Cada endpoint contra un Postgres real: auth, sesiones, datos, PSN/YouTube/Google/Brevo con fakes | Jest + supertest + Postgres embebido | `server/test/*.e2e-spec.ts` | 37 |
 | **Técnico: contenedor** | La imagen Docker arranca, migra y responde contra Postgres 17 | GitHub Actions (`api.yml`, job `docker`) | CI | 1 |
 | **Funcional: punta a punta** | Flujos completos en Chrome con la app y la API reales | Playwright | `e2e/cuenta.spec.ts` | 5 |
 | **Funcional: humo en producción** | La API publicada responde como espera la app | `node scripts/test_e2e.mjs` | manual o tras cada deploy | 24 chequeos |

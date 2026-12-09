@@ -1,13 +1,14 @@
 import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
-import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
+import { IonApp, IonRouterOutlet, ToastController } from '@ionic/angular/standalone';
+import { t } from './core/i18n';
 import { AuthService } from './core/auth.service';
 import { BarcodeService } from './core/barcode.service';
+import { ApkUpdateService } from './core/apk-update.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
-import { PricesService } from './core/prices.service';
 import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
 import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
@@ -21,7 +22,8 @@ import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
 export class AppComponent {
   constructor() {
     const catalog = inject(CatalogService);
-    const prices = inject(PricesService);
+    // app de Android: avisa si hay una APK más nueva publicada
+    inject(ApkUpdateService).iniciar();
 
     // Instanciar acá (root) los tres servicios ligados a la cuenta, en vez de
     // dejar que cada uno se construya recién cuando una pantalla los inyecta:
@@ -46,15 +48,30 @@ export class AppComponent {
       habiaSesion = hay;
     });
 
-    // carga de precios en segundo plano (sin servidor, simplemente no hay precios)
-    void prices.load();
 
-    // PWA: cuando hay versión nueva deployada, recargar solo — sin esto el
-    // service worker sigue mostrando la app vieja hasta un doble refresh
+    // PWA: cuando hay versión nueva deployada — sin esto el service worker
+    // sigue mostrando la app vieja hasta un doble refresh. Recién abierta, se
+    // recarga sola (no hay nada que perder); con la app en uso se avisa y
+    // actualiza el usuario: recargar en medio de un escaneo o de un precio
+    // que estaba escribiendo le hacía perder lo que estaba haciendo.
     const swu = inject(SwUpdate);
+    const toastCtrl = inject(ToastController);
+    const arranque = Date.now();
+    let avisada = false;
     if (swu.isEnabled) {
       swu.versionUpdates.subscribe((ev) => {
-        if (ev.type === 'VERSION_READY') document.location.reload();
+        if (ev.type !== 'VERSION_READY') return;
+        if (Date.now() - arranque < 8000) {
+          document.location.reload();
+          return;
+        }
+        if (avisada) return;
+        avisada = true;
+        void toastCtrl.create({
+          message: t('Hay una versión nueva de la app.'),
+          position: 'bottom',
+          buttons: [{ text: t('Actualizar'), handler: () => document.location.reload() }, { text: t('Después'), role: 'cancel' }],
+        }).then((toast) => toast.present());
       });
       // el SW ya no puede servir archivos de la versión en uso (p. ej. un
       // chunk que el deploy borró y no estaba en caché): seguir así solo
@@ -70,13 +87,10 @@ export class AppComponent {
     }
 
     // ganchos de testing headless:
-    //   ?testTab=X navega directo a esa tab · ?testPrices=1 siembra precios demo
+    //   ?testTab=X navega directo a esa tab
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
     const params = new URLSearchParams(search);
     const tab = params.get('testTab');
     if (tab) void router.navigateByUrl(`/tabs/${tab}`);
-    if (params.has('testPrices')) {
-      void catalog.load().then(() => prices.seedDemo(catalog.games()));
-    }
   }
 }
