@@ -39,15 +39,17 @@ import { TPipe } from '../../core/i18n';
             <span class="chip box" [title]="'Edición {0}' | t: (b.label | t)">{{ b.icon }}</span>
           }
         </div>
-        <div class="own-row" [class.on]="ownedCount() > 0">
-          @if (game().eds.length === 1) {
-            <input type="checkbox" name="loTengo" [checked]="ownedCount() > 0"
-                   (click)="$event.stopPropagation()" (change)="toggleSingle($event)" />
+        @if (game().eds.length === 1) {
+          <!-- label: el texto también marca, y el lector de pantalla nombra la casilla -->
+          <label class="own-row" [class.on]="ownedCount() > 0" (click)="$event.stopPropagation()">
+            <input type="checkbox" name="loTengo" [checked]="ownedCount() > 0" (change)="toggleSingle($event)" />
             <span>{{ 'Lo tengo' | t }}</span>
-          } @else {
+          </label>
+        } @else {
+          <div class="own-row" [class.on]="ownedCount() > 0">
             <span>{{ ownedCount() ? ('Tengo {0} de {1}' | t: ownedCount() : game().eds.length) : ('Ver ediciones →' | t) }}</span>
-          }
-        </div>
+          </div>
+        }
       </div>
     </div>
   `,
