@@ -10,7 +10,6 @@ import { BuzonMemoria, ENVIO_MAIL } from '../src/mail/envio';
 import { fetchFalso, GOOGLE_ID } from './externos-falsos';
 
 export const DEMO = 'demo@ps3.test';
-export const CRON_SECRET = 'c'.repeat(40);
 
 export const ENV_TEST = {
   DATABASE_URL: process.env.TEST_DATABASE_URL,
@@ -21,8 +20,6 @@ export const ENV_TEST = {
   DEMO_EMAIL: DEMO,
   GOOGLE_CLIENT_ID: GOOGLE_ID,
   GOOGLE_CLIENT_SECRET: 'secreto-google',
-  CRON_SECRET,
-  PRICECHARTING_TOKEN: 'token-pc',
   LIMITES: 'false',
 };
 

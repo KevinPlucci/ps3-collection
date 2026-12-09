@@ -1,5 +1,5 @@
 // Prueba de humo de la API desplegada (o la local): lo mismo que hace la app.
-// Ejercita: salud, catálogo público, rutas protegidas sin sesión, login,
+// Ejercita: salud, rutas protegidas sin sesión, login,
 // colección, wishlist (con la regla de la edición de otro juego), códigos,
 // checklist, progreso de PSN, renovar sesión y logout.
 //
@@ -46,8 +46,6 @@ async function main() {
   r = await pedir('GET', '/salud');
   check(r.status === 200, 'salud (con la base)', `HTTP ${r.status}`);
 
-  r = await pedir('GET', '/catalogo/precios');
-  check(r.status === 200 && Array.isArray(r.datos), `precios públicos (${r.datos?.length ?? 0})`, `HTTP ${r.status}`);
 
   r = await pedir('GET', '/coleccion');
   check(r.status === 401, 'sin sesión no se leen datos', `HTTP ${r.status}`);

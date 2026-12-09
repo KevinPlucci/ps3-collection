@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
 import { DB, Db } from '../db/db.module';
-import { editionPrices, editions, games } from '../db/schema';
+import { editions, games } from '../db/schema';
 
 export interface Mapas {
   edicionPorSerial: Map<string, { id: number; gameId: number }>;
@@ -47,17 +46,4 @@ export class CatalogoService {
     };
   }
 
-  /** Último precio de cada edición, por serial (en USD). */
-  async precios() {
-    const filas = await this.db.selectDistinctOn([editionPrices.editionId], {
-      serial: editions.serialCode,
-      loose: editionPrices.loosePrice,
-      cib: editionPrices.cibPrice,
-      nuevo: editionPrices.newPrice,
-      fetchedAt: editionPrices.fetchedAt,
-    }).from(editionPrices)
-      .innerJoin(editions, eq(editions.id, editionPrices.editionId))
-      .orderBy(editionPrices.editionId, desc(editionPrices.fetchedAt));
-    return filas;
-  }
 }

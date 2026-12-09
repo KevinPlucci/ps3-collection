@@ -88,16 +88,6 @@ export const editions = pgTable('editions', {
   check('editions_release_year_check', sql`${t.releaseYear} between 2006 and 2030`),
 ]);
 
-export const editionPrices = pgTable('edition_prices', {
-  editionId: bigint('edition_id', { mode: 'number' }).notNull().references(() => editions.id, { onDelete: 'cascade' }),
-  source: text().notNull().default('pricecharting'),
-  loosePrice: numeric('loose_price', { precision: 10, scale: 2, mode: 'number' }),
-  cibPrice: numeric('cib_price', { precision: 10, scale: 2, mode: 'number' }),
-  newPrice: numeric('new_price', { precision: 10, scale: 2, mode: 'number' }),
-  currency: char({ length: 3 }).notNull().default('USD'),
-  fetchedAt: ahora(),
-}, (t) => [primaryKey({ columns: [t.editionId, t.fetchedAt] })]);
-
 // ---------- Datos por usuario ----------
 
 const duenio = () => uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' });
@@ -199,6 +189,6 @@ export const gamePlaytime = pgTable('game_playtime', {
 ]);
 
 export const schema = {
-  users, authTokens, refreshTokens, games, editions, editionPrices,
+  users, authTokens, refreshTokens, games, editions,
   collectionItems, wishlistItems, barcodeLinks, checklistItems, psnProgress, gamePlaytime,
 };

@@ -59,8 +59,3 @@ npx playwright test                                    # punta a punta (app + AP
 npx ng build                                           # build (www/)
 ```
 
-## Pendiente
-
-- Precios reales: requiere la suscripción a la API de PriceCharting.
-- Login con Google en la app de Android: Google no permite OAuth dentro de un WebView
-  (hace falta el plugin nativo o abrirlo en el navegador del sistema).

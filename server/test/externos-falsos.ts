@@ -1,4 +1,4 @@
-// Servicios externos de mentira (PSN, YouTube, PriceCharting, Google y Brevo)
+// Servicios externos de mentira (PSN, YouTube, Google y Brevo)
 // con lo mínimo que lee la API. En los tests no sale nada a la red.
 import type { Fetch } from '../src/common/fetch';
 
@@ -33,14 +33,7 @@ export const fetchFalso: Fetch = async (url, init) => {
     });
   }
   if (url.includes('youtube.com/results')) return new Response('..."videoId":"dQw4w9WgXcQ"...');
-  if (url.includes('pricecharting.com/api/products')) {
-    const q = new URL(url).searchParams.get('q') ?? '';
-    if (q.includes('Sin Datos')) return json({ products: [] });
-    return json({ products: [
-      { 'product-name': q, 'console-name': 'Playstation 3', 'loose-price': 1000, 'cib-price': 2000, 'new-price': 3000 },
-      { 'product-name': q, 'console-name': 'PAL Playstation 3', 'loose-price': 1550, 'cib-price': 2550, 'new-price': 3550 },
-    ] });
-  }
+
   if (url === 'https://oauth2.googleapis.com/token') {
     const code = new URLSearchParams(String(init?.body)).get('code') ?? '';
     const perfil = PERFILES_GOOGLE[code];

@@ -7,7 +7,6 @@ import { BarcodeService } from './core/barcode.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
-import { PricesService } from './core/prices.service';
 import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
 import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
@@ -21,7 +20,6 @@ import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
 export class AppComponent {
   constructor() {
     const catalog = inject(CatalogService);
-    const prices = inject(PricesService);
 
     // Instanciar acá (root) los tres servicios ligados a la cuenta, en vez de
     // dejar que cada uno se construya recién cuando una pantalla los inyecta:
@@ -46,8 +44,6 @@ export class AppComponent {
       habiaSesion = hay;
     });
 
-    // carga de precios en segundo plano (sin servidor, simplemente no hay precios)
-    void prices.load();
 
     // PWA: cuando hay versión nueva deployada, recargar solo — sin esto el
     // service worker sigue mostrando la app vieja hasta un doble refresh
@@ -70,13 +66,10 @@ export class AppComponent {
     }
 
     // ganchos de testing headless:
-    //   ?testTab=X navega directo a esa tab · ?testPrices=1 siembra precios demo
+    //   ?testTab=X navega directo a esa tab
     const search = (window as { __initialSearch?: string }).__initialSearch ?? '';
     const params = new URLSearchParams(search);
     const tab = params.get('testTab');
     if (tab) void router.navigateByUrl(`/tabs/${tab}`);
-    if (params.has('testPrices')) {
-      void catalog.load().then(() => prices.seedDemo(catalog.games()));
-    }
   }
 }

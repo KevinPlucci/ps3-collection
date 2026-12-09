@@ -7,7 +7,6 @@ import { closeOutline, searchOutline, trashOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/catalog.service';
 import { MonedaService } from '../../core/moneda.service';
 import { CollectionService } from '../../core/collection.service';
-import { PricesService } from '../../core/prices.service';
 import { Edition, Game, REGION_LABEL, Region, coincideBusqueda, normalize } from '../../core/models';
 import { LIMITE, leerPrecio } from '../../core/validacion';
 import { Priority, WishItem, WishlistService } from '../../core/wishlist.service';
@@ -40,21 +39,8 @@ export class WishlistPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
   protected readonly wishlist = inject(WishlistService);
-  protected readonly prices = inject(PricesService);
   protected readonly moneda = inject(MonedaService);
   private readonly modalCtrl = inject(ModalController);
-
-  /** Precio de mercado más barato de lo que se busca: la edición exacta, la región o cualquiera. */
-  protected market(r: WishRow): number | null {
-    this.prices.prices(); // dependencia reactiva
-    const eds = r.edicion ? [r.edicion]
-      : r.wish.region ? r.game.eds.filter((e) => e.r === r.wish.region)
-      : r.game.eds;
-    const values = eds
-      .map((e) => this.prices.best(e.id))
-      .filter((v): v is number => v !== undefined);
-    return values.length ? Math.min(...values) : null;
-  }
 
   protected readonly REGION_LABEL = REGION_LABEL;
   protected readonly PRIORITY_LABEL: Record<Priority, string> = { 1: 'Alta', 3: 'Media', 5: 'Baja' };

@@ -140,18 +140,12 @@
 
 .have { color: var(--ion-color-success); }
 
-.buscada,
-.market {
+.buscada {
   margin: 0;
   font-size: 0.78rem;
   color: var(--ps3-texto-suave);
 
   b { color: var(--texto-fuerte); font-weight: 500; }
-}
-
-.market.deal {
-  color: var(--ion-color-success);
-  font-weight: 500;
 }
 
 .prio-badge {
@@ -317,7 +311,6 @@
   .cabeza { grid-column: 2; }
 
   .buscada,
-  .market,
   .campos,
   .precio-error { grid-column: 1 / -1; }
 

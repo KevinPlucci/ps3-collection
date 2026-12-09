@@ -261,9 +261,6 @@ export const EN: Record<string, string> = {
   'Tipo': 'Type',
   'Precio': 'Price',
   'Precio de mercado en PriceCharting': 'Market price on PriceCharting',
-  '{0} suelto': '{0} loose',
-  '{0} completo': '{0} complete',
-  '{0} nuevo': '{0} new',
 
   // ---------- ficha del juego ----------
   'Ficha': 'Details',
@@ -365,8 +362,6 @@ export const EN: Record<string, string> = {
   'juegos ·': 'games ·',
   'trofeos ganados en PSN': 'trophies earned on PSN',
   'Importá tu cuenta PSN desde Míos': 'Import your PSN account from Mine',
-  'Valor estimado': 'Estimated value',
-  'ediciones con precio': 'editions with a price',
   'Ediciones por año de lanzamiento': 'Editions by release year',
   '· las ediciones sin fecha confiable no se grafican': '· editions without a reliable date are not charted',
   'Columnas de ediciones por año, con la parte que tengo destacada': 'Columns of editions by year, with the part I own highlighted',
@@ -385,8 +380,6 @@ export const EN: Record<string, string> = {
   '· ya tenés': '· you own',
   'Buscás': "You're looking for",
   '— ✔ ya la tenés': '— ✔ you already own it',
-  'Mercado:': 'Market:',
-  '— ¡al alcance!': '— within reach!',
   'Prioridad': 'Priority',
   'Edición': 'Edition',
   'Edición que buscás': 'Edition you want',
@@ -545,6 +538,9 @@ export const EN: Record<string, string> = {
   'Los precios (presupuesto y precio máximo de la wishlist) se guardan en dólares; acá elegís cómo verlos. En pesos, la cotización se actualiza sola con el dólar que elijas (o la escribís vos).':
     'Prices (wishlist budget and max price) are stored in dollars; here you choose how to see them. In pesos, the rate updates itself with the dollar you pick (or you type it).',
   'Dólar': 'Dollar',
+  'Precios de referencia:': 'Reference prices:',
+  '(el botón «Precio» de cada edición).': '(the «Price» button on each edition).',
+  'Cotización del dólar:': 'Dollar rate:',
   'Qué dólar usar': 'Which dollar to use',
   'A mano': 'Manual',
   'según DolarApi, actualizado el': 'per DolarApi, updated',
@@ -595,8 +591,6 @@ export const EN: Record<string, string> = {
   'Wikipedia.': 'Wikipedia.',
   'Videos:': 'Videos:',
   'YouTube.': 'YouTube.',
-  'Precios de mercado:': 'Market prices:',
-  '(todavía sin activar: requiere su suscripción).': '(not active yet: it needs their subscription).',
   'Con qué está hecha': 'What it is built with',
   'Angular e Ionic (la interfaz), Capacitor (la app de Android).': 'Angular and Ionic (the interface), Capacitor (the Android app).',
   'Servidor propio: NestJS, PostgreSQL y Drizzle, con sesiones JWT; en Render y Neon.':

@@ -19,8 +19,6 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: CRON_SECRET
-        generateValue: true
       - key: FRONT_URL
         value: https://ps3-collection.pages.dev
       - key: API_URL
@@ -38,6 +36,4 @@ services:
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: PRICECHARTING_TOKEN
         sync: false

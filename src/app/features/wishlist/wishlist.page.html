@@ -57,12 +57,6 @@
                   @if (collection.isOwned(e.id)) { <span class="have"> {{ '— ✔ ya la tenés' | t }}</span> }
                 </p>
               }
-              @if (market(r); as m) {
-                <p class="market" [class.deal]="r.wish.maxPrice !== undefined && m <= r.wish.maxPrice">
-                  {{ 'Mercado:' | t }} {{ m | precio }}
-                  @if (r.wish.maxPrice !== undefined && m <= r.wish.maxPrice) { {{ '— ¡al alcance!' | t }} }
-                </p>
-              }
 
               <div class="campos">
                 <label class="campo">

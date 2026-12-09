@@ -45,12 +45,12 @@ Tres tarjetas:
 
 ### Dashboard
 Progreso de la colección según el criterio elegido, ediciones que tenés, región
-más avanzada, valor estimado (con precios de mercado), ediciones por año,
+más avanzada, ediciones por año,
 progreso por región y últimos agregados.
 
 ### Wishlist
 Juegos que querés, con prioridad, región preferida y precio máximo. Muestra el
-presupuesto estimado y cuáles están «al alcance».
+presupuesto estimado, tiene buscador y se puede exportar o compartir.
 
 ### Escanear
 - Cámara del celular o de la PC, o el código escrito a mano (EAN/UPC, se verifica
@@ -79,8 +79,8 @@ presupuesto estimado y cuáles están «al alcance».
 - **Tema del XMB:** modo oscuro, claro o según el sistema; color según el mes o fijo;
   onda animada.
 - **Idioma:** español o inglés (toda la app).
-- **Moneda:** dólares o pesos argentinos con la cotización que pongas. Los precios se
-  guardan siempre en dólares.
+- **Moneda:** dólares o pesos argentinos. La cotización se actualiza sola (DolarApi:
+  blue, oficial, tarjeta o MEP) o la escribís vos. Los precios se guardan en dólares.
 - **Respaldos** (JSON y CSV) y **Acerca de:** versión, de dónde salen los datos, con
   qué está hecha y dónde se guarda cada cosa.
 
@@ -130,7 +130,7 @@ abrir, manda lo que está en la nube más lo que ese dispositivo no llegó a sub
 | 2 | Cuentas (email y Google) y sincronización |
 | 3 | Dashboard |
 | 4 | Wishlist |
-| 5 | Precios de mercado (lista para activar con PriceCharting) |
+| 5 | Precios de mercado (se quitó en dic. 2026: PriceCharting es pago) |
 | 6 | Escáner, vínculos de códigos, app de Android |
 | 7 | PWA sin conexión, sync de wishlist y códigos |
 | Oct–nov 2026 | Rediseño estilo XMB, validaciones, trofeos fijos según PSN, una sola cuenta PSN, reconocimiento de juegos por código de barras, Míos en dos pestañas, reediciones (Platinum) |

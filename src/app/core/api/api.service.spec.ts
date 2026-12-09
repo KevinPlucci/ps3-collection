@@ -40,8 +40,8 @@ describe('ApiService', () => {
   it('las rutas públicas no llevan token', async () => {
     store.guardar(sesion(1));
     fetchSpy.and.resolveTo(json(200, []));
-    await api.get('/catalogo/precios', { sesion: false });
-    expect(pedidos()).toEqual([['GET', '/catalogo/precios', null]]);
+    await api.get('/auth/google/estado', { sesion: false });
+    expect(pedidos()).toEqual([['GET', '/auth/google/estado', null]]);
   });
 
   it('con el token vencido renueva antes, y una sola vez aunque haya pedidos en paralelo', async () => {
@@ -105,10 +105,10 @@ describe('ApiService', () => {
     await expectAsync(api.post('/auth/login', {}, { sesion: false })).toBeRejectedWithError(ErrorApi, /Demasiados intentos/);
 
     fetchSpy.and.resolveTo(json(500, { message: 'Internal server error' }));
-    await expectAsync(api.get('/catalogo/precios', { sesion: false })).toBeRejectedWithError(ErrorApi, /El servidor tuvo un problema/);
+    await expectAsync(api.get('/auth/google/estado', { sesion: false })).toBeRejectedWithError(ErrorApi, /El servidor tuvo un problema/);
 
     fetchSpy.and.rejectWith(new TypeError('Failed to fetch'));
-    await expectAsync(api.get('/catalogo/precios', { sesion: false })).toBeRejectedWithError(ErrorApi, /No pudimos conectar/);
+    await expectAsync(api.get('/auth/google/estado', { sesion: false })).toBeRejectedWithError(ErrorApi, /No pudimos conectar/);
   });
 
   it('204 devuelve undefined', async () => {

@@ -17,7 +17,7 @@ const ESPERA_MS = 90_000;
 
 type Metodo = 'GET' | 'POST' | 'PATCH';
 interface Opciones {
-  /** false = ruta pública: sin token ni renovación (login, precios…) */
+  /** false = ruta pública: sin token ni renovación (login, catálogo…) */
   sesion?: boolean;
 }
 

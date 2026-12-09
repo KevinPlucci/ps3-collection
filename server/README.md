@@ -33,7 +33,7 @@ src/
   auth/             AuthService (entrar), SesionesService, LinksService (un solo uso),
                     CuentaService (Ajustes), GoogleService, UsuariosRepo, JwtGuard
   mail/             MailService (qué dicen) + EnvioMail (Brevo, Resend o buzón en memoria)
-  catalogo/         serial/norm_key ↔ id, precios públicos y actualización de PriceCharting
+  catalogo/         serial/norm_key ↔ id
   datos/            un servicio por recurso: colección, wishlist, códigos, checklist, progreso PSN
   psn/              trofeos de PSN y videos de YouTube (eran Edge Functions)
 catalogo/           catalogo.sql: el catálogo (lo genera scripts/build_seed.py)
@@ -99,8 +99,6 @@ aplicado en una transacción. Las ediciones se identifican por **serial** y los 
 | `POST /psn/juegos` | juegos de PS3 de la cuenta PSN (mismo contrato que la Edge Function `psn-trophies`) |
 | `POST /psn/trofeos` | `{ npCommId, platform }` → trofeos del juego |
 | `GET /videos?q=` | `{ videoId }` del primer resultado de YouTube |
-| `GET /catalogo/precios` | público: último precio de cada edición |
-| `POST /catalogo/precios/actualizar?lote=100` | solo el cron (`Authorization: Bearer CRON_SECRET`) |
 | `GET /salud` | público: `{ ok: true }` si la base responde |
 | `GET /ping` | público: responde sin tocar la base (healthcheck de Render) |
 
@@ -113,7 +111,7 @@ Todo en planes gratuitos, sin servidor propio:
 | API | Render (Docker, `render.yaml`) | 750 h/mes; duerme tras 15 min sin pedidos y tarda ~50 s en despertar |
 | Base | Neon (Postgres 18) | 0,5 GB, se suspende sola sin uso |
 | Emails | Brevo | 300 por día, sin dominio propio (remitente verificado: un Gmail alcanza) |
-| CI y cron de precios | GitHub Actions | `api.yml` en cada push; `precios.yml` cada 6 h |
+| CI | GitHub Actions | `api.yml` en cada push; respaldo nocturno y `despertar.yml` |
 
 Una sola vez:
 
@@ -138,9 +136,7 @@ Una sola vez:
    |---|---|---|
    | `RENDER_API_KEY` | secreto | el job `deploy` de `api.yml` |
    | `RENDER_SERVICE_ID` | variable | ídem (`srv-…`) |
-   | `API_URL` | variable | cron de precios |
-   | `CRON_SECRET` | secreto | cron de precios (el mismo que en Render) |
-   | `PRECIOS_ACTIVOS` | variable | `true` para prender el cron (pide `PRICECHARTING_TOKEN` en Render) |
+   | `API_URL` | variable | `despertar.yml` (la API despierta en horario de uso) |
    | `DATABASE_URL` | secreto | respaldo nocturno |
    | `RESPALDO_CLAVE` | secreto | cifrado del respaldo |
    | `BREVO_API_KEY` | secreto | chequeo semanal de la clave de Brevo |
