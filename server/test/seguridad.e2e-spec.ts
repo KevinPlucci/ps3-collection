@@ -2,7 +2,10 @@
 // Tokens falsificados, inyección, campos de más, CORS, límites por IP, la
 // cookie de sesión de la web y que una sesión cerrada deje de servir ya.
 import { JwtService } from '@nestjs/jwt';
-import { auth, crearEntorno, cuentaNueva, Entorno, ENV_TEST } from './entorno';
+import bcrypt from 'bcryptjs';
+import { PasswordsFiltradas } from '../src/auth/filtradas';
+import { auth, crearEntorno, cuentaNueva, DEMO, Entorno, ENV_TEST, tokenDelMail } from './entorno';
+import { NPSSO, PEDIDOS_HIBP } from './externos-falsos';
 
 const SECRETO_PROXY = 'clave-del-proxy-de-prueba-con-32-caracteres-o-mas';
 const PROXY = { 'X-Proxy-Secreto': SECRETO_PROXY };
@@ -119,6 +122,45 @@ describe('seguridad', () => {
     });
   });
 
+  describe('contraseñas filtradas (Have I Been Pwned)', () => {
+    it('no deja registrarse con una contraseña filtrada, y a la API solo le llega el comienzo del hash', async () => {
+      const r = await api().post('/auth/registro').send({ email: 'filtrada@ps3.test', password: 'password123', firstName: 'F' }).expect(400);
+      expect(r.body.code).toBe('password_filtrada');
+      const pedido = PEDIDOS_HIBP.at(-1)!;
+      expect(pedido).toMatch(/\/range\/[0-9A-F]{5}$/);
+      expect(pedido).not.toContain('password123');
+      await api().post('/auth/registro').send({ email: 'filtrada@ps3.test', password: 'una-clave-rara-77', firstName: 'F' }).expect(201);
+    });
+
+    it('tampoco al cambiarla ni al recuperarla (y el link de recuperación no se gasta)', async () => {
+      const u = await cuentaNueva(e);
+      const c = await api().post('/cuenta/password').set(auth(u.token)).send({ actual: u.password, nueva: 'qwerty12345' }).expect(400);
+      expect(c.body.code).toBe('password_filtrada');
+      await api().post('/auth/recuperar').send({ email: u.email }).expect(204);
+      const token = tokenDelMail(e, u.email, 'recuperar');
+      await api().post('/auth/recuperar/nueva').send({ token, password: 'password123' }).expect(400);
+      await api().post('/auth/recuperar/nueva').send({ token, password: 'otra-clave-rara-8' }).expect(200);
+    });
+
+    it('si el servicio no responde, deja pasar (no frena un registro)', async () => {
+      const f = new PasswordsFiltradas(async () => { throw new Error('sin red'); });
+      expect(await f.filtrada('password123')).toBe(false);
+    });
+  });
+
+  describe('cuenta demo (compartida)', () => {
+    it('no guarda token de PSN y el que tuviera se borra al arrancar la API', async () => {
+      await e.db.query(
+        `insert into users (email, password_hash, email_confirmed_at, psn_npsso) values ($1, $2, now(), $3)
+         on conflict (email) do update set psn_npsso = excluded.psn_npsso`,
+        [DEMO, await bcrypt.hash('demo-clave', 10), NPSSO]);
+      const otra = await crearEntorno({});
+      const { rows } = await otra.db.query('select psn_npsso from users where email = $1', [DEMO]);
+      expect(rows[0].psn_npsso).toBeNull();
+      await otra.cerrar();
+    });
+  });
+
   describe('lo que ve el navegador', () => {
     it('headers de seguridad y sin pistas del framework', async () => {
       const r = await api().get('/ping').expect(200);
@@ -210,8 +252,9 @@ describe('seguridad', () => {
     });
     afterAll(() => l.cerrar());
 
-    const intentar = (headers: Record<string, string>) =>
-      l.api().post('/auth/login').set(headers).send({ email: 'fuerza@ps3.test', password: 'probando-1234' });
+    // un email por prueba: el freno por cuenta (10 fallos) no se mezcla con el de la IP
+    const intentar = (headers: Record<string, string>, email = 'fuerza@ps3.test') =>
+      l.api().post('/auth/login').set(headers).send({ email, password: 'probando-1234' });
 
     it('corta la fuerza bruta del login a los 10 intentos por minuto', async () => {
       const h = { 'X-Forwarded-For': '203.0.113.1' };
@@ -221,22 +264,40 @@ describe('seguridad', () => {
 
     it('cambiar el header de IP sin la clave del proxy no saltea el límite', async () => {
       const base = { 'X-Forwarded-For': '203.0.113.2' };
-      for (let i = 0; i < 10; i++) await intentar({ ...base, 'X-Cliente-IP': `198.51.100.${i}` });
-      expect((await intentar({ ...base, 'X-Cliente-IP': '198.51.100.99' })).status).toBe(429);
+      for (let i = 0; i < 10; i++) await intentar({ ...base, 'X-Cliente-IP': `198.51.100.${i}` }, `ip${i}@ps3.test`);
+      const r = await intentar({ ...base, 'X-Cliente-IP': '198.51.100.99' }, 'ip99@ps3.test');
+      expect(r.status).toBe(429);
+      expect(r.body.code).not.toBe('cuenta_frenada');
     });
 
     it('el estado de Google (se pide en cada carga) no gasta el cupo del login', async () => {
       const h = { 'X-Forwarded-For': '203.0.113.4' };
       for (let i = 0; i < 15; i++) await l.api().get('/auth/google/estado').set(h).expect(200);
-      expect((await intentar(h)).status).toBe(401);
+      expect((await intentar(h, 'estado@ps3.test')).status).toBe(401);
+    });
+
+    it('frena un email después de 10 contraseñas mal, aunque vengan de IPs distintas', async () => {
+      const email = 'victima@ps3.test';
+      await l.api().post('/auth/registro').send({ email, password: 'clave-segura-1', firstName: 'V' }).expect(201);
+      const probar = (password: string, i: number) => l.api().post('/auth/login')
+        .set('X-Forwarded-For', `192.0.2.${i}`).send({ email, password });
+      for (let i = 0; i < 10; i++) expect((await probar('no-es-esta-1', i)).status).toBe(401);
+      const frenada = await probar('no-es-esta-1', 50);
+      expect(frenada.status).toBe(429);
+      expect(frenada.body.code).toBe('cuenta_frenada');
+      // ni con la contraseña correcta, mientras dure el freno
+      expect((await probar('clave-segura-1', 51)).status).toBe(429);
+      // otro email sigue normal
+      expect((await l.api().post('/auth/login').set('X-Forwarded-For', '192.0.2.52')
+        .send({ email: 'otro-cualquiera@ps3.test', password: 'x'.repeat(10) })).status).toBe(401);
     });
 
     it('por el proxy cuenta la IP real de cada visitante, no la de Cloudflare', async () => {
       const cf = { 'X-Forwarded-For': '203.0.113.3', ...PROXY };
-      for (let i = 0; i < 10; i++) await intentar({ ...cf, 'X-Cliente-IP': '198.51.100.10' });
-      expect((await intentar({ ...cf, 'X-Cliente-IP': '198.51.100.10' })).status).toBe(429);
+      for (let i = 0; i < 10; i++) await intentar({ ...cf, 'X-Cliente-IP': '198.51.100.10' }, `cf${i}@ps3.test`);
+      expect((await intentar({ ...cf, 'X-Cliente-IP': '198.51.100.10' }, 'cf-a@ps3.test')).status).toBe(429);
       // otro visitante detrás del mismo Cloudflare sigue pudiendo entrar
-      expect((await intentar({ ...cf, 'X-Cliente-IP': '198.51.100.11' })).status).toBe(401);
+      expect((await intentar({ ...cf, 'X-Cliente-IP': '198.51.100.11' }, 'cf-b@ps3.test')).status).toBe(401);
     });
   });
 });

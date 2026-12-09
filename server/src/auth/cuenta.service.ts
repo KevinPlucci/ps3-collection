@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { CONFIG, Config } from '../config';
 import { invalido } from '../common/errores';
 import { ActualizarCuentaDto } from './dto';
+import { PasswordsFiltradas } from './filtradas';
 import { hashPassword, passwordCorrecta } from './passwords';
 import { SesionesService } from './sesiones.service';
 import { UsuarioPublico, VistaUsuario } from './usuario-publico';
@@ -10,26 +12,36 @@ const PASSWORD_ACTUAL = () => invalido('password_actual', 'La contraseña actual
 
 /** La cuenta del usuario con sesión (Ajustes → Cuenta). */
 @Injectable()
-export class CuentaService {
+export class CuentaService implements OnApplicationBootstrap {
   constructor(
     private readonly usuarios: UsuariosRepo,
     private readonly sesiones: SesionesService,
     private readonly vista: VistaUsuario,
+    private readonly filtradas: PasswordsFiltradas,
+    @Inject(CONFIG) private readonly config: Config,
   ) {}
+
+  /** La cuenta demo no guarda token de PSN: se borra el que haya quedado de antes. */
+  async onApplicationBootstrap(): Promise<void> {
+    const demo = this.config.demoEmail && (await this.usuarios.porEmail(this.config.demoEmail));
+    if (demo && demo.psnNpsso) await this.usuarios.actualizar(demo.id, { psnNpsso: null });
+  }
 
   async ver(userId: string): Promise<UsuarioPublico> {
     return this.vista.de(await this.usuarios.deSesion(userId));
   }
 
-  /** Token de PSN guardado, o null. */
+  /** Token de PSN guardado, o null. La cuenta demo nunca usa uno (ver actualizar). */
   async npsso(userId: string): Promise<string | null> {
-    return (await this.usuarios.deSesion(userId)).psnNpsso?.trim() || null;
+    const u = await this.usuarios.deSesion(userId);
+    return this.vista.esDemo(u) ? null : u.psnNpsso?.trim() || null;
   }
 
   async actualizar(userId: string, dto: ActualizarCuentaDto): Promise<UsuarioPublico> {
     const u = await this.usuarios.deSesion(userId);
-    // el token de PSN sí se puede cambiar en la demo: es para probar la importación
-    if (dto.firstName !== undefined || dto.lastName !== undefined) this.vista.noDemo(u);
+    // tampoco el token de PSN: la demo es compartida y cualquiera que entrara
+    // importaría los trofeos de la cuenta de Sony de quien lo cargó
+    this.vista.noDemo(u);
     return this.vista.de(await this.usuarios.actualizar(userId, {
       ...(dto.firstName !== undefined && { firstName: dto.firstName }),
       ...(dto.lastName !== undefined && { lastName: dto.lastName || null }),
@@ -42,6 +54,7 @@ export class CuentaService {
     const u = await this.usuarios.deSesion(userId);
     this.vista.noDemo(u);
     if (!(await passwordCorrecta(actual, u.passwordHash))) throw PASSWORD_ACTUAL();
+    await this.filtradas.revisar(nueva);
     await this.usuarios.actualizar(userId, { passwordHash: await hashPassword(nueva) });
     await this.sesiones.cerrarTodas(userId, sid);
   }
