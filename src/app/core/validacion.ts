@@ -151,12 +151,16 @@ export function urlImagenSegura(u: unknown): string | null {
 // ---------- precio máximo de la wishlist ----------
 
 /** '' = sin tope. Con error, el campo vuelve a su valor anterior. */
-export function leerPrecio(raw: string, invalido = false): { valor?: number; error?: string } {
+export function leerPrecio(
+  raw: string,
+  invalido = false,
+  errorCero = 'El precio tiene que ser mayor que 0 (vacío = sin tope).',
+): { valor?: number; error?: string } {
   const t = raw.trim().replace(',', '.');
   if (!t && !invalido) return {};
   const p = Number(t);
   if (invalido || !t || !Number.isFinite(p)) return { error: 'El precio tiene que ser un número.' };
-  if (p <= 0) return { error: 'El precio tiene que ser mayor que 0 (vacío = sin tope).' };
+  if (p <= 0) return { error: errorCero };
   if (p > LIMITE.precioMax) return { error: tr('Como máximo $ {0}.', LIMITE.precioMax.toLocaleString('es-AR')) };
   return { valor: Math.round(p * 100) / 100 };
 }

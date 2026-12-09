@@ -4,7 +4,9 @@ import { IonContent } from '@ionic/angular';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
+import { PreciosPagadosService } from '../../core/precios-pagados.service';
 import { PsnService } from '../../core/psn.service';
+import { PrecioPipe } from '../../shared/precio.pipe';
 import { REGION_LABEL, Region, Edition } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
@@ -53,7 +55,7 @@ const CHART_H = 150; // altura máx. de columna en px
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TPipe, IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe],
+  imports: [TPipe, IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe, PrecioPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],
@@ -63,6 +65,7 @@ export class DashboardPage implements OnInit {
   protected readonly collection = inject(CollectionService);
   private readonly barcodes = inject(BarcodeService);
   protected readonly psn = inject(PsnService);
+  protected readonly precios = inject(PreciosPagadosService);
 
   protected readonly showTable = signal(false);
 

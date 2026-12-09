@@ -1,0 +1,3 @@
+-- price_paid nunca se usó desde la app; por si quedó algo fuera de rango, se limpia antes del CHECK
+UPDATE "collection_items" SET "price_paid" = NULL WHERE NOT ("price_paid" > 0 AND "price_paid" <= 99999);--> statement-breakpoint
+ALTER TABLE "collection_items" ADD CONSTRAINT "collection_price_paid_rango" CHECK ("collection_items"."price_paid" is null or ("collection_items"."price_paid" > 0 and "collection_items"."price_paid" <= 99999));

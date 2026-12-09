@@ -3,7 +3,7 @@ import { Sesion, SesionActual } from '../auth/decoradores';
 import { ChecklistService } from './checklist.service';
 import { CodigosService } from './codigos.service';
 import { ColeccionService } from './coleccion.service';
-import { ChecklistPatchDto, CodigosPatchDto, ColeccionPatchDto, PsnProgresoPatchDto, WishlistPatchDto } from './dto';
+import { ChecklistPatchDto, CodigosPatchDto, ColeccionPatchDto, PreciosPatchDto, PsnProgresoPatchDto, WishlistPatchDto } from './dto';
 import { PsnProgresoService } from './psn-progreso.service';
 import { WishlistService } from './wishlist.service';
 
@@ -29,6 +29,17 @@ export class DatosController {
   @Patch('coleccion')
   cambiarColeccion(@SesionActual() s: Sesion, @Body() dto: ColeccionPatchDto) {
     return this.coleccion.aplicar(s.uid, dto);
+  }
+
+  /** lo que se pagó por cada edición, en dólares (solo las que tienen precio) */
+  @Get('coleccion/precios')
+  verPrecios(@SesionActual() s: Sesion) {
+    return this.coleccion.listarPrecios(s.uid);
+  }
+
+  @Patch('coleccion/precios')
+  cambiarPrecios(@SesionActual() s: Sesion, @Body() dto: PreciosPatchDto) {
+    return this.coleccion.aplicarPrecios(s.uid, dto);
   }
 
   @Get('wishlist')

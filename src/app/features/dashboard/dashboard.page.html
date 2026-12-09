@@ -46,6 +46,16 @@
           <div class="delta">{{ 'Importá tu cuenta PSN desde Míos' | t }}</div>
         }
       </div>
+      <div class="tile">
+        <div class="label">{{ 'Valor de la colección' | t }}</div>
+        @if (precios.valor().conPrecio) {
+          <div class="value">{{ precios.valor().total | precio }}</div>
+          <div class="delta">{{ 'lo que pagaste por' | t }} {{ precios.valor().conPrecio | number }} {{ 'de' | t }} {{ collection.ownedCount() | number }} {{ 'ediciones' | t }}</div>
+        } @else {
+          <div class="value">—</div>
+          <div class="delta">{{ 'Anotá cuánto pagaste en cada edición que tenés' | t }}</div>
+        }
+      </div>
     </div>
 
     <!-- ================= Ediciones por año ================= -->

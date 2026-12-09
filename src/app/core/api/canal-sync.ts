@@ -9,11 +9,24 @@ export interface ResultadoPatch {
   ignorados: string[];
 }
 
-/** PATCH { upsert, remove } en tandas. */
-export async function patchEnTandas<F>(api: ApiService, ruta: string, upsert: F[], remove: string[]): Promise<void> {
+/** PATCH { upsert, remove } en tandas. Devuelve las claves que la API ignoró. */
+export async function patchEnTandas<F>(api: ApiService, ruta: string, upsert: F[], remove: string[]): Promise<string[]> {
+  const ignorados: string[] = [];
   for (let i = 0; i < Math.max(upsert.length, remove.length); i += TANDA) {
-    await api.patch<ResultadoPatch>(ruta, { upsert: upsert.slice(i, i + TANDA), remove: remove.slice(i, i + TANDA) });
+    const r = await api.patch<ResultadoPatch | null>(ruta, { upsert: upsert.slice(i, i + TANDA), remove: remove.slice(i, i + TANDA) });
+    if (Array.isArray(r?.ignorados)) ignorados.push(...r.ignorados);
   }
+  return ignorados;
+}
+
+export interface OpcionesCanal {
+  /** cola compartida con otro canal, para que sus subidas no se adelanten a las de ese */
+  cola?: SerialQueue;
+  /**
+   * Lo que la API ignora queda pendiente para la próxima sincronización en vez
+   * de darse por subido (sirve cuando depende de algo que puede no haber llegado).
+   */
+  reintentarIgnorados?: boolean;
 }
 
 /**
@@ -26,7 +39,7 @@ export async function patchEnTandas<F>(api: ApiService, ruta: string, upsert: F[
  */
 export class CanalSync<Fila> {
   readonly pendientes: PendingOps;
-  private readonly cola = new SerialQueue();
+  readonly cola: SerialQueue;
 
   constructor(
     private readonly api: ApiService,
@@ -34,8 +47,10 @@ export class CanalSync<Fila> {
     lsPendientes: string,
     /** id de la cuenta con sesión ahora (null = sin sesión) */
     private readonly uidActual: () => string | null,
+    private readonly opciones: OpcionesCanal = {},
   ) {
     this.pendientes = new PendingOps(lsPendientes);
+    this.cola = opciones.cola ?? new SerialQueue();
   }
 
   get activo(): boolean {
@@ -65,9 +80,10 @@ export class CanalSync<Fila> {
           const f = fila(k);
           return f === undefined ? [] : [f];
         });
-        await patchEnTandas(this.api, this.ruta, filas, borrar);
-        subir.forEach((k) => this.pendientes.confirmar(k, 'put'));
-        borrar.forEach((k) => this.pendientes.confirmar(k, 'del'));
+        const ignorados = await patchEnTandas(this.api, this.ruta, filas, borrar);
+        const quedan = new Set(this.opciones.reintentarIgnorados ? ignorados : []);
+        subir.forEach((k) => quedan.has(k) || this.pendientes.confirmar(k, 'put'));
+        borrar.forEach((k) => quedan.has(k) || this.pendientes.confirmar(k, 'del'));
         return true;
       } catch {
         return false;

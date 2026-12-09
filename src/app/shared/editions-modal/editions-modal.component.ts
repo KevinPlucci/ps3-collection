@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, inject, signal } from '@angular/core';
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonTitle, IonToolbar, ModalController,
 } from '@ionic/angular';
@@ -7,6 +7,9 @@ import { heart, heartOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CollectionService } from '../../core/collection.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT } from '../../core/models';
+import { MonedaService } from '../../core/moneda.service';
+import { PreciosPagadosService } from '../../core/precios-pagados.service';
+import { leerPrecio } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
@@ -65,6 +68,17 @@ import { TPipe } from '../../core/i18n';
                 <input type="checkbox" name="tengoEdicion" [checked]="isOwned(e.id)" (change)="toggle(e.id, $event)" />
                 {{ 'La tengo' | t }}
               </label>
+              @if (isOwned(e.id)) {
+                <label class="ed-pago">
+                  <span>{{ 'Pagué' | t }} {{ moneda.simbolo() }}</span>
+                  <input type="number" name="precioPagado" min="0.01" step="0.01" inputmode="decimal"
+                         [placeholder]="'sin precio' | t" [value]="enMoneda(precios.de(e.id))"
+                         [attr.aria-label]="('Cuánto pagaste por ' | t) + e.id" (change)="setPagado(e.id, $event)" />
+                </label>
+                @if (pagoErr()?.serial === e.id) {
+                  <span class="ed-pago-err" role="alert">{{ pagoErr()!.msg | t }}</span>
+                }
+              }
             </div>
           </div>
         }
@@ -80,6 +94,35 @@ export class EditionsModalComponent {
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
   protected readonly barcodes = inject(BarcodeService);
+  protected readonly moneda = inject(MonedaService);
+  protected readonly precios = inject(PreciosPagadosService);
+  /** precio rechazado y por qué (en esa edición) */
+  protected readonly pagoErr = signal<{ serial: string; msg: string } | null>(null);
+
+  /** Lo pagado (guardado en dólares) en la moneda elegida, para el campo. */
+  protected enMoneda(usd: number | undefined): string {
+    if (usd === undefined) return '';
+    const v = this.moneda.desdeUsd(usd);
+    return String(this.moneda.activa() === 'ARS' ? Math.round(v) : v);
+  }
+
+  /** Se escribe en la moneda elegida y se guarda en dólares; vacío = sin precio. */
+  protected setPagado(serial: string, ev: Event): void {
+    const input = ev.target as HTMLInputElement;
+    const escrito = input.value.trim().replace(',', '.');
+    const enUsd = escrito && Number.isFinite(Number(escrito)) && Number(escrito) > 0
+      ? String(this.moneda.aUsd(Number(escrito)))
+      : input.value;
+    const { valor, error } = leerPrecio(enUsd, input.validity.badInput, 'El precio tiene que ser mayor que 0 (vacío = sin precio).');
+    if (error) {
+      this.pagoErr.set({ serial, msg: error });
+      input.value = this.enMoneda(this.precios.de(serial));
+      return;
+    }
+    this.pagoErr.set(null);
+    this.precios.fijar(serial, valor);
+    input.value = this.enMoneda(this.precios.de(serial));
+  }
 
   /** Búsqueda en PriceCharting con el catálogo regional correcto (consulta gratuita). */
   protected priceUrl(e: Edition): string {

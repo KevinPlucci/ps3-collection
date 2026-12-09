@@ -68,6 +68,7 @@ Servicios principales de `core/`:
 | `auth.service.ts` | Entrar, registrarse, links de los emails, Google y la cuenta (Ajustes) |
 | `catalog.service.ts` | Carga `assets/catalog.json` y arma búsqueda, años y regiones |
 | `collection.service.ts` | Colección (serials) local + sync con `/coleccion` |
+| `precios-pagados.service.ts` | Lo pagado por cada edición (dólares) y el valor de la colección; sync con `/coleccion/precios`, en la misma cola que la colección |
 | `barcode.service.ts` | Vínculos código → serial, foto y reedición; sync con `/codigos` |
 | `psn.service.ts` | Importa juegos y trofeos de PSN; espeja la cuenta vinculada |
 | `psn-match.ts` | Único lugar con el cruce de títulos PSN ↔ catálogo |
@@ -132,7 +133,7 @@ Todo está en [server/README.md](server/README.md): endpoints, tablas, migracion
 | Antes (Supabase) | Ahora (API propia) |
 |---|---|
 | Auth de Supabase | `/auth/*` y `/cuenta` (bcrypt, JWT, refresh rotativo, links de un solo uso) |
-| Tablas con RLS | `/coleccion`, `/wishlist`, `/codigos`, `/checklist`, `/psn/progreso` (el usuario sale del token) |
+| Tablas con RLS | `/coleccion`, `/coleccion/precios`, `/wishlist`, `/codigos`, `/checklist`, `/psn/progreso` (el usuario sale del token) |
 | Edge Function `psn-trophies` | `POST /psn/juegos` y `POST /psn/trofeos` |
 | Edge Function `yt-search` | `GET /videos?q=` |
 | Edge Function `refresh-prices` (nunca desplegada) | se quitó: PriceCharting es pago (queda el link gratuito «Precio» de cada edición) |
