@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, s
 import {
   IonContent, IonHeader, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSearchbar,
   IonSelect, IonSelectOption, IonToolbar, ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   calendarOutline, checkmarkDoneOutline, earthOutline, micOutline, optionsOutline, swapVerticalOutline,

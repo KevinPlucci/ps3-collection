@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import {
   IonButton, IonContent, IonIcon, IonInput, IonSpinner, ModalController, NavController,
   ToastController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { logoGoogle, personCircleOutline } from 'ionicons/icons';
 import { AuthService, RecentUser } from '../../core/auth.service';

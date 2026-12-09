@@ -1,7 +1,7 @@
 import { Component, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
-import { IonApp, IonRouterOutlet, ToastController } from '@ionic/angular/standalone';
+import { IonApp, IonRouterOutlet, ToastController } from '@ionic/angular';
 import { t } from './core/i18n';
 import { AuthService } from './core/auth.service';
 import { BarcodeService } from './core/barcode.service';

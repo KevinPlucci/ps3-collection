@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import {
   IonButton, IonButtons, IonContent, IonHeader, IonInput, IonSpinner, IonTitle, IonToolbar,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { AuthService } from '../../core/auth.service';
 import { LIMITE, errorEmail, normalizarEmail } from '../../core/validacion';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
