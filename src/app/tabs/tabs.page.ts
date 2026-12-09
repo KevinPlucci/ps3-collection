@@ -8,7 +8,7 @@ import { TPipe } from '../core/i18n';
   selector: 'app-tabs',
   templateUrl: 'tabs.page.html',
   styleUrls: ['tabs.page.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TPipe, IonTabs, IonTabBar, IonTabButton, IonLabel, XmbIconComponent, XmbClockComponent],
 })
 export class TabsPage {

@@ -15,7 +15,7 @@ import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IonApp, IonRouterOutlet, XmbWaveComponent],
 })
 export class AppComponent {
