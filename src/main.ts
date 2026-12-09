@@ -5,6 +5,7 @@ import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { routes } from './app/app.routes';
 import { AppComponent } from './app/app.component';
 import { ChunkReloadErrorHandler } from './app/core/chunk-reload.handler';
+import { iniciarMonitoreo } from './app/core/monitoreo';
 import { ErrorHandler, LOCALE_ID, isDevMode, provideZoneChangeDetection } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsAr from '@angular/common/locales/es-AR';
@@ -42,4 +43,7 @@ bootstrapApplication(AppComponent, {
             registrationStrategy: 'registerImmediately'
           }),
   ],
+}).then(() => {
+  // reporte de errores (Sentry): solo si hay DSN, y después del arranque
+  void iniciarMonitoreo();
 });

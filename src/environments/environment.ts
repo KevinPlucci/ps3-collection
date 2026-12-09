@@ -8,4 +8,6 @@ export const environment = {
   // Cuenta demo real y confirmada (#5): botón "Probar con cuenta demo" del login.
   demoEmail: 'kmplucci9911+demo@gmail.com',
   demoPassword: 'PS3demo!2026',
+  /** Sentry (reporte de errores del front). Vacío = apagado. Es público: va en el JS. */
+  sentryDsn: '',
 };

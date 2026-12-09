@@ -1,11 +1,12 @@
 import { ErrorHandler, Injectable } from '@angular/core';
+import { reportarError } from './monitoreo';
 
 const RELOAD_FLAG = 'ps3_chunk_reload_at';
 /** Ventana mínima entre recargas automáticas: evita un bucle si el deploy falló. */
 const MIN_MS_BETWEEN_RELOADS = 30_000;
 
 /** Un chunk lazy que ya no existe en el servidor. */
-function isStaleChunkError(error: unknown): boolean {
+export function isStaleChunkError(error: unknown): boolean {
   const msg = String((error as { message?: string })?.message ?? error ?? '');
   return (
     // Cloudflare devuelve index.html (text/html) para un .js que ya no está,
@@ -38,6 +39,7 @@ export class ChunkReloadErrorHandler implements ErrorHandler {
       location.reload();
       return;
     }
+    reportarError(error);
     this.delegate.handleError(error);
   }
 
