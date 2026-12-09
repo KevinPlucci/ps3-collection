@@ -89,6 +89,7 @@ aplicado en una transacción. Las ediciones se identifican por **serial** y los 
 | Recurso | Item de `upsert` | Clave de `remove` |
 |---|---|---|
 | `/coleccion` | serial | serial |
+| `/coleccion/precios` | `{ serial, precio }` (dólares, lo que pagó; solo ediciones que ya tiene: si no, vuelve en `ignorados`) | serial (saca el precio, no la edición) |
 | `/wishlist` | `{ gameKey, priority, preferredRegion?, maxPrice?, editionSerial? }` | gameKey |
 | `/codigos` | `{ ean, serial, coverUrl?, variante? }` | ean |
 | `/checklist` | `{ id, gameKey, kind, title, category?, done?, position?, detail?, iconUrl?, hidden? }` | id |

@@ -103,6 +103,7 @@ export const collectionItems = pgTable('collection_items', {
 }, (t) => [
   primaryKey({ columns: [t.userId, t.editionId] }),
   index('collection_items_edition_idx').on(t.editionId),
+  check('collection_price_paid_rango', sql`${t.pricePaid} is null or (${t.pricePaid} > 0 and ${t.pricePaid} <= 99999)`),
 ]);
 
 export const wishlistItems = pgTable('wishlist_items', {

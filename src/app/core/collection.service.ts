@@ -41,6 +41,8 @@ export class CollectionService {
   private readonly auth = inject(AuthService);
   /** en la API la colección es la lista de seriales: la fila es el serial mismo */
   private readonly canal = new CanalSync<string>(inject(ApiService), '/coleccion', LS_PENDING, () => this.auth.user()?.id ?? null);
+  /** la cola de subidas de la colección: los precios la comparten, así el alta llega antes que su precio */
+  readonly colaSubidas = this.canal.cola;
 
   private readonly _owned = signal<ReadonlySet<string>>(this.restore());
   readonly owned = this._owned.asReadonly();

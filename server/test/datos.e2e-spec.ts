@@ -43,6 +43,50 @@ describe('datos por usuario', () => {
     await api().patch('/coleccion').set(auth(u.token)).send({ upsert: 'BLUS30443' }).expect(400);
   });
 
+  it('precios pagados: solo en ediciones que se tienen, sin agregar nada a la colección', async () => {
+    const a = await cuentaNueva(e);
+    const b = await cuentaNueva(e);
+    await api().patch('/coleccion').set(auth(a.token)).send({ upsert: ['BLUS30443', 'BCES00510'] }).expect(200);
+
+    // BLUS30404 no la tiene (todavía) y NOEX99999 no existe: las dos vuelven ignoradas
+    const r = await api().patch('/coleccion/precios').set(auth(a.token)).send({
+      upsert: [{ serial: 'BLUS30443', precio: 25.5 }, { serial: 'BLUS30404', precio: 10 }, { serial: 'NOEX99999', precio: 1 }],
+    }).expect(200);
+    expect(r.body.ignorados.sort()).toEqual(['BLUS30404', 'NOEX99999']);
+    expect((await api().get('/coleccion/precios').set(auth(a.token)).expect(200)).body)
+      .toEqual([{ serial: 'BLUS30443', precio: 25.5 }]);
+    expect((await api().get('/coleccion').set(auth(a.token))).body).toEqual(['BLUS30443', 'BCES00510']);
+
+    // b no ve ni toca los precios de a
+    expect((await api().get('/coleccion/precios').set(auth(b.token))).body).toEqual([]);
+    const rb = await api().patch('/coleccion/precios').set(auth(b.token))
+      .send({ upsert: [{ serial: 'BLUS30443', precio: 1 }] }).expect(200);
+    expect(rb.body).toEqual({ ignorados: ['BLUS30443'] });
+    await api().patch('/coleccion/precios').set(auth(b.token)).send({ remove: ['BLUS30443'] }).expect(200);
+    expect((await api().get('/coleccion/precios').set(auth(a.token))).body).toHaveLength(1);
+
+    // cambiar, sacar el precio (la edición sigue) y sacar la edición (se va con su precio)
+    await api().patch('/coleccion/precios').set(auth(a.token)).send({ upsert: [{ serial: 'BLUS30443', precio: 30 }, { serial: 'BCES00510', precio: 12 }] }).expect(200);
+    await api().patch('/coleccion/precios').set(auth(a.token)).send({ remove: ['BCES00510'] }).expect(200);
+    expect((await api().get('/coleccion/precios').set(auth(a.token))).body).toEqual([{ serial: 'BLUS30443', precio: 30 }]);
+    expect((await api().get('/coleccion').set(auth(a.token))).body).toHaveLength(2);
+    await api().patch('/coleccion').set(auth(a.token)).send({ remove: ['BLUS30443'] }).expect(200);
+    await api().patch('/coleccion').set(auth(a.token)).send({ upsert: ['BLUS30443'] }).expect(200);
+    expect((await api().get('/coleccion/precios').set(auth(a.token))).body).toEqual([]);
+  });
+
+  it('precios pagados: valida el monto y la forma', async () => {
+    const u = await cuentaNueva(e);
+    await api().patch('/coleccion').set(auth(u.token)).send({ upsert: ['BLUS30443'] }).expect(200);
+    for (const precio of [0, -5, 100000, 1.234, '10', null]) {
+      await api().patch('/coleccion/precios').set(auth(u.token)).send({ upsert: [{ serial: 'BLUS30443', precio }] }).expect(400);
+    }
+    await api().patch('/coleccion/precios').set(auth(u.token)).send({ upsert: [{ serial: 'BLUS30443', precio: 5, userId: u.id }] }).expect(400);
+    await api().patch('/coleccion/precios').set(auth(u.token)).send({ upsert: [{ serial: "x'; drop", precio: 5 }] }).expect(400);
+    await api().patch('/coleccion/precios').send({ upsert: [{ serial: 'BLUS30443', precio: 5 }] }).expect(401);
+    await api().patch('/coleccion/precios').set(auth(u.token)).send({ upsert: [{ serial: 'BLUS30443', precio: 99999 }] }).expect(200);
+  });
+
   it('wishlist: guarda la edición exacta solo si es de ese juego', async () => {
     const u = await cuentaNueva(e);
     const otra = await api().patch('/wishlist').set(auth(u.token))

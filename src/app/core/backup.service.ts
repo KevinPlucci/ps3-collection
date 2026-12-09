@@ -2,16 +2,18 @@ import { Injectable, inject } from '@angular/core';
 import { BarcodeService } from './barcode.service';
 import { CollectionService } from './collection.service';
 import { downloadFile } from './download';
+import { PreciosPagadosService } from './precios-pagados.service';
 import { WishlistService } from './wishlist.service';
 
 export interface ImportSummary {
   owned: number;
   wishlist: number;
   barcodes: number;
+  precios: number;
 }
 
 /**
- * Respaldo integral. Formato v2: { exported, owned, wishlist, barcodes }.
+ * Respaldo integral. Formato v2: { exported, owned, wishlist, barcodes, precios? }.
  * La importación acepta también los formatos viejos (array pelado de serials
  * o { owned: [...] } de la página HTML original) — todo suma, nada borra.
  */
@@ -20,6 +22,7 @@ export class BackupService {
   private readonly collection = inject(CollectionService);
   private readonly wishlist = inject(WishlistService);
   private readonly barcodes = inject(BarcodeService);
+  private readonly precios = inject(PreciosPagadosService);
 
   export(): Promise<void> {
     const d = new Date().toISOString().slice(0, 10);
@@ -31,6 +34,7 @@ export class BackupService {
           owned: [...this.collection.owned()],
           wishlist: [...this.wishlist.items().values()],
           barcodes: Object.fromEntries(this.barcodes.map()),
+          precios: this.precios.exportar(),
         },
         null,
         2,
@@ -41,7 +45,7 @@ export class BackupService {
 
   import(text: string): ImportSummary {
     const data = JSON.parse(text);
-    const summary: ImportSummary = { owned: 0, wishlist: 0, barcodes: 0 };
+    const summary: ImportSummary = { owned: 0, wishlist: 0, barcodes: 0, precios: 0 };
 
     const ownedList: unknown = Array.isArray(data) ? data : data?.owned;
     if (Array.isArray(ownedList) && ownedList.every((x) => typeof x === 'string')) {
@@ -54,6 +58,11 @@ export class BackupService {
 
     if (data?.barcodes && typeof data.barcodes === 'object') {
       summary.barcodes = this.barcodes.mergeIn(data.barcodes as Record<string, string>);
+    }
+
+    // después de las ediciones: solo se aceptan precios de las que se tienen
+    if (data?.precios && typeof data.precios === 'object' && !Array.isArray(data.precios)) {
+      summary.precios = this.precios.mergeIn(data.precios as Record<string, unknown>);
     }
 
     if (!summary.owned && !summary.wishlist && !summary.barcodes) {

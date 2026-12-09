@@ -29,6 +29,23 @@ export class ColeccionPatchDto {
   remove: string[] = [];
 }
 
+/** Lo que pagó el usuario por una edición que tiene, en dólares. */
+export class PrecioPagadoDto {
+  @Matches(SERIAL)
+  serial: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 }) @Min(0.01) @Max(99999)
+  precio: number;
+}
+
+export class PreciosPatchDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_FILAS) @ValidateNested({ each: true }) @Type(() => PrecioPagadoDto)
+  upsert: PrecioPagadoDto[] = [];
+
+  @IsOptional() @claves(MAX_FILAS, Matches(SERIAL, { each: true }))
+  remove: string[] = [];
+}
+
 // ---------- wishlist ----------
 
 export class WishlistItemDto {

@@ -7,6 +7,7 @@ type Fila = unknown;
 /** Cómo se identifica una fila en cada recurso de datos (lo que va en `remove`). */
 const CLAVE: Record<string, (f: never) => string> = {
   '/coleccion': (s: string) => s,
+  '/coleccion/precios': (f: { serial: string }) => f.serial,
   '/wishlist': (f: { gameKey: string }) => f.gameKey,
   '/codigos': (f: { ean: string }) => f.ean,
   '/checklist': (f: { id: string }) => f.id,
@@ -51,13 +52,18 @@ export class FakeApi {
     this.escrituras.push({ ruta, upsert: upsert.length, remove: remove.length });
     const clave = CLAVE[ruta] as (f: Fila) => string;
     const filas = (this.datos[ruta] ??= []);
+    // como la API: un precio solo entra si la edición ya está en la colección
+    const ignorados = ruta === '/coleccion/precios'
+      ? upsert.filter((f) => !((this.datos['/coleccion'] ?? []) as string[]).includes(clave(f))).map(clave)
+      : [];
     for (const nueva of upsert) {
+      if (ignorados.includes(clave(nueva))) continue;
       const i = filas.findIndex((f) => clave(f) === clave(nueva));
       if (i >= 0) filas[i] = structuredClone(nueva);
       else filas.push(structuredClone(nueva));
     }
     this.datos[ruta] = filas.filter((f) => !remove.includes(clave(f)));
-    return { ignorados: [] } as T;
+    return { ignorados } as T;
   }
 }
 

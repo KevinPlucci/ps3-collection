@@ -644,4 +644,14 @@ export const EN: Record<string, string> = {
     'This game has no trophies: it came out before Sony required them (2009) and never got a patch adding them.',
   'Este juego no tiene trofeos': 'This game has no trophies',
   'sin trofeos': 'no trophies',
+  // valor de la colección (lo pagado por cada edición)
+  'Valor de la colección': 'Collection value',
+  'lo que pagaste por': 'what you paid for',
+  'Anotá cuánto pagaste en cada edición que tenés': 'Write down what you paid for each edition you own',
+  'Pagué': 'Paid',
+  'sin precio': 'no price',
+  'Cuánto pagaste por ': 'What you paid for ',
+  'El precio tiene que ser mayor que 0 (vacío = sin precio).': 'The price must be greater than 0 (empty = no price).',
+  'Precios sin sincronizar: {0}': 'Prices not synced: {0}',
+  'El último precio no llegó a la nube.': 'The last price did not reach the cloud.',
 };

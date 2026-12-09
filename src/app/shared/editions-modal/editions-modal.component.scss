@@ -159,3 +159,28 @@
   .wish-label,
   .volver-txt { display: none; }
 }
+
+.ed-pago {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--ion-color-medium);
+
+  input {
+    width: 7.5em;
+    min-width: 0;
+    padding: 3px 6px;
+    border: 1px solid var(--ion-color-step-300, #555);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ion-text-color);
+    font: inherit;
+  }
+}
+
+.ed-pago-err {
+  font-size: 0.72rem;
+  color: var(--ion-color-danger);
+}
