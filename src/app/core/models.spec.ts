@@ -1,4 +1,4 @@
-import { coincideBusqueda, coverUrl, coverUrls, normalize, textoBusqueda } from './models';
+import { iconoTrofeo, coincideBusqueda, coverUrl, coverUrls, normalize, textoBusqueda } from './models';
 
 describe('coverUrls', () => {
   it('con el idioma resuelto en el build pide una sola URL', () => {
@@ -38,5 +38,16 @@ describe('coincideBusqueda', () => {
   it('todas las palabras tienen que estar', () => {
     expect(coincideBusqueda(ac, 'assassin creed ii')).toBe(false);
     expect(coincideBusqueda(ac, '   ')).toBe(false);
+  });
+});
+
+describe('iconoTrofeo', () => {
+  it('los íconos de trofeos de Sony van por nuestro proxy con caché', () => {
+    expect(iconoTrofeo('https://image.api.playstation.com/trophy/np/NPWR01727_00_ABC123/DEF456.PNG'))
+      .toBe('/trofeo/NPWR01727_00_ABC123/DEF456.PNG');
+  });
+
+  it('otra URL queda igual', () => {
+    expect(iconoTrofeo('https://psn-rsc.prod.dl.playstation.net/trofeo.png')).toBe('https://psn-rsc.prod.dl.playstation.net/trofeo.png');
   });
 });
