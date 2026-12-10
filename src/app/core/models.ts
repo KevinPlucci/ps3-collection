@@ -58,12 +58,23 @@ const COVER_LANGS: Record<string, string[]> = {
 };
 
 /**
- * Dónde viven nuestras Pages Functions (/cover, /upc). En la web, el mismo
+ * Dónde viven nuestras Pages Functions (/cover, /upc, /trofeo). En la web, el mismo
  * origen. En la app de Android la página corre en https://localhost, donde
  * esas rutas no existen (las carátulas salían todas «Sin carátula»): ahí se
  * les pide al sitio publicado.
  */
 export const ORIGEN_FUNCIONES = Capacitor.isNativePlatform() ? 'https://ps3-collection.pages.dev' : '';
+
+const ICONOS_PSN = 'https://image.api.playstation.com/trophy/np/';
+
+/**
+ * El ícono de un trofeo, por nuestro proxy con caché (functions/trofeo): el
+ * servidor de imágenes de Sony responde 504 a muchos íconos de PS3 y la lista
+ * se llenaba de cuadros rotos. Una URL que no es de ese servidor queda igual.
+ */
+export function iconoTrofeo(url: string): string {
+  return url.startsWith(ICONOS_PSN) ? `${ORIGEN_FUNCIONES}/trofeo/${url.slice(ICONOS_PSN.length)}` : url;
+}
 
 export function coverUrl(serial: string, lang: string): string {
   // Lo sirve nuestra Pages Function, que cachea la imagen en Cloudflare y le

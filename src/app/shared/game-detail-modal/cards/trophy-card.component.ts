@@ -4,7 +4,7 @@ import { addIcons } from 'ionicons';
 import { searchOutline } from 'ionicons/icons';
 import { TROPHY_FILTER_ORDER } from '../../../core/checklist-categories';
 import { ChecklistItem, ChecklistService } from '../../../core/checklist.service';
-import { Game, normalize } from '../../../core/models';
+import { Game, iconoTrofeo, normalize } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
 import { SinTrofeosService } from '../../../core/sin-trofeos.service';
 import { PsBtnComponent } from '../../ps3/ps-btn.component';
@@ -91,8 +91,9 @@ import { TPipe, t } from '../../../core/i18n';
             <span class="tro-icon qmark">?</span>
             <span class="tro-name secret">{{ 'Trofeo oculto' | t }}</span>
           } @else {
-            @if (i.iconUrl) {
-              <img class="tro-icon" [src]="i.iconUrl" loading="lazy" alt="" />
+            @if (i.iconUrl && !sinIcono().has(i.id)) {
+              <!-- si el ícono no llega (Sony caído), queda la copa del tipo de trofeo -->
+              <img class="tro-icon" [src]="iconoTrofeo(i.iconUrl)" loading="lazy" alt="" (error)="iconoFallido(i.id)" />
             } @else {
               <span class="tro-icon qmark"><app-trofeo-copa [tipo]="i.category ?? ''" /></span>
             }
@@ -122,6 +123,13 @@ export class TrophyCardComponent {
   private readonly sinTrofeos = inject(SinTrofeosService);
 
   protected readonly filterCats = TROPHY_FILTER_ORDER;
+  protected readonly iconoTrofeo = iconoTrofeo;
+  /** trofeos cuyo ícono no se pudo cargar: se muestra la copa en su lugar */
+  protected readonly sinIcono = signal<ReadonlySet<string>>(new Set());
+
+  protected iconoFallido(id: string): void {
+    this.sinIcono.update((s) => new Set(s).add(id));
+  }
   protected readonly filter = signal('');
   protected readonly query = signal('');
 
