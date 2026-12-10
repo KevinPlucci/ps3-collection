@@ -17,9 +17,14 @@ interface CacheEntry extends GameInfo {
 }
 
 /**
- * Descripción del juego vía la REST API de Wikipedia (gratuita, con CORS).
+ * Descripción del juego vía la API de Wikipedia (gratuita, con CORS).
  * Se busca el artículo por título en es y si no existe en en. El resultado
  * (incluido el "no hay artículo") se cachea 30 días en localStorage.
+ *
+ * Un solo pedido por idioma con los dos títulos posibles (action=query): un
+ * artículo que no existe vuelve marcado como «missing» con 200. Antes se usaba
+ * la REST API, que contesta 404, y cada juego sin artículo dejaba hasta cuatro
+ * errores rojos en la consola.
  */
 @Injectable({ providedIn: 'root' })
 export class GameInfoService {
@@ -34,34 +39,49 @@ export class GameInfoService {
     // los títulos cortos suelen ser desambiguaciones ("Nier") — se prueba
     // también con el sufijo de convención de Wikipedia para videojuegos
     const info =
-      (await this.fetchLang('es', title)) ??
-      (await this.fetchLang('es', `${title} (videojuego)`)) ??
-      (await this.fetchLang('en', title)) ??
-      (await this.fetchLang('en', `${title} (video game)`));
+      (await this.fetchLang('es', [title, `${title} (videojuego)`])) ??
+      (await this.fetchLang('en', [title, `${title} (video game)`]));
     this.cache[key] = info ? { ...info, ts: Date.now() } : null;
     this.persist();
     return info;
   }
 
-  private async fetchLang(lang: 'es' | 'en', title: string): Promise<GameInfo | null> {
+  /** El primero de `titulos` (en ese orden) que tenga artículo y no sea una desambiguación. */
+  private async fetchLang(lang: 'es' | 'en', titulos: string[]): Promise<GameInfo | null> {
     try {
-      const res = await fetch(
-        `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}?redirect=true`,
-        { headers: { Accept: 'application/json' } },
-      );
+      const params = new URLSearchParams({
+        action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1',
+        prop: 'extracts|info|pageprops', exintro: '1', explaintext: '1', inprop: 'url',
+        titles: titulos.join('|'),
+      });
+      const res = await fetch(`https://${lang}.wikipedia.org/w/api.php?${params}`, { headers: { Accept: 'application/json' } });
       if (!res.ok) return null;
       const data = (await res.json()) as {
-        type?: string;
-        extract?: string;
-        content_urls?: { desktop?: { page?: string } };
+        query?: {
+          normalized?: { from: string; to: string }[];
+          redirects?: { from: string; to: string }[];
+          pages?: { title: string; missing?: boolean; extract?: string; fullurl?: string; pageprops?: { disambiguation?: string } }[];
+        };
       };
-      // las desambiguaciones no sirven como descripción
-      if (!data.extract || data.type === 'disambiguation') return null;
-      return {
-        extract: data.extract,
-        url: data.content_urls?.desktop?.page ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title)}`,
-        lang,
+      const q = data.query;
+      if (!q?.pages) return null;
+      // el título pedido → el artículo final (mayúsculas normalizadas, redirecciones)
+      const destino = (t: string) => {
+        let x = q.normalized?.find((n) => n.from === t)?.to ?? t;
+        x = q.redirects?.find((r) => r.from === x)?.to ?? x;
+        return x;
       };
+      for (const titulo of titulos) {
+        const p = q.pages.find((pg) => pg.title === destino(titulo));
+        // las desambiguaciones no sirven como descripción
+        if (!p || p.missing || !p.extract?.trim() || p.pageprops?.disambiguation !== undefined) continue;
+        return {
+          extract: p.extract.trim(),
+          url: p.fullurl ?? `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(p.title)}`,
+          lang,
+        };
+      }
+      return null;
     } catch {
       return null; // sin red: la card muestra el resto igual
     }
