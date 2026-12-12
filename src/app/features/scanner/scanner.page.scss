@@ -660,3 +660,38 @@
   color: var(--texto-fuerte);
   font-weight: 500;
 }
+
+// el buscador del código genérico queda a mano mientras se baja por la lista
+.generico .g-buscador {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -18px;
+  padding: 8px 18px;
+  // las tarjetas son translúcidas: un fondo esmerilado para que la lista no se lea detrás
+  background: rgba(var(--hundido-rgb), 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  .search {
+    padding-right: 36px;
+    margin-bottom: 0;
+    &::-webkit-search-cancel-button { display: none; }
+  }
+
+  .g-limpiar {
+    position: absolute;
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(var(--tinta-rgb), 0.12);
+    color: var(--texto-fuerte);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+}

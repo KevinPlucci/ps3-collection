@@ -128,8 +128,14 @@
         } @else {
           <p class="muted small">{{ 'Elegí el juego y la edición (serial y región) de tu caja:' | t }}</p>
         }
-        <input class="search" name="buscarPromocional" type="text" [placeholder]="'Filtrar por título o serial…' | t"
-               maxlength="100" [value]="query()" (input)="filtrarGenerico($any($event.target).value)" />
+        <div class="g-buscador">
+          <input class="search" name="buscarPromocional" type="search" enterkeyhint="search" autocomplete="off"
+                 [placeholder]="'Buscá tu juego por título o serial…' | t" [attr.aria-label]="'Buscar juego' | t"
+                 maxlength="100" [value]="query()" (input)="filtrarGenerico($any($event.target).value)" />
+          @if (query()) {
+            <button type="button" class="g-limpiar" [attr.aria-label]="'Borrar búsqueda' | t" (click)="filtrarGenerico('')">×</button>
+          }
+        </div>
         <div class="g-regiones" role="radiogroup" [attr.aria-label]="'Región' | t">
           <button type="button" role="radio" [class.on]="regionGenerico() === ''" [attr.aria-checked]="regionGenerico() === ''"
                   (click)="elegirRegionGenerico('')">{{ 'Todas' | t }}</button>
@@ -157,9 +163,12 @@
               </div>
             </div>
           } @empty {
-            <p class="muted">{{ 'Ningún juego coincide.' | t }}</p>
+            <p class="muted">{{ (buscandoGenerico() ? 'Ningún juego coincide.' : 'No hay copias «Not for Resale» conocidas de esta región: buscá tu juego arriba.') | t }}</p>
           }
         </div>
+        @if (!buscandoGenerico() && listaGenerico().length && !restoGenerico()) {
+          <p class="muted small">{{ '¿No está tu juego? Escribí el nombre o el serial en el buscador.' | t }}</p>
+        }
         @if (restoGenerico() > 0) {
           <button type="button" class="s-todas" (click)="limiteGenerico.set(limiteGenerico() + 30)">
             {{ 'Ver más ({0} juegos más)' | t: restoGenerico() }}
