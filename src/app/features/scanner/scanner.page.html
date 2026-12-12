@@ -70,10 +70,15 @@
           <div class="r-title">
             {{ h.edition.ft ?? h.game.t }}
             @if (barcodes.varianteDe(h.code); as v) { <span class="chip-variante">{{ v }}</span> }
+            @if (h.promocional) { <span class="chip-variante">Not for Resale</span> }
           </div>
           <div class="r-meta">
             {{ REGION_LABEL[h.edition.r] | t }} · {{ h.edition.y || ('s/f' | t) }} · {{ h.serial }}
-            <br />{{ 'código' | t }} {{ h.code }} · <a (click)="unlink()">{{ '¿vínculo equivocado?' | t }}</a>
+            @if (h.promocional) {
+              <br />{{ 'código genérico de copia promocional' | t }} · <a (click)="otraPromocional()">{{ '¿no es esta?' | t }}</a>
+            } @else {
+              <br />{{ 'código' | t }} {{ h.code }} · <a (click)="unlink()">{{ '¿vínculo equivocado?' | t }}</a>
+            }
           </div>
           @if (h.auto) { <p class="r-nota">{{ '🔎 Lo reconoció la base de códigos.' | t }}</p> }
           @if (h.deLista) { <p class="r-nota">{{ '📦 Caja reconocida por la lista de variantes de Redump.' | t }}</p> }
@@ -95,6 +100,48 @@
             }
             <ion-button size="small" (click)="scanNext()"><app-ps-btn tipo="cruz" /> {{ 'Escanear otro' | t }}</ion-button>
           </div>
+        </div>
+      </section>
+    }
+
+    <!-- ================= Código genérico: copia promocional ================= -->
+    @if (generico(); as code) {
+      <section class="card generico">
+        <h2>{{ 'Código genérico:' | t }} {{ code }} <span class="chip-variante">Not for Resale</span></h2>
+        <p class="muted">
+          {{ 'Es el código de las copias promocionales («Not for Resale»): lo comparten muchos juegos distintos, así que no se vincula a uno solo. Elegí cuál es tu caja' | t }}{{ modo() === 'agregar' ? (' (se suma a Míos)' | t) : '' }}:
+        </p>
+        @if (promos().length) {
+          <p class="s-titulo">{{ 'Tus copias promocionales:' | t }}</p>
+          <div class="promos">
+            @for (p of promos(); track p.edition.id) {
+              <button type="button" class="promo" (click)="elegirPromocional(p.game, p.edition)">
+                <span class="p-cover"><app-cover-img [edition]="p.edition" [fallbacks]="p.game.eds" /></span>
+                <span class="p-info">
+                  <b>{{ p.edition.ft ?? p.game.t }}</b>
+                  <small>{{ p.edition.id }} · {{ REGION_LABEL[p.edition.r] | t }}</small>
+                </span>
+              </button>
+            }
+          </div>
+          <p class="muted small">{{ '¿Es otra? Buscala:' | t }}</p>
+        }
+        <input class="search" name="buscarPromocional" type="text" [placeholder]="'Buscar juego por título o serial…' | t"
+               maxlength="100" [value]="query()" (input)="query.set($any($event.target).value)" />
+        @for (g of results(); track g.k) {
+          <div class="link-game">
+            <span class="lg-title">{{ g.t }}</span>
+            <div class="lg-eds">
+              @for (e of g.eds; track e.id) {
+                <button class="lg-ed" (click)="elegirPromocional(g, e)">
+                  {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        <div class="row">
+          <ion-button size="small" fill="outline" (click)="scanNext()"><app-ps-btn tipo="circulo" /> {{ 'Cancelar' | t }}</ion-button>
         </div>
       </section>
     }
@@ -227,6 +274,7 @@
           <h2 id="cartel-titulo">
             {{ h.edition.ft ?? h.game.t }}
             @if (barcodes.varianteDe(h.code); as v) { <span class="chip-variante">{{ v }}</span> }
+            @if (h.promocional) { <span class="chip-variante">Not for Resale</span> }
           </h2>
           <p class="c-meta">{{ REGION_LABEL[h.edition.r] | t }} · {{ h.edition.y || ('s/f' | t) }} · {{ h.serial }}</p>
           <p class="c-veredicto">

@@ -9,6 +9,7 @@ import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PsnProgress, PsnService } from '../../core/psn.service';
 import { SinTrofeosService } from '../../core/sin-trofeos.service';
+import { PromocionalesService } from '../../core/promocionales.service';
 import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, coincideBusqueda, normalize, textoBusqueda } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
@@ -59,6 +60,7 @@ export class MinePage implements OnInit {
   protected readonly psn = inject(PsnService);
   protected readonly barcodes = inject(BarcodeService);
   protected readonly sinTrofeos = inject(SinTrofeosService);
+  protected readonly promocionales = inject(PromocionalesService);
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly REGION_SHORT = REGION_SHORT;

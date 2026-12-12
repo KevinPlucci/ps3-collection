@@ -594,3 +594,33 @@
     }
   }
 }
+
+// código genérico de copia promocional: las copias ya registradas, a un toque
+.generico .promos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.generico .promo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--tinta-rgb), 0.18);
+  background: rgba(var(--hundido-rgb), 0.25);
+  color: var(--ion-text-color);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover { border-color: rgba(var(--tinta-rgb), 0.5); }
+
+  .p-cover { width: 44px; flex: 0 0 auto; aspect-ratio: 3 / 3.45; border-radius: 3px; overflow: hidden; }
+  .p-info { display: flex; flex-direction: column; min-width: 0; }
+  .p-info b { font-weight: 500; }
+  .p-info small { color: var(--ps3-texto-suave); font-size: 0.76rem; }
+}
