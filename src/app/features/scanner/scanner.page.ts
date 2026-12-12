@@ -16,6 +16,7 @@ import { Edition, Game, REGION_LABEL, Region, coincideBusqueda, normalize } from
 import { DatePipe } from '@angular/common';
 import { TPipe, t } from '../../core/i18n';
 import { PromocionalesService, esCodigoGenerico } from '../../core/promocionales.service';
+import { NFR_CONOCIDOS } from '../../core/nfr-conocidos';
 import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
@@ -27,6 +28,13 @@ import { LectorCamara } from './lector-camara';
 
 /** de a cuántos juegos se muestra el catálogo en la tarjeta del código genérico */
 const TANDA_GENERICO = 30;
+
+/** Un juego en la lista del código genérico; `conocido` = se sabe que tuvo copias «Not for Resale». */
+interface ItemGenerico {
+  game: Game;
+  eds: Edition[];
+  conocido: boolean;
+}
 
 /** Qué hace un escaneo: sumar el juego a Míos (lo de siempre) o solo decir si ya lo tenés. */
 export type ModoEscaner = 'agregar' | 'consultar';
@@ -167,9 +175,10 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   // ---------- código genérico: el catálogo entero para elegir la copia ----------
 
   /**
-   * No hay una lista pública de qué juegos tuvieron copias «Not for Resale»
-   * (las hacían las editoras para prensa y tiendas), así que se ofrece el
-   * catálogo entero, filtrable por texto y por región, de a tandas.
+   * No hay una lista completa de qué juegos tuvieron copias «Not for Resale»
+   * (las hacían las editoras para prensa, tiendas y packs con la consola):
+   * primero van los conocidos (NFR_CONOCIDOS) y después el resto del
+   * catálogo, todo filtrable por texto y por región, de a tandas.
    */
   protected readonly regionGenerico = signal<Region | ''>('');
   protected readonly limiteGenerico = signal(TANDA_GENERICO);
@@ -178,14 +187,19 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   private readonly catalogoGenerico = computed(() => {
     const q = normalize(this.query().trim());
     const region = this.regionGenerico();
-    const out: { game: Game; eds: Edition[] }[] = [];
+    const conocidos: ItemGenerico[] = [];
+    const resto: ItemGenerico[] = [];
     for (const g of this.catalog.games()) {
       if (q.length >= 2 && !coincideBusqueda(g.search, q)) continue;
       const eds = region ? g.eds.filter((e) => e.r === region) : g.eds;
-      if (eds.length) out.push({ game: g, eds });
+      if (!eds.length) continue;
+      const nfr = eds.filter((e) => NFR_CONOCIDOS.has(e.id));
+      if (nfr.length) conocidos.push({ game: g, eds: [...nfr, ...eds.filter((e) => !NFR_CONOCIDOS.has(e.id))], conocido: true });
+      else resto.push({ game: g, eds, conocido: false });
     }
-    return out;
+    return [...conocidos, ...resto];
   });
+  protected readonly NFR_CONOCIDOS = NFR_CONOCIDOS;
   protected readonly listaGenerico = computed(() => this.catalogoGenerico().slice(0, this.limiteGenerico()));
   protected readonly restoGenerico = computed(() => this.catalogoGenerico().length - this.listaGenerico().length);
 

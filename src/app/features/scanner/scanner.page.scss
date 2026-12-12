@@ -645,3 +645,18 @@
     &.on { color: var(--texto-fuerte); border-color: rgba(var(--tinta-rgb), 0.7); }
   }
 }
+
+// el código genérico: primero los juegos con copias «Not for Resale» conocidas
+.generico .g-seccion {
+  margin: 10px 0 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ps3-texto-suave);
+}
+
+.generico .lg-ed.nfr {
+  border-color: rgba(var(--tinta-rgb), 0.55);
+  color: var(--texto-fuerte);
+  font-weight: 500;
+}

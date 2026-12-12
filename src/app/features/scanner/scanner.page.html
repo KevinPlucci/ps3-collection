@@ -139,12 +139,18 @@
           }
         </div>
         <div class="g-lista">
-          @for (item of listaGenerico(); track item.game.k) {
-            <div class="link-game">
+          @for (item of listaGenerico(); track item.game.k; let i = $index) {
+            @if (i === 0 && item.conocido) {
+              <p class="g-seccion">{{ 'Conocidos como Not for Resale' | t }}</p>
+            }
+            @if (!item.conocido && (i === 0 || listaGenerico()[i - 1].conocido)) {
+              <p class="g-seccion">{{ i === 0 ? ('Catálogo' | t) : ('Resto del catálogo' | t) }}</p>
+            }
+            <div class="link-game" [class.conocido]="item.conocido">
               <span class="lg-title">{{ item.game.t }}</span>
               <div class="lg-eds">
                 @for (e of item.eds; track e.id) {
-                  <button class="lg-ed" (click)="elegirPromocional(item.game, e)">
+                  <button class="lg-ed" [class.nfr]="NFR_CONOCIDOS.has(e.id)" (click)="elegirPromocional(item.game, e)">
                     {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}
                   </button>
                 }
