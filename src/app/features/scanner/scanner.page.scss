@@ -624,3 +624,24 @@
   .p-info b { font-weight: 500; }
   .p-info small { color: var(--ps3-texto-suave); font-size: 0.76rem; }
 }
+
+// filtro por región del catálogo del código genérico
+.generico .g-regiones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 10px;
+
+  button {
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--tinta-rgb), 0.18);
+    background: rgba(var(--hundido-rgb), 0.3);
+    color: var(--ps3-texto-suave);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &.on { color: var(--texto-fuerte); border-color: rgba(var(--tinta-rgb), 0.7); }
+  }
+}
