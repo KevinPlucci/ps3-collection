@@ -10,10 +10,14 @@
  * - América: «Not for Resale Games» de playstation3-center.com (copias de los
  *   packs con consola o accesorios). Esa lista nombra el juego pero no la
  *   edición, así que van todas sus ediciones americanas del catálogo.
+ *   Las cajas de esos packs con serial propio (BCUS-90xxx) salen del campo
+ *   «productCode» de cada ficha «Not for Resale» del mismo sitio; las que no
+ *   estaban en GameTDB ni en Redump se agregaron al catálogo (EDICIONES_EXTRA
+ *   en scripts/build_seed.py).
  */
 export const NFR_CONOCIDOS: ReadonlySet<string> = new Set([
   // América
-  'BCUS90162', 'BCUS90259', 'BCUS90260', 'BCUS90528', 'BCUS90640', 'BCUS90641', 'BCUS90664', 'BCUS90675',
+  'BCUS90162', 'BCUS90259', 'BCUS90260', 'BCUS90528', 'BCUS90640', 'BCUS90641', 'BCUS90664', 'BCUS90675', 'BCUS90769',
   'BCUS98103', 'BCUS98106', 'BCUS98107', 'BCUS98116', 'BCUS98119', 'BCUS98120', 'BCUS98123', 'BCUS98124',
   'BCUS98125', 'BCUS98127', 'BCUS98135', 'BCUS98137', 'BCUS98148', 'BCUS98152', 'BCUS98153', 'BCUS98154',
   'BCUS98167', 'BCUS98175', 'BCUS98176', 'BCUS98177', 'BCUS98180', 'BCUS98183', 'BCUS98184', 'BCUS98190',
@@ -24,6 +28,11 @@ export const NFR_CONOCIDOS: ReadonlySet<string> = new Set([
   'BLUS30591', 'BLUS30622', 'BLUS30625', 'BLUS30638', 'BLUS30705', 'BLUS30752', 'BLUS30755', 'BLUS30757',
   'BLUS30838', 'BLUS30887', 'BLUS30962', 'BLUS30973', 'BLUS30991', 'BLUS30998', 'BLUS31003', 'BLUS31035',
   'BLUS31156', 'BLUS31179', 'BLUS31434', 'BLUS31436', 'BLUS31485', 'BLUS41019', 'BLUS90262',
+  // América, cajas de packs con serial propio (fichas de playstation3-center.com)
+  'BCUS90080', 'BCUS90083', 'BCUS90084', 'BCUS90085', 'BCUS90161', 'BCUS90164', 'BCUS90166', 'BCUS90167',
+  'BCUS90170', 'BCUS90177', 'BCUS90258', 'BCUS90266', 'BCUS90272', 'BCUS90275', 'BCUS90527', 'BCUS90565',
+  'BCUS90604', 'BCUS90605', 'BCUS90774', 'BCUS90775', 'BCUS90816', 'BCUS90817', 'BCUS90918', 'BCUS90932',
+  'BCUS90947', 'BCUS91551', 'BCUS94327', 'BLUS90657', 'BCUS98111', 'BLUS41044', 'BLUS30057',
   // Europa
   'BCES00001', 'BCES00002', 'BCES00004', 'BCES00005', 'BCES00216', 'BLES00308', 'BCES00351', 'BCES00366',
   'BCES00367', 'BCES00381', 'BCES00484', 'BLES00538', 'BCES00548', 'BLES00578', 'BCES00646', 'BLES00659',

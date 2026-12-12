@@ -42,7 +42,9 @@ test('código genérico «Not for Resale»: se elige la copia y la próxima vez 
 
   await page.locator('input[name=buscarPromocional]').fill('Modern Warfare 3');
   await expect(page.locator('.generico .lg-ed.nfr', { hasText: 'BLUS30838' })).toHaveCount(1);
-  await page.getByRole('button', { name: /BLUS30838/ }).click();
+  // la copia del pack con la consola (serial BCUS propio, agregado a mano al catálogo)
+  await expect(page.locator('.generico .lg-ed.nfr', { hasText: 'BCUS90769' })).toHaveCount(1);
+  await page.getByRole('button', { name: /BCUS90769/ }).click();
   await expect(page.locator('.cartel')).toContainText('Not for Resale');
   await expect(page.locator('.cartel')).toContainText('Agregado a Míos');
   await page.locator('.cartel .c-btn', { hasText: 'Escanear otro' }).click();
@@ -50,7 +52,7 @@ test('código genérico «Not for Resale»: se elige la copia y la próxima vez 
   // la segunda vez, la copia ya registrada se ofrece de un toque
   await leer('000000000000');
   await expect(page.getByText('Tus copias promocionales:')).toBeVisible();
-  await expect(page.locator('.promo')).toContainText('BLUS30838');
+  await expect(page.locator('.promo')).toContainText('BCUS90769');
   // y el código no quedó vinculado a ese juego
   await expect(page.locator('.cartel')).toHaveCount(0);
 });

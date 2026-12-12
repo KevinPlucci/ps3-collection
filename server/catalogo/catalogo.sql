@@ -2,6 +2,7 @@
 -- Seed inicial: asume las tablas games/editions vacías.
 begin;
 insert into games (title, norm_key) values
+('inFamous Collection', 'infamous collection'),
 ('&: Sora no Mukou de Saki Masuyou ni', 'sora no mukou de saki masuyou ni'),
 ('.hack//Versus', 'hack versus'),
 ('.hack: Sekai No Mukou Ni', 'hack sekai no mukou ni'),
@@ -2149,6 +2150,35 @@ insert into games (title, norm_key) values
 insert into editions (game_id, serial_code, full_title, region, release_year, cover_url)
 select g.id, v.serial_code, v.full_title, v.region::region_t, v.release_year::smallint, v.cover_url
 from (values
+('tiger woods pga tour 12', 'BLUS90657', 'Tiger Woods PGA Tour 12 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BLUS90657.jpg'),
+('batman arkham asylum', 'BCUS94327', 'Batman: Arkham Asylum (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS94327.jpg'),
+('grand theft auto v', 'BCUS91551', 'Grand Theft Auto V (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS91551.jpg'),
+('ratchet clank collection', 'BCUS90947', 'Ratchet & Clank Collection (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90947.jpg'),
+('disney epic mickey 2 the power of two', 'BCUS90932', 'Disney Epic Mickey 2: The Power of Two (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90932.jpg'),
+('uncharted 3 drake s deception game of the year edition', 'BCUS90918', 'Uncharted 3: Drake''s Deception: Game of the Year Edition (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90918.jpg'),
+('assassin s creed iii', 'BCUS90817', 'Assassin''s Creed III (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90817.jpg'),
+('fifa soccer 13', 'BCUS90816', 'FIFA Soccer 13 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90816.jpg'),
+('nhl 13', 'BCUS90775', 'NHL 13 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90775.jpg'),
+('madden nfl 13', 'BCUS90774', 'Madden NFL 13 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90774.jpg'),
+('call of duty modern warfare 3', 'BCUS90769', 'Call of Duty: Modern Warfare 3 (Not for Resale)', 'NTSC-U', 2011, 'https://art.gametdb.com/ps3/cover/US/BCUS90769.jpg'),
+('killzone trilogy killzone', 'BCUS90605', 'Killzone Trilogy (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90605.jpg'),
+('twisted metal', 'BCUS90604', 'Twisted Metal (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90604.jpg'),
+('littlebigplanet karting', 'BCUS90565', 'LittleBigPlanet Karting (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90565.jpg'),
+('infamous collection', 'BCUS90527', 'inFamous Collection (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90527.jpg'),
+('motorstorm apocalypse', 'BCUS90275', 'MotorStorm: Apocalypse (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90275.jpg'),
+('killzone 3', 'BCUS90272', 'Killzone 3 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90272.jpg'),
+('everybody dance', 'BCUS90266', 'Everybody Dance (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90266.jpg'),
+('infamous 2', 'BCUS90258', 'inFamous 2 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90258.jpg'),
+('infamous 2', 'BCUS90177', 'inFamous 2 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90177.jpg'),
+('ufc undisputed 2010', 'BCUS90170', 'UFC Undisputed 2010 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90170.jpg'),
+('star wars the force unleashed ii', 'BCUS90167', 'Star Wars - The Force Unleashed II (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90167.jpg'),
+('medal of honor', 'BCUS90166', 'Medal of Honor (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90166.jpg'),
+('tiger woods pga tour 12', 'BCUS90164', 'Tiger Woods PGA Tour 12 (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90164.jpg'),
+('playstation move heroes', 'BCUS90161', 'PlayStation Move Heroes (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90161.jpg'),
+('god of war origins collection', 'BCUS90085', 'God of War: Origins Collection (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90085.jpg'),
+('uncharted 2 among thieves', 'BCUS90084', 'Uncharted 2: Among Thieves (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90084.jpg'),
+('uncharted drake s fortune', 'BCUS90083', 'Uncharted: Drake''s Fortune (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90083.jpg'),
+('medieval moves deadmund s quest', 'BCUS90080', 'Medieval Moves: Deadmund''s Quest (Not for Resale)', 'NTSC-U', null, 'https://art.gametdb.com/ps3/cover/US/BCUS90080.jpg'),
 ('sora no mukou de saki masuyou ni', 'BLJM61131', null, 'NTSC-J', 2014, 'https://art.gametdb.com/ps3/cover/JA/BLJM61131.jpg'),
 ('hack versus', 'BLJS93008', null, 'NTSC-J', null, 'https://art.gametdb.com/ps3/cover/JA/BLJS93008.jpg'),
 ('hack sekai no mukou ni', 'BLAS87001', null, 'NTSC-A', 2014, 'https://art.gametdb.com/ps3/cover/ZH/BLAS87001.jpg'),
