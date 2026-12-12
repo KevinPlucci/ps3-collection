@@ -24,18 +24,21 @@ test('código genérico «Not for Resale»: se elige la copia y la próxima vez 
   // no se consulta la base de códigos ni aparece la tarjeta de «Código nuevo»
   await expect(page.getByText('Código nuevo:')).toHaveCount(0);
 
-  // sin escribir nada ya está el catálogo para elegir, de a 30 juegos
-  await expect(page.locator('.generico .link-game')).toHaveCount(30);
-  // arriba, los juegos de los que se conocen copias «Not for Resale»
+  // sin escribir se ven solo los juegos con copias «Not for Resale» conocidas, de a 30
   await expect(page.locator('.generico .g-seccion').first()).toHaveText('Conocidos como Not for Resale');
-  await expect(page.locator('.generico .link-game').first()).toHaveClass(/conocido/);
+  await expect(page.locator('.generico .link-game')).toHaveCount(30);
+  await expect(page.locator('.generico .link-game:not(.conocido)')).toHaveCount(0);
   await page.getByRole('button', { name: /Ver más/ }).click();
   await expect(page.locator('.generico .link-game')).toHaveCount(60);
-  // por región: solo quedan ediciones de esa región
+  await expect(page.locator('.generico .link-game:not(.conocido)')).toHaveCount(0);
+  // el buscador recorre todo el catálogo; con región, solo ediciones de esa región
+  await page.locator('input[name=buscarPromocional]').fill('Gran Turismo');
   await page.locator('.g-regiones button', { hasText: 'Japón' }).click();
   await expect(page.locator('.generico .lg-ed').first()).toContainText('Japón');
   await expect(page.locator('.generico .lg-ed', { hasText: 'América' })).toHaveCount(0);
   await page.locator('.g-regiones button', { hasText: 'Todas' }).click();
+  await page.getByRole('button', { name: 'Borrar búsqueda' }).click();
+  await expect(page.locator('input[name=buscarPromocional]')).toHaveValue('');
 
   await page.locator('input[name=buscarPromocional]').fill('Modern Warfare 3');
   await expect(page.locator('.generico .lg-ed.nfr', { hasText: 'BLUS30838' })).toHaveCount(1);

@@ -177,8 +177,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   /**
    * No hay una lista completa de qué juegos tuvieron copias «Not for Resale»
    * (las hacían las editoras para prensa, tiendas y packs con la consola):
-   * primero van los conocidos (NFR_CONOCIDOS) y después el resto del
-   * catálogo, todo filtrable por texto y por región, de a tandas.
+   * sin escribir se ven solo los conocidos (NFR_CONOCIDOS); al buscar, todo
+   * el catálogo con los conocidos primero. Filtrable por región, de a tandas.
    */
   protected readonly regionGenerico = signal<Region | ''>('');
   protected readonly limiteGenerico = signal(TANDA_GENERICO);
@@ -195,11 +195,13 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       if (!eds.length) continue;
       const nfr = eds.filter((e) => NFR_CONOCIDOS.has(e.id));
       if (nfr.length) conocidos.push({ game: g, eds: [...nfr, ...eds.filter((e) => !NFR_CONOCIDOS.has(e.id))], conocido: true });
-      else resto.push({ game: g, eds, conocido: false });
+      else if (q.length >= 2) resto.push({ game: g, eds, conocido: false });
     }
     return [...conocidos, ...resto];
   });
   protected readonly NFR_CONOCIDOS = NFR_CONOCIDOS;
+  /** ¿hay algo escrito en el buscador del código genérico? (sin texto se ven solo los conocidos) */
+  protected readonly buscandoGenerico = computed(() => normalize(this.query().trim()).length >= 2);
   protected readonly listaGenerico = computed(() => this.catalogoGenerico().slice(0, this.limiteGenerico()));
   protected readonly restoGenerico = computed(() => this.catalogoGenerico().length - this.listaGenerico().length);
 
