@@ -24,6 +24,16 @@ test('código genérico «Not for Resale»: se elige la copia y la próxima vez 
   // no se consulta la base de códigos ni aparece la tarjeta de «Código nuevo»
   await expect(page.getByText('Código nuevo:')).toHaveCount(0);
 
+  // sin escribir nada ya está el catálogo para elegir, de a 30 juegos
+  await expect(page.locator('.generico .link-game')).toHaveCount(30);
+  await page.getByRole('button', { name: /Ver más/ }).click();
+  await expect(page.locator('.generico .link-game')).toHaveCount(60);
+  // por región: solo quedan ediciones de esa región
+  await page.locator('.g-regiones button', { hasText: 'Japón' }).click();
+  await expect(page.locator('.generico .lg-ed').first()).toContainText('Japón');
+  await expect(page.locator('.generico .lg-ed', { hasText: 'América' })).toHaveCount(0);
+  await page.locator('.g-regiones button', { hasText: 'Todas' }).click();
+
   await page.locator('input[name=buscarPromocional]').fill('Modern Warfare 3');
   await page.getByRole('button', { name: /BLUS30838/ }).click();
   await expect(page.locator('.cartel')).toContainText('Not for Resale');

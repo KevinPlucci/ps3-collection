@@ -124,21 +124,40 @@
               </button>
             }
           </div>
-          <p class="muted small">{{ '¿Es otra? Buscala:' | t }}</p>
+          <p class="muted small">{{ '¿Es otra? Elegila del catálogo:' | t }}</p>
+        } @else {
+          <p class="muted small">{{ 'Elegí el juego y la edición (serial y región) de tu caja:' | t }}</p>
         }
-        <input class="search" name="buscarPromocional" type="text" [placeholder]="'Buscar juego por título o serial…' | t"
-               maxlength="100" [value]="query()" (input)="query.set($any($event.target).value)" />
-        @for (g of results(); track g.k) {
-          <div class="link-game">
-            <span class="lg-title">{{ g.t }}</span>
-            <div class="lg-eds">
-              @for (e of g.eds; track e.id) {
-                <button class="lg-ed" (click)="elegirPromocional(g, e)">
-                  {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}
-                </button>
-              }
+        <input class="search" name="buscarPromocional" type="text" [placeholder]="'Filtrar por título o serial…' | t"
+               maxlength="100" [value]="query()" (input)="filtrarGenerico($any($event.target).value)" />
+        <div class="g-regiones" role="radiogroup" [attr.aria-label]="'Región' | t">
+          <button type="button" role="radio" [class.on]="regionGenerico() === ''" [attr.aria-checked]="regionGenerico() === ''"
+                  (click)="elegirRegionGenerico('')">{{ 'Todas' | t }}</button>
+          @for (r of REGIONES; track r) {
+            <button type="button" role="radio" [class.on]="regionGenerico() === r" [attr.aria-checked]="regionGenerico() === r"
+                    (click)="elegirRegionGenerico(r)">{{ REGION_LABEL[r] | t }}</button>
+          }
+        </div>
+        <div class="g-lista">
+          @for (item of listaGenerico(); track item.game.k) {
+            <div class="link-game">
+              <span class="lg-title">{{ item.game.t }}</span>
+              <div class="lg-eds">
+                @for (e of item.eds; track e.id) {
+                  <button class="lg-ed" (click)="elegirPromocional(item.game, e)">
+                    {{ e.id }} · {{ REGION_LABEL[e.r] | t }} · {{ e.y || ('s/f' | t) }}
+                  </button>
+                }
+              </div>
             </div>
-          </div>
+          } @empty {
+            <p class="muted">{{ 'Ningún juego coincide.' | t }}</p>
+          }
+        </div>
+        @if (restoGenerico() > 0) {
+          <button type="button" class="s-todas" (click)="limiteGenerico.set(limiteGenerico() + 30)">
+            {{ 'Ver más ({0} juegos más)' | t: restoGenerico() }}
+          </button>
         }
         <div class="row">
           <ion-button size="small" fill="outline" (click)="scanNext()"><app-ps-btn tipo="circulo" /> {{ 'Cancelar' | t }}</ion-button>

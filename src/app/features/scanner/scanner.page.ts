@@ -12,7 +12,7 @@ import { CollectionService } from '../../core/collection.service';
 import { limpiarTituloProducto, sugerenciaDelProducto } from '../../core/codigos';
 import { HistorialEscaneosService } from '../../core/historial-escaneos.service';
 import { UpcService } from '../../core/upc.service';
-import { Edition, Game, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
+import { Edition, Game, REGION_LABEL, Region, coincideBusqueda, normalize } from '../../core/models';
 import { DatePipe } from '@angular/common';
 import { TPipe, t } from '../../core/i18n';
 import { PromocionalesService, esCodigoGenerico } from '../../core/promocionales.service';
@@ -24,6 +24,9 @@ import { avisar } from '../../shared/ps3/aviso';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 import { LectorCamara } from './lector-camara';
+
+/** de a cuántos juegos se muestra el catálogo en la tarjeta del código genérico */
+const TANDA_GENERICO = 30;
 
 /** Qué hace un escaneo: sumar el juego a Míos (lo de siempre) o solo decir si ya lo tenés. */
 export type ModoEscaner = 'agregar' | 'consultar';
@@ -161,6 +164,41 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     return this.catalog.games().filter((g) => g !== sugerido && coincideBusqueda(g.search, q)).slice(0, 10);
   });
 
+  // ---------- código genérico: el catálogo entero para elegir la copia ----------
+
+  /**
+   * No hay una lista pública de qué juegos tuvieron copias «Not for Resale»
+   * (las hacían las editoras para prensa y tiendas), así que se ofrece el
+   * catálogo entero, filtrable por texto y por región, de a tandas.
+   */
+  protected readonly regionGenerico = signal<Region | ''>('');
+  protected readonly limiteGenerico = signal(TANDA_GENERICO);
+  protected readonly REGIONES = Object.keys(REGION_LABEL) as Region[];
+
+  private readonly catalogoGenerico = computed(() => {
+    const q = normalize(this.query().trim());
+    const region = this.regionGenerico();
+    const out: { game: Game; eds: Edition[] }[] = [];
+    for (const g of this.catalog.games()) {
+      if (q.length >= 2 && !coincideBusqueda(g.search, q)) continue;
+      const eds = region ? g.eds.filter((e) => e.r === region) : g.eds;
+      if (eds.length) out.push({ game: g, eds });
+    }
+    return out;
+  });
+  protected readonly listaGenerico = computed(() => this.catalogoGenerico().slice(0, this.limiteGenerico()));
+  protected readonly restoGenerico = computed(() => this.catalogoGenerico().length - this.listaGenerico().length);
+
+  protected filtrarGenerico(texto: string): void {
+    this.query.set(texto);
+    this.limiteGenerico.set(TANDA_GENERICO);
+  }
+
+  protected elegirRegionGenerico(r: Region | ''): void {
+    this.regionGenerico.set(r);
+    this.limiteGenerico.set(TANDA_GENERICO);
+  }
+
   constructor() {
     addIcons({ cameraOutline, stopCircleOutline });
   }
@@ -260,6 +298,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.hit.set(null);
     this.unknownCode.set(null);
     this.query.set('');
+    this.regionGenerico.set('');
+    this.limiteGenerico.set(TANDA_GENERICO);
     this.generico.set(code);
     void this.toast(t('Código genérico de copia promocional: elegí qué juego es'));
     setTimeout(() => void this.content()?.scrollToBottom(350), 60);
