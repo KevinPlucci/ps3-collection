@@ -31,12 +31,43 @@ LETTER_REGION = {"U": "NTSC-U", "E": "PAL", "J": "NTSC-J", "A": "NTSC-A", "K": "
 COVER_LANG = {"U": "US", "E": "EN", "J": "JA", "A": "ZH", "K": "KO", "H": "ZH"}
 REGION_ORDER = {"NTSC-U": 0, "PAL": 1, "NTSC-J": 2, "NTSC-A": 3, "NTSC-K": 4}
 
-# Ediciones que no están en GameTDB ni en Redump. Hoy: copias de los packs con
-# la consola, que salieron con serial BCUS propio y código «Not for Resale»
-# (fuente: «PS3 BLUS Games List» de psx-place.com). Se suman a mano al
-# catálogo; una base ya cargada las recibe por una migración de server/drizzle.
+# Ediciones que no están en GameTDB ni en Redump: las cajas «Not for Resale» de
+# los packs con la consola o accesorios, que salieron con serial propio (casi
+# siempre BCUS-90xxx) y código de barras 0 00000 00000 0. Fuente: el campo
+# «productCode» de cada ficha «Not for Resale» de playstation3-center.com.
+# "como" = una edición del mismo juego: se toma su título (así cae en el mismo
+# grupo) con el agregado «(Not for Resale)». Una base ya cargada las recibe por
+# una migración de server/drizzle.
 EDICIONES_EXTRA = [
-    {"id": "BCUS90769", "title": "Call of Duty: Modern Warfare 3", "region": "NTSC-U", "year": "2011"},
+    {"id": "BCUS90080", "como": "BCUS98279"},
+    {"id": "BCUS90083", "como": "BCUS98103"},
+    {"id": "BCUS90084", "como": "BCUS98257"},
+    {"id": "BCUS90085", "como": "BCUS98289"},
+    {"id": "BCUS90161", "como": "BCUS98248"},
+    {"id": "BCUS90164", "como": "BLUS30705"},
+    {"id": "BCUS90166", "como": "BLUS30436"},
+    {"id": "BCUS90167", "como": "BLUS30534"},
+    {"id": "BCUS90170", "como": "BLUS30483"},
+    {"id": "BCUS90177", "como": "BCUS98125"},
+    {"id": "BCUS90258", "como": "BCUS98125"},
+    {"id": "BCUS90266", "como": "BCUS98365"},
+    {"id": "BCUS90272", "como": "BCUS98286"},
+    {"id": "BCUS90275", "como": "BCUS98242"},
+    {"id": "BCUS90527", "title": "inFamous Collection"},
+    {"id": "BCUS90565", "como": "BCUS98254"},
+    {"id": "BCUS90604", "como": "BCUS98106"},
+    {"id": "BCUS90605", "como": "BCUS99075"},
+    {"id": "BCUS90769", "como": "BLUS30838", "year": "2011"},
+    {"id": "BCUS90774", "como": "BLUS30973"},
+    {"id": "BCUS90775", "como": "BLUS31003"},
+    {"id": "BCUS90816", "como": "BLUS30998"},
+    {"id": "BCUS90817", "como": "BLUS30991"},
+    {"id": "BCUS90918", "como": "BCUS99086"},
+    {"id": "BCUS90932", "como": "BLUS30962"},
+    {"id": "BCUS90947", "como": "BCUS98282"},
+    {"id": "BCUS91551", "como": "BLUS31156"},
+    {"id": "BCUS94327", "como": "BLUS30279"},
+    {"id": "BLUS90657", "como": "BLUS30705"},
 ]
 
 
@@ -121,7 +152,9 @@ def load_catalog():
                           "region": info.get("region", ""), "year": ""}
 
     for extra in EDICIONES_EXTRA:
-        games.setdefault(extra["id"], dict(extra))
+        titulo = games[extra["como"]]["title"] if "como" in extra else extra["title"]
+        games.setdefault(extra["id"], {"id": extra["id"], "title": f"{titulo} (Not for Resale)",
+                                       "region": "", "year": extra.get("year", "")})
 
     for v in games.values():
         if not v["region"]:
