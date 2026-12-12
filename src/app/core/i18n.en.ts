@@ -27,6 +27,8 @@ export const EN: Record<string, string> = {
   'Filtrar por título o serial…': 'Filter by title or serial…',
   'Ningún juego coincide.': 'No game matches.',
   'Ver más ({0} juegos más)': 'See more ({0} more games)',
+  'Conocidos como Not for Resale': 'Known Not for Resale copies',
+  'Resto del catálogo': 'Rest of the catalog',
   'Copia promocional: {0}': 'Promotional copy: {0}',
   'Copia promocional': 'Promotional copy',
   'código genérico de copia promocional': 'generic promotional-copy code',
