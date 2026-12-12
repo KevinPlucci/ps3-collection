@@ -2932,6 +2932,7 @@ from (values
 ('call of duty modern warfare 2', 'BLJM61006', null, 'NTSC-J', null, 'https://art.gametdb.com/ps3/cover/JA/BLJM61006.jpg'),
 ('call of duty modern warfare 2', 'BLKS20159', null, 'NTSC-K', 2006, 'https://art.gametdb.com/ps3/cover/KO/BLKS20159.jpg'),
 ('call of duty modern warfare 3', 'BLUS30838', 'Call of Duty - Modern Warfare 3', 'NTSC-U', 2011, 'https://art.gametdb.com/ps3/cover/US/BLUS30838.jpg'),
+('call of duty modern warfare 3', 'BCUS90769', null, 'NTSC-U', 2011, null),
 ('call of duty modern warfare 3', 'BLUS30887', null, 'NTSC-U', 2012, 'https://art.gametdb.com/ps3/cover/US/BLUS30887.jpg'),
 ('call of duty modern warfare 3', 'BLES01428', null, 'PAL', 2011, 'https://art.gametdb.com/ps3/cover/EN/BLES01428.jpg'),
 ('call of duty modern warfare 3', 'BLES01431', null, 'PAL', 2011, 'https://art.gametdb.com/ps3/cover/EN/BLES01431.jpg'),

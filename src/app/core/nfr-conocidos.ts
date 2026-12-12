@@ -10,10 +10,12 @@
  * - América: «Not for Resale Games» de playstation3-center.com (copias de los
  *   packs con consola o accesorios). Esa lista nombra el juego pero no la
  *   edición, así que van todas sus ediciones americanas del catálogo.
+ *   BCUS90769 (MW3 del pack con la consola) sale de la «PS3 BLUS Games List»
+ *   de psx-place.com.
  */
 export const NFR_CONOCIDOS: ReadonlySet<string> = new Set([
   // América
-  'BCUS90162', 'BCUS90259', 'BCUS90260', 'BCUS90528', 'BCUS90640', 'BCUS90641', 'BCUS90664', 'BCUS90675',
+  'BCUS90162', 'BCUS90259', 'BCUS90260', 'BCUS90528', 'BCUS90640', 'BCUS90641', 'BCUS90664', 'BCUS90675', 'BCUS90769',
   'BCUS98103', 'BCUS98106', 'BCUS98107', 'BCUS98116', 'BCUS98119', 'BCUS98120', 'BCUS98123', 'BCUS98124',
   'BCUS98125', 'BCUS98127', 'BCUS98135', 'BCUS98137', 'BCUS98148', 'BCUS98152', 'BCUS98153', 'BCUS98154',
   'BCUS98167', 'BCUS98175', 'BCUS98176', 'BCUS98177', 'BCUS98180', 'BCUS98183', 'BCUS98184', 'BCUS98190',

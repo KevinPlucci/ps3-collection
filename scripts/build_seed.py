@@ -31,6 +31,14 @@ LETTER_REGION = {"U": "NTSC-U", "E": "PAL", "J": "NTSC-J", "A": "NTSC-A", "K": "
 COVER_LANG = {"U": "US", "E": "EN", "J": "JA", "A": "ZH", "K": "KO", "H": "ZH"}
 REGION_ORDER = {"NTSC-U": 0, "PAL": 1, "NTSC-J": 2, "NTSC-A": 3, "NTSC-K": 4}
 
+# Ediciones que no están en GameTDB ni en Redump. Hoy: copias de los packs con
+# la consola, que salieron con serial BCUS propio y código «Not for Resale»
+# (fuente: «PS3 BLUS Games List» de psx-place.com). Se suman a mano al
+# catálogo; una base ya cargada las recibe por una migración de server/drizzle.
+EDICIONES_EXTRA = [
+    {"id": "BCUS90769", "title": "Call of Duty: Modern Warfare 3", "region": "NTSC-U", "year": "2011"},
+]
+
 
 def fetch(name, url):
     path = os.path.join(CACHE, name)
@@ -111,6 +119,9 @@ def load_catalog():
         if PHYSICAL_ID.match(gid) and gid not in games:
             games[gid] = {"id": gid, "title": info.get("title", gid),
                           "region": info.get("region", ""), "year": ""}
+
+    for extra in EDICIONES_EXTRA:
+        games.setdefault(extra["id"], dict(extra))
 
     for v in games.values():
         if not v["region"]:
