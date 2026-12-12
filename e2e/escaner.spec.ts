@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+import { PASSWORD, cuentaConfirmada, emailUnico } from './api';
+
+// Código genérico de las copias promocionales («Not for Resale»): 0 00000 00000 0
+// lo comparten muchos juegos, así que no se vincula a uno solo; se elige la copia.
+
+test('código genérico «Not for Resale»: se elige la copia y la próxima vez se ofrece', async ({ page, request }) => {
+  const email = emailUnico('nfr');
+  await cuentaConfirmada(request, email, PASSWORD);
+  await page.goto('/entrar');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD);
+  await page.locator('form ion-button[type=submit]').click();
+  await expect(page).toHaveURL(/\/tabs\/catalogo/);
+
+  const leer = async (codigo: string) => {
+    await page.locator('input[name=codigoManual]').fill(codigo);
+    await page.locator('form.manual ion-button[type=submit]').click();
+  };
+
+  await page.goto('/tabs/escanear');
+  await leer('0 00000 00000 0');
+  await expect(page.getByText('Código genérico:')).toBeVisible();
+  // no se consulta la base de códigos ni aparece la tarjeta de «Código nuevo»
+  await expect(page.getByText('Código nuevo:')).toHaveCount(0);
+
+  await page.locator('input[name=buscarPromocional]').fill('Modern Warfare 3');
+  await page.getByRole('button', { name: /BLUS30838/ }).click();
+  await expect(page.locator('.cartel')).toContainText('Not for Resale');
+  await expect(page.locator('.cartel')).toContainText('Agregado a Míos');
+  await page.locator('.cartel .c-btn', { hasText: 'Escanear otro' }).click();
+
+  // la segunda vez, la copia ya registrada se ofrece de un toque
+  await leer('000000000000');
+  await expect(page.getByText('Tus copias promocionales:')).toBeVisible();
+  await expect(page.locator('.promo')).toContainText('BLUS30838');
+  // y el código no quedó vinculado a ese juego
+  await expect(page.locator('.cartel')).toHaveCount(0);
+});

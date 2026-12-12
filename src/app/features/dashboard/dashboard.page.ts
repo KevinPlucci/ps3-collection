@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { IonContent } from '@ionic/angular';
 import { BarcodeService } from '../../core/barcode.service';
+import { PromocionalesService } from '../../core/promocionales.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
 import { PreciosPagadosService } from '../../core/precios-pagados.service';
@@ -64,6 +65,7 @@ export class DashboardPage implements OnInit {
   protected readonly catalog = inject(CatalogService);
   protected readonly collection = inject(CollectionService);
   private readonly barcodes = inject(BarcodeService);
+  private readonly promocionales = inject(PromocionalesService);
   protected readonly psn = inject(PsnService);
   protected readonly precios = inject(PreciosPagadosService);
 
@@ -175,7 +177,7 @@ export class DashboardPage implements OnInit {
     for (const g of this.catalog.games()) for (const e of g.eds) porSerial.set(e.id, e);
     const cuenta = new Map<string, number>();
     for (const s of owned) {
-      const tipo = this.barcodes.varianteFor(s) ?? porSerial.get(s)?.v ?? 'Original';
+      const tipo = this.promocionales.es(s) ? 'Not for Resale' : this.barcodes.varianteFor(s) ?? porSerial.get(s)?.v ?? 'Original';
       cuenta.set(tipo, (cuenta.get(tipo) ?? 0) + 1);
     }
     return [...cuenta]

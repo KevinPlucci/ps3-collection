@@ -15,6 +15,7 @@ import { UpcService } from '../../core/upc.service';
 import { Edition, Game, REGION_LABEL, coincideBusqueda, normalize } from '../../core/models';
 import { DatePipe } from '@angular/common';
 import { TPipe, t } from '../../core/i18n';
+import { PromocionalesService, esCodigoGenerico } from '../../core/promocionales.service';
 import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
@@ -51,6 +52,8 @@ interface ScanHit {
   reemplazo?: string;
   /** PSN ya había puesto justo esta edición: con el escaneo pasa a tu colección */
   dePsn?: boolean;
+  /** copia promocional «Not for Resale» (código genérico, sin vínculo) */
+  promocional?: boolean;
 }
 
 /** Lo que hizo un escaneo con Míos. */
@@ -72,6 +75,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly barcodes = inject(BarcodeService);
   protected readonly historial = inject(HistorialEscaneosService);
   private readonly psn = inject(PsnService);
+  protected readonly promocionales = inject(PromocionalesService);
   private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
@@ -87,6 +91,18 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly cameraError = this.lector.error;
   /** por qué no se aceptó el código escrito a mano */
   protected readonly manualError = signal<string | null>(null);
+  /**
+   * Código genérico de una copia promocional (0 00000 00000 0): lo comparten
+   * muchos juegos, así que no se vincula; se elige cuál es la caja.
+   */
+  protected readonly generico = signal<string | null>(null);
+
+  /** las copias promocionales ya registradas, para elegir de un toque */
+  protected readonly promos = computed(() =>
+    this.promocionales.serials()
+      .map((s) => this.bySerial().get(s))
+      .filter((r): r is { game: Game; edition: Edition } => r !== undefined));
+
   /** último código leído (para vincular si es desconocido) */
   protected readonly unknownCode = signal<string | null>(null);
   protected readonly hit = signal<ScanHit | null>(null);
@@ -199,6 +215,10 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     // feedback inmediato: el resultado aparece debajo de la cámara y sin esto
     // parecía que el escaneo "no devolvía nada"
     navigator.vibrate?.(80);
+    if (esCodigoGenerico(code)) {
+      this.mostrarGenerico(code);
+      return;
+    }
     let serial = this.barcodes.lookup(code);
     // una caja que la app ya trae vinculada: se vincula sola, como si ya la conociera
     const conocida = serial ? undefined : this.listaConocida.get(code);
@@ -226,6 +246,45 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     }
     // bajar hasta el resultado
     setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+  }
+
+  /** Tarjeta «Código genérico»: elegir cuál de las copias promocionales es (o buscar otra). */
+  private mostrarGenerico(code: string): void {
+    // si antes se había vinculado como un código común, ese juego pasa a la lista
+    // y el vínculo se va (si no, todas las copias promocionales serían ese juego)
+    const vinculado = this.barcodes.lookup(code);
+    if (vinculado) {
+      this.promocionales.agregar(vinculado);
+      this.barcodes.unlink(code);
+    }
+    this.hit.set(null);
+    this.unknownCode.set(null);
+    this.query.set('');
+    this.generico.set(code);
+    void this.toast(t('Código genérico de copia promocional: elegí qué juego es'));
+    setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+  }
+
+  /** La caja promocional es esta edición: queda en la lista y, en modo «Agregar», en Míos. */
+  protected elegirPromocional(game: Game, edition: Edition): void {
+    const code = this.generico();
+    if (!code) return;
+    const puestaPorPsn = this.psn.edicionPuestaPorPsn(game);
+    this.promocionales.agregar(edition.id);
+    const suma = this.sumarAMios(edition.id, puestaPorPsn);
+    this.hit.set({ code, serial: edition.id, game, edition, ...suma, promocional: true });
+    this.cartel.set(true);
+    this.generico.set(null);
+    const titulo = edition.ft ?? game.t;
+    void this.toast(suma.agregado ? t('Agregado a Míos: {0}', titulo) : t('Copia promocional: {0}', titulo));
+  }
+
+  /** «No es esta»: deshace lo que sumó y vuelve a la lista para elegir otra. */
+  protected otraPromocional(): void {
+    const h = this.hit();
+    if (!h?.promocional) return;
+    this.deshacer();
+    this.mostrarGenerico(h.code);
   }
 
   /**
@@ -383,6 +442,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   protected scanNext(): void {
     this.cartel.set(false);
+    this.generico.set(null);
     this.hit.set(null);
     this.unknownCode.set(null);
     this.lector.seguir();
