@@ -71,6 +71,34 @@ EDICIONES_EXTRA = [
 ]
 
 
+# GameTDB titula algunas cajas comunes con el nombre de un DLC o de un tema
+# del juego, en formato «Juego - Subtítulo - Agregado»: BLUS31011 es la caja
+# común de Call of Duty: Black Ops II y figura como «... - Zombies», BLUS30778
+# es Skyrim y figura como «Elder Scrolls V, The - Skyrim». Con ese título la
+# edición quedaba como un juego aparte. Si Redump nombra al mismo serial como
+# otro juego que ya está en el catálogo, manda Redump. Excepción: ediciones
+# especiales de verdad.
+TITULO_GAMETDB_OK = {
+    "BLUS31060",  # NHL 13 - Stanley Cup Edition
+    "BCJS35002",  # Destiny: Furitachi Jashin - Legendary Edition (The Taken King)
+    "BLJS10050",  # Mobile Suit Gundam - Senki Record U.C. 0081: las otras 2 cajas van con ese título
+}
+
+# Los mismos casos sin título en Redump, verificados a mano.
+TITULOS_CORREGIDOS = {
+    "BLUS30835": "Hitman: Absolution",  # «Hitman - Absolution - Crossed Hands»
+    "BCUS99121": "Wonderbook: Diggs Nightcrawler",  # «Wonderbook - Book of Spells - Diggs Nightcrawler»
+}
+
+
+def corregir_titulo_dlc(game, titulo_redump, claves):
+    t = game["title"]
+    if (" - " in t and titulo_redump and game["id"] not in TITULO_GAMETDB_OK
+            and group_key(titulo_redump) != group_key(t) and group_key(titulo_redump) in claves):
+        game["title"] = titulo_redump
+        game["year"] = ""  # la fecha de GameTDB es la del agregado, no la del juego
+
+
 def fetch(name, url):
     path = os.path.join(CACHE, name)
     if not os.path.exists(path):
@@ -145,11 +173,20 @@ def load_catalog():
     jpath = fetch("PS3.data.json", "https://github.com/niemasd/GameDB-PS3/releases/latest/download/PS3.data.json")
     with open(jpath, encoding="utf-8") as f:
         redump = json.load(f)
+    titulos_redump = {}
     for serial, info in redump.items():
         gid = serial.replace("-", "")
         if PHYSICAL_ID.match(gid) and gid not in games:
             games[gid] = {"id": gid, "title": info.get("title", gid),
                           "region": info.get("region", ""), "year": ""}
+        elif gid in games:
+            titulos_redump[gid] = info.get("title", "")
+    claves = {group_key(g["title"]) for g in games.values()}
+    for gid, titulo in titulos_redump.items():
+        corregir_titulo_dlc(games[gid], titulo, claves)
+
+    for gid, titulo in TITULOS_CORREGIDOS.items():
+        games[gid].update(title=titulo, year="")
 
     for extra in EDICIONES_EXTRA:
         titulo = games[extra["como"]]["title"] if "como" in extra else extra["title"]
@@ -366,6 +403,8 @@ EXACT_ALIASES = {
     "naruto ultimate ninja storm 2": "naruto shippuden ultimate ninja storm 2",
     "sleeping dogs hong kong keisatsu": "sleeping dogs hong kong himitsu keisatsu",
     "littlebigplanet 2 extras edition": "littlebigplanet 2 special edition",
+    # GameTDB nombra la caja PAL BLES01720 con número arábigo
+    "call of duty black ops 2": "call of duty black ops ii",
 }
 
 
