@@ -29,6 +29,13 @@
       "when": 1797117568014,
       "tag": "0003_nfr_packs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797129961025,
+      "tag": "0004_titulos_dlc_gametdb",
+      "breakpoints": true
     }
   ]
 }
