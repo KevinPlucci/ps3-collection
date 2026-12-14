@@ -1,4 +1,4 @@
-import { iconoTrofeo, coincideBusqueda, coverUrl, coverUrls, normalize, textoBusqueda } from './models';
+import { iconoTrofeo, coincideBusqueda, coverUrl, coverUrls, normalize, textoBusqueda, variantesBusqueda } from './models';
 
 describe('coverUrls', () => {
   it('con el idioma resuelto en el build pide una sola URL', () => {
@@ -38,6 +38,30 @@ describe('coincideBusqueda', () => {
   it('todas las palabras tienen que estar', () => {
     expect(coincideBusqueda(ac, 'assassin creed ii')).toBe(false);
     expect(coincideBusqueda(ac, '   ')).toBe(false);
+  });
+});
+
+describe('variantesBusqueda', () => {
+  const texto = (t: string) => textoBusqueda(t + ' ' + variantesBusqueda(t));
+  const bo3 = texto('Call of Duty: Black Ops III');
+  it('el número se encuentra en romanos o en arábigos', () => {
+    expect(coincideBusqueda(bo3, 'cod black ops 3')).toBe(true);
+    expect(coincideBusqueda(texto('Final Fantasy 13'), 'final fantasy xiii')).toBe(true);
+  });
+  it('por las siglas de cada parte del título, con su número', () => {
+    expect(coincideBusqueda(bo3, 'bo3')).toBe(true);
+    expect(coincideBusqueda(bo3, 'cod bo3')).toBe(true);
+    expect(coincideBusqueda(texto('Grand Theft Auto V'), 'gta5')).toBe(true);
+    expect(coincideBusqueda(texto('Grand Theft Auto V'), 'gtav')).toBe(true);
+    expect(coincideBusqueda(texto('The Last of Us'), 'tlou')).toBe(true);
+    expect(coincideBusqueda(texto("Uncharted 3: Drake's Deception"), 'dd')).toBe(true);
+  });
+  it('no confunde entregas', () => {
+    expect(coincideBusqueda(texto('Call of Duty: Black Ops II'), 'bo3')).toBe(false);
+    // el 3 de un serial no cuenta como el número de la entrega
+    expect(coincideBusqueda(textoBusqueda('Call of Duty: Black Ops II BLUS31011'), 'black ops 3')).toBe(false);
+    expect(coincideBusqueda(textoBusqueda('Call of Duty: Black Ops II BLUS31011'), '31011')).toBe(true);
+    expect(variantesBusqueda('Halo')).toBe('');
   });
 });
 

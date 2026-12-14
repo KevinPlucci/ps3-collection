@@ -105,6 +105,35 @@ export function textoBusqueda(s: string): string {
   return normalize(s).replace(/['’]/g, '');
 }
 
+const ROMANOS: Record<string, string> = {
+  ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10',
+  xi: '11', xii: '12', xiii: '13', xiv: '14', xv: '15',
+};
+const ARABIGOS = Object.fromEntries(Object.entries(ROMANOS).map(([r, a]) => [a, r]));
+
+/**
+ * Cómo se busca un título además de su nombre: el número en el otro sistema
+ * («Black Ops III» → «3», «Final Fantasy 13» → «xiii») y las siglas de cada
+ * parte del título, con su número («Call of Duty: Black Ops III» → «cod»,
+ * «bo», «bo3»; «Grand Theft Auto V» → «gta», «gtav», «gta5»), que es como
+ * los nombra mucha gente.
+ */
+export function variantesBusqueda(titulo: string): string {
+  const extra: string[] = [];
+  for (const parte of normalize(titulo).split(/:| - |\//)) {
+    const palabras = parte.replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+    for (const p of palabras) if (ROMANOS[p] ?? ARABIGOS[p]) extra.push(ROMANOS[p] ?? ARABIGOS[p]);
+    const ultima = palabras.at(-1) ?? '';
+    const numero = /^\d+$/.test(ultima) ? ultima : ROMANOS[ultima];
+    const letras = (numero ? palabras.slice(0, -1) : palabras).filter((p) => !/^\d/.test(p));
+    if (letras.length < 2) continue;
+    const sigla = letras.map((p) => p[0]).join('');
+    extra.push(sigla);
+    if (numero) extra.push(sigla + numero, sigla + ultima);
+  }
+  return [...new Set(extra)].join(' ');
+}
+
 /**
  * ¿El texto de búsqueda (ver textoBusqueda) tiene todas las palabras de la
  * consulta, en cualquier orden? «assassin creed» encuentra «Assassin's Creed»,
@@ -112,5 +141,8 @@ export function textoBusqueda(s: string): string {
  */
 export function coincideBusqueda(texto: string, consulta: string): boolean {
   const palabras = textoBusqueda(consulta).split(/\s+/).filter(Boolean);
-  return palabras.length > 0 && palabras.every((p) => texto.includes(p));
+  // un número corto («3» de «black ops 3») va como palabra entera: si no,
+  // aparece dentro de cualquier serial y trae todas las entregas
+  return palabras.length > 0 && palabras.every((p) =>
+    /^\d{1,2}$/.test(p) ? new RegExp(`(^|[^a-z0-9])${p}($|[^a-z0-9])`).test(texto) : texto.includes(p));
 }
