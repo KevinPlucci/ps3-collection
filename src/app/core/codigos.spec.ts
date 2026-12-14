@@ -21,12 +21,17 @@ describe('codigos (código de barras → juego)', () => {
     expect(limpiarTituloProducto('Far Cry 3 - PlayStation 3')).toBe('Far Cry 3');
     expect(limpiarTituloProducto('NEW Sealed Grand Theft Auto IV PS3 Game')).toBe('Grand Theft Auto IV');
     expect(limpiarTituloProducto("Demon's Souls Greatest Hits [PlayStation 3]")).toBe("Demon's Souls");
+    expect(limpiarTituloProducto('Dirt 3 Video Game For Sony Ps3 Scratch Free Disc (playstation 3) Free Shipping')).toBe('Dirt 3');
+    expect(limpiarTituloProducto('Far Cry 3 for PlayStation 3')).toBe('Far Cry 3');
+    expect(limpiarTituloProducto('Need for Speed: Rivals PS3')).toBe('Need for Speed: Rivals');
   });
 
   it('encuentra el juego del catálogo aunque la tienda lo escriba distinto', () => {
     expect(juegoDelProducto('FarCry Compilation (Sony PlayStation 3, 2013) PS3', CATALOGO)).toBe(FAR_CRY);
     expect(juegoDelProducto('Far Cry 3 - PlayStation 3', CATALOGO)).toBe(FAR_CRY_3);
     expect(juegoDelProducto('GTA IV (PS3)', CATALOGO)).toBe(GTA4);
+    const dirt3 = juego('DiRT 3', ['BLUS30724', 'NTSC-U']);
+    expect(juegoDelProducto('Dirt 3 Video Game For Sony Ps3 Scratch Free Disc (playstation 3) Free Shipping', [...CATALOGO, dirt3])).toBe(dirt3);
     expect(juegoDelProducto('Call of Duty: Black Ops II -- Standard Edition (Sony Playstation 3, 2012)', CATALOGO)).toBe(BO2);
   });
 
