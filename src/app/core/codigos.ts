@@ -12,7 +12,7 @@ const RUIDO = new RegExp(
   [
     String.raw`\b(sony\s+)?play\s*station\s*3\b`, String.raw`\bps3\b`, String.raw`\bvideo\s*games?\b`, String.raw`\bgame\b(?=\s*$)`,
     String.raw`\b(brand\s+)?new\b`, String.raw`\b(factory\s+)?sealed\b`, String.raw`\bused\b`, String.raw`\bcomplete\b(?=\s*$)`,
-    String.raw`\bgreatest\s+hits\b`, String.raw`\bplatinum\b`, String.raw`\bessentials\b`, String.raw`\bthe\s+best\b`,
+    String.raw`\bgreatest\s+hits\b`, String.raw`\bplatinum\b`, String.raw`\bessentials\b`, String.raw`\bthe\s+best\b`, String.raw`\bfavoritos\b`,
     String.raw`\bstandard\s+edition\b`, String.raw`\bfor\b(?=\s*$)`,
   ].join('|'),
   'gi',
@@ -147,6 +147,7 @@ const REEDICIONES: [RegExp, string][] = [
   [/\bgreatest\s+hits\b/i, 'Greatest Hits'],
   [/\bessentials\b/i, 'Essentials'],
   [/\bthe\s+best\b/i, 'The Best'],
+  [/\bfavoritos\b/i, 'Favoritos'],
 ];
 
 /** «Assassin Creed - Platinum - Ps3 - Sealed» → «Platinum». */
