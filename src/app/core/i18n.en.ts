@@ -438,7 +438,7 @@ export const EN: Record<string, string> = {
   '¡Ya la tenés!': 'You already own it!',
   '¿vínculo equivocado?': 'wrong link?',
   '🔎 Lo reconoció la base de códigos.': '🔎 Recognized by the barcode database.',
-  '📦 Caja reconocida por la lista de variantes de Redump.': "📦 Box recognized by Redump's variant list.",
+  '📦 Caja reconocida por la lista de cajas que trae la app.': '📦 Box recognized by the list of boxes built into the app.',
   'Reemplazó a': 'Replaced',
   ', la edición que había supuesto la importación de PSN.': ', the edition the PSN import had assumed.',
   'Ya figuraba en Míos por PSN; ahora está en «Mi colección».': 'It was already in Mine from PSN; now it is in «My collection».',

@@ -3,9 +3,12 @@
 Genera src/assets/codigos.json: códigos de barras de cajas PAL de PS3 → serial
 (y reedición), para que el escáner reconozca esas cajas sin consultar nada.
 
-Fuente: «Sony PlayStation 3 - PAL Packaging Variant List» de la wiki de Redump
-(la página no declara licencia: es una lista hecha por su comunidad). Solo
-cubre cajas PAL; el resto sigue por la base de códigos (/upc) y los vínculos.
+Fuentes:
+- «Sony PlayStation 3 - PAL Packaging Variant List» de la wiki de Redump (la
+  página no declara licencia: es una lista hecha por su comunidad): cajas PAL.
+- scripts/codigos_latam.json, a mano: cajas latinoamericanas (Favoritos de
+  Sony Argentina y otras) que ninguna base pública conoce, vistas en cajas reales.
+El resto sigue por la base de códigos (/upc) y los vínculos.
 
 Formato: {"<código>": "<serial>"} o {"<código>": ["<serial>", "<reedición>"]}
 Uso: python scripts/codigos_redump.py
@@ -19,6 +22,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache", "redump_pal.html")
 CATALOGO = os.path.join(HERE, "..", "src", "assets", "catalog.json")
+LATAM = os.path.join(HERE, "codigos_latam.json")
 OUT = os.path.join(HERE, "..", "src", "assets", "codigos.json")
 URL = "https://wikiredump.pages.dev/index.php%3Ftitle=Sony_PlayStation_3_-_PAL_Packaging_Variant_List"
 
@@ -86,6 +90,15 @@ for fila in filas(pagina):
                 repetidos += 1
                 continue
             codigos[c] = valor
+
+# las latinoamericanas, a mano: mandan sobre la lista de Redump
+with open(LATAM, encoding="utf-8") as f:
+    latam = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+for codigo, (serial, *reedicion) in latam.items():
+    assert serial in seriales, f"{codigo}: {serial} no está en el catálogo"
+    valor = [serial, reedicion[0]] if reedicion else serial
+    for c in {codigo, "0" + codigo} if len(codigo) == 12 else {codigo}:
+        codigos[c] = valor
 
 with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     json.dump(codigos, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)

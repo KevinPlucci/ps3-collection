@@ -191,6 +191,8 @@ describe('codigos (código de barras → juego)', () => {
     it('nombra la reedición que dice la tienda', () => {
       expect(reedicionDelTitulo('Assassin Creed - Platinum - Ps3 - Sealed')).toBe('Platinum');
       expect(reedicionDelTitulo('Uncharted 2 Greatest Hits')).toBe('Greatest Hits');
+      expect(reedicionDelTitulo('Darksiders Favoritos PS3')).toBe('Favoritos');
+      expect(limpiarTituloProducto('Darksiders Favoritos PS3')).toBe('Darksiders');
       expect(reedicionDelTitulo('Far Cry 3 (UBI the Best)')).toBe('The Best');
       expect(reedicionDelTitulo('Far Cry 3 - PlayStation 3')).toBeNull();
     });

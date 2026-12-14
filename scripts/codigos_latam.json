@@ -1,0 +1,7 @@
+{
+  "_": "Cajas latinoamericanas que la base pública de códigos no conoce: código de barras → [serial, reedición]. El serial es el del disco (las Favoritos de Sony Argentina traen en el lomo un número de producto, no el serial). Se suman a src/assets/codigos.json con scripts/codigos_redump.py.",
+  "047875874565": ["BLUS31527"],
+  "711719039372": ["BLUS30320", "Favoritos"],
+  "711719052555": ["BLUS31064", "Favoritos"],
+  "816819011713": ["BLUS31433"]
+}
