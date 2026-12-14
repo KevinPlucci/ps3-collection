@@ -459,6 +459,8 @@ export const EN: Record<string, string> = {
   '💡 Según la base de códigos, el producto es:': '💡 According to the barcode database, the product is:',
   'Foto del producto según la base de códigos': 'Product photo from the barcode database',
   'Buscar juego por título o serial…': 'Search game by title or serial…',
+  'Lo más rápido: escribí el serial del lomo de la caja (por ejemplo BLUS 31433) o el nombre del juego.':
+    'Quickest: type the serial from the spine of the box (for example BLUS 31433) or the game’s name.',
   'Códigos vinculados hasta ahora:': 'Codes linked so far:',
   '· se incluyen en tu respaldo.': '· included in your backup.',
   'Agregado a Míos: {0}': 'Added to Mine: {0}',

@@ -235,6 +235,9 @@
         @if (upcImage(); as img) {
           <img class="upc-preview" [src]="img" [alt]="'Foto del producto según la base de códigos' | t" />
         }
+        @if (!sugerido()) {
+          <p class="muted">{{ 'Lo más rápido: escribí el serial del lomo de la caja (por ejemplo BLUS 31433) o el nombre del juego.' | t }}</p>
+        }
         <input class="search" name="buscarJuego" type="text" [placeholder]="'Buscar juego por título o serial…' | t"
                maxlength="100"
                [value]="query()" (input)="query.set($any($event.target).value)" />

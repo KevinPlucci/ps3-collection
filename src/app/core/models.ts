@@ -105,6 +105,18 @@ export function textoBusqueda(s: string): string {
   return normalize(s).replace(/['’]/g, '');
 }
 
+/**
+ * El serial como viene impreso en el lomo: «BLUS 31433S», «BLUS-31011GY» →
+ * «blus31433», «blus31011». Las letras pegadas al final son de la impresión
+ * de la caja, no del serial; los cinco números sueltos con letras («31433s»)
+ * quedan en los cinco números.
+ */
+function serialDelLomo(consulta: string): string {
+  return consulta
+    .replace(/\b([a-z]{4})[\s\-_]*(\d{5})[a-z]{0,3}\b/g, '$1$2')
+    .replace(/\b(\d{5})[a-z]{1,3}\b/g, '$1');
+}
+
 const ROMANOS: Record<string, string> = {
   ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10',
   xi: '11', xii: '12', xiii: '13', xiv: '14', xv: '15',
@@ -140,7 +152,7 @@ export function variantesBusqueda(titulo: string): string {
  * que es como lo escriben las tiendas y mucha gente.
  */
 export function coincideBusqueda(texto: string, consulta: string): boolean {
-  const palabras = textoBusqueda(consulta).split(/\s+/).filter(Boolean);
+  const palabras = serialDelLomo(textoBusqueda(consulta)).split(/\s+/).filter(Boolean);
   // un número corto («3» de «black ops 3») va como palabra entera: si no,
   // aparece dentro de cualquier serial y trae todas las entregas
   return palabras.length > 0 && palabras.every((p) =>

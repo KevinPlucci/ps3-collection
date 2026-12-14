@@ -35,6 +35,14 @@ describe('coincideBusqueda', () => {
     expect(coincideBusqueda(ac, 'creed assassin')).toBe(true);
     expect(coincideBusqueda(ac, 'bles00158')).toBe(true);
   });
+  it('acepta el serial como está impreso en el lomo de la caja', () => {
+    const edi = textoBusqueda('Escape Dead Island BLUS31433');
+    expect(coincideBusqueda(edi, 'BLUS 31433S')).toBe(true);
+    expect(coincideBusqueda(edi, 'BLUS-31433')).toBe(true);
+    expect(coincideBusqueda(edi, '31433S')).toBe(true);
+    expect(coincideBusqueda(textoBusqueda('Call of Duty: Black Ops II BLUS31011'), 'BLUS 31011GY')).toBe(true);
+    expect(coincideBusqueda(edi, 'BLUS 31434')).toBe(false);
+  });
   it('todas las palabras tienen que estar', () => {
     expect(coincideBusqueda(ac, 'assassin creed ii')).toBe(false);
     expect(coincideBusqueda(ac, '   ')).toBe(false);
