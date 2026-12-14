@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Edition, Game, Region, textoBusqueda } from './models';
+import { Edition, Game, Region, textoBusqueda, variantesBusqueda } from './models';
 
 /**
  * Catálogo maestro (solo lectura), desde assets/catalog.json. Sus seriales y
@@ -41,7 +41,7 @@ export class CatalogService {
       editions += g.eds.length;
       return {
         ...g,
-        search: textoBusqueda(g.t + ' ' + g.eds.map((e) => (e.ft ?? '') + ' ' + e.id).join(' ')),
+        search: textoBusqueda(g.t + ' ' + variantesBusqueda(g.t) + ' ' + g.eds.map((e) => (e.ft ?? '') + ' ' + e.id).join(' ')),
         years: gYears,
         regions: [...new Set(g.eds.map((e) => e.r))] as Region[],
         minYear: gYears[0] ?? 0,
