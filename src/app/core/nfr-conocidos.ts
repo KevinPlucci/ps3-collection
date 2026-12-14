@@ -14,6 +14,9 @@
  *   «productCode» de cada ficha «Not for Resale» del mismo sitio; las que no
  *   estaban en GameTDB ni en Redump se agregaron al catálogo (EDICIONES_EXTRA
  *   en scripts/build_seed.py).
+ * - Latinoamérica: cajas reales «PROHIBIDA SU REVENTA» de los packs de Sony
+ *   (la etiqueta tapa el código de barras; en el lomo va el número de
+ *   producto de Sony, no el serial).
  */
 export const NFR_CONOCIDOS: ReadonlySet<string> = new Set([
   // América
@@ -33,6 +36,8 @@ export const NFR_CONOCIDOS: ReadonlySet<string> = new Set([
   'BCUS90170', 'BCUS90177', 'BCUS90258', 'BCUS90266', 'BCUS90272', 'BCUS90275', 'BCUS90527', 'BCUS90565',
   'BCUS90604', 'BCUS90605', 'BCUS90774', 'BCUS90775', 'BCUS90816', 'BCUS90817', 'BCUS90918', 'BCUS90932',
   'BCUS90947', 'BCUS91551', 'BCUS94327', 'BLUS90657', 'BCUS98111', 'BLUS41044', 'BLUS30057',
+  // Latinoamérica, «PROHIBIDA SU REVENTA»
+  'BLUS31181', // Destiny (pack PS3 2014; lomo «BLUS 3000472»)
   // Europa
   'BCES00001', 'BCES00002', 'BCES00004', 'BCES00005', 'BCES00216', 'BLES00308', 'BCES00351', 'BCES00366',
   'BCES00367', 'BCES00381', 'BCES00484', 'BLES00538', 'BCES00548', 'BLES00578', 'BCES00646', 'BLES00659',
