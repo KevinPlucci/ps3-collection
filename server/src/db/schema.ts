@@ -5,14 +5,18 @@
 // Supabase, y la RLS pasa a la API (cada consulta filtra por el user_id del token).
 import { sql } from 'drizzle-orm';
 import {
-  bigint, boolean, char, check, date, index, integer, numeric, pgEnum, pgTable,
-  primaryKey, smallint, text, timestamp, uuid,
+  AnyPgColumn, bigint, boolean, check, date, index, integer, jsonb, numeric, pgEnum, pgTable,
+  primaryKey, smallint, text, timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 
 export const regionEnum = pgEnum('region_t', ['NTSC-U', 'PAL', 'NTSC-J', 'NTSC-A', 'NTSC-K']);
 export const conditionEnum = pgEnum('condition_t', ['sellado', 'completo', 'sin_manual', 'solo_disco']);
 export const authTokenKindEnum = pgEnum('auth_token_kind', ['confirmar', 'recuperar', 'oauth']);
 
+export const userRoleEnum = pgEnum('user_role', ['usuario', 'admin']);
+
+export const ROLES = userRoleEnum.enumValues;
+export const CONDICIONES = conditionEnum.enumValues;
 export const REGIONES = regionEnum.enumValues;
 export const VARIANTES = ['Platinum', 'Greatest Hits', 'Essentials', 'The Best'] as const;
 
@@ -35,6 +39,12 @@ export const users = pgTable('users', {
   psnNpsso: text('psn_npsso'),
   googleSub: text('google_sub').unique(),
   emailConfirmedAt: timestamp('email_confirmed_at', { withTimezone: true }),
+  /** además del rol, son admin los emails de ADMIN_EMAILS (ver VistaUsuario.esAdmin) */
+  role: userRoleEnum().notNull().default('usuario'),
+  /** cuenta suspendida por un admin: no puede entrar, sus datos quedan */
+  suspendedAt: timestamp('suspended_at', { withTimezone: true }),
+  /** link público de solo lectura a su colección; null = no la comparte */
+  shareToken: text('share_token').unique(),
   createdAt: ahora(),
   updatedAt: ahora(),
 }, (t) => [
@@ -71,6 +81,8 @@ export const games = pgTable('games', {
   id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
   title: text().notNull(),
   normKey: text('norm_key').notNull().unique(),
+  /** creado o corregido desde el ABM: viaja al front en /catalogo/cambios */
+  editedAt: timestamp('edited_at', { withTimezone: true }),
 });
 
 export const editions = pgTable('editions', {
@@ -81,7 +93,11 @@ export const editions = pgTable('editions', {
   region: regionEnum().notNull(),
   releaseYear: smallint('release_year'),
   coverUrl: text('cover_url'),
+  /** código de barras verificado por un admin */
   barcodeEan: text('barcode_ean'),
+  editedAt: timestamp('edited_at', { withTimezone: true }),
+  /** baja lógica: el catalog.json del front la sigue trayendo, así que hay que poder avisarle */
+  removedAt: timestamp('removed_at', { withTimezone: true }),
 }, (t) => [
   index('editions_game_id_idx').on(t.gameId),
   index('editions_barcode_idx').on(t.barcodeEan).where(sql`${t.barcodeEan} is not null`),
@@ -104,6 +120,7 @@ export const collectionItems = pgTable('collection_items', {
   primaryKey({ columns: [t.userId, t.editionId] }),
   index('collection_items_edition_idx').on(t.editionId),
   check('collection_price_paid_rango', sql`${t.pricePaid} is null or (${t.pricePaid} > 0 and ${t.pricePaid} <= 99999)`),
+  check('collection_notes_largo', sql`${t.notes} is null or char_length(${t.notes}) <= 500`),
 ]);
 
 export const wishlistItems = pgTable('wishlist_items', {
@@ -178,7 +195,7 @@ export const psnProgress = pgTable('psn_progress', {
   check('psn_trofeos_rango', sql`(${t.earned} is null or ${t.earned} >= 0) and (${t.total} is null or ${t.total} >= 0) and (${t.earned} is null or ${t.total} is null or ${t.earned} <= ${t.total})`),
 ]);
 
-/** Horas jugadas (carga manual). La app todavía no la usa; se conserva con los datos. */
+/** Horas jugadas (carga manual: PSN no las informa en PS3). */
 export const gamePlaytime = pgTable('game_playtime', {
   userId: duenio(),
   gameKey: text('game_key').notNull(),
@@ -189,7 +206,59 @@ export const gamePlaytime = pgTable('game_playtime', {
   check('game_playtime_minutes_check', sql`${t.minutes} >= 0 and ${t.minutes} <= 5256000`),
 ]);
 
+// ---------- Comunidad ----------
+
+/**
+ * El foro de cada juego: reseñas (sin parent, con puntaje, una por persona y
+ * juego) y respuestas a una reseña (con parent, sin puntaje). Una sola tabla:
+ * editar, borrar, reportar y moderar es lo mismo para las dos.
+ */
+export const forumPosts = pgTable('forum_posts', {
+  id: uuid().primaryKey().defaultRandom(),
+  userId: duenio(),
+  /** norm_key del juego, sin FK (igual que checklist_items); la API verifica que exista */
+  gameKey: text('game_key').notNull(),
+  parentId: uuid('parent_id').references((): AnyPgColumn => forumPosts.id, { onDelete: 'cascade' }),
+  rating: smallint(),
+  body: text().notNull(),
+  createdAt: ahora(),
+  editedAt: timestamp('edited_at', { withTimezone: true }),
+  /** oculta por un admin */
+  hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+}, (t) => [
+  uniqueIndex('forum_posts_una_resena').on(t.userId, t.gameKey).where(sql`${t.parentId} is null`),
+  index('forum_posts_juego_idx').on(t.gameKey, t.createdAt),
+  index('forum_posts_parent_idx').on(t.parentId),
+  index('forum_posts_fecha_idx').on(t.createdAt),
+  check('forum_posts_puntaje', sql`(${t.parentId} is null and ${t.rating} is not null and ${t.rating} between 1 and 10) or (${t.parentId} is not null and ${t.rating} is null)`),
+  check('forum_posts_largo', sql`char_length(${t.body}) between 1 and 4000`),
+  check('forum_posts_game_key_largo', sql`char_length(${t.gameKey}) between 1 and 200`),
+]);
+
+/** Denuncias de los usuarios; un admin decide si se oculta. */
+export const forumReports = pgTable('forum_reports', {
+  userId: duenio(),
+  postId: uuid('post_id').notNull().references(() => forumPosts.id, { onDelete: 'cascade' }),
+  reason: text().notNull(),
+  createdAt: ahora(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.postId] }),
+  index('forum_reports_post_idx').on(t.postId),
+  check('forum_reports_motivo_largo', sql`char_length(${t.reason}) between 1 and 300`),
+]);
+
+/** Qué hizo cada admin y cuándo. Solo se agrega: la API no edita ni borra filas. */
+export const adminLog = pgTable('admin_log', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  adminId: uuid('admin_id').references(() => users.id, { onDelete: 'set null' }),
+  action: text().notNull(),
+  target: text().notNull(),
+  detail: jsonb(),
+  createdAt: ahora(),
+}, (t) => [index('admin_log_fecha_idx').on(t.createdAt)]);
+
 export const schema = {
   users, authTokens, refreshTokens, games, editions,
   collectionItems, wishlistItems, barcodeLinks, checklistItems, psnProgress, gamePlaytime,
+  forumPosts, forumReports, adminLog,
 };

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { and, eq, gt, isNotNull, ne, sql } from 'drizzle-orm';
 import { CONFIG, Config } from '../config';
-import { noAutorizado } from '../common/errores';
+import { noAutorizado, prohibido } from '../common/errores';
 import { DB, Db } from '../db/db.module';
 import { refreshTokens } from '../db/schema';
 import { TIPO_ACCESO } from './jwt.guard';
@@ -43,7 +43,9 @@ export class SesionesService {
     private readonly revocadas: Revocadas,
   ) {}
 
+  /** Único lugar que emite sesiones: por acá pasan el login, Google, los links y las renovaciones. */
   async crear(u: Usuario): Promise<SesionNueva> {
+    if (u.suspendedAt) throw prohibido('cuenta_suspendida', 'Tu cuenta está suspendida. Escribinos si creés que es un error.');
     const refreshToken = tokenAleatorio();
     const [s] = await this.db.insert(refreshTokens).values({
       userId: u.id, tokenHash: hashToken(refreshToken), expiresAt: enDias(this.config.refreshTtlDias),

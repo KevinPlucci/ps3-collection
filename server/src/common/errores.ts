@@ -14,3 +14,4 @@ export const noAutorizado = (code: string, message: string) => new ErrorApi(Http
 export const prohibido = (code: string, message: string) => new ErrorApi(HttpStatus.FORBIDDEN, code, message);
 export const invalido = (code: string, message: string) => new ErrorApi(HttpStatus.BAD_REQUEST, code, message);
 export const conflicto = (code: string, message: string) => new ErrorApi(HttpStatus.CONFLICT, code, message);
+export const noEncontrado = (code: string, message: string) => new ErrorApi(HttpStatus.NOT_FOUND, code, message);

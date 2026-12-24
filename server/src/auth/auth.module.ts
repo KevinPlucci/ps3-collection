@@ -36,6 +36,6 @@ import { UsuariosRepo } from './usuarios.repo';
     // toda ruta pide sesión salvo las @Publico()
     { provide: APP_GUARD, useClass: JwtGuard },
   ],
-  exports: [CuentaService],
+  exports: [CuentaService, SesionesService, UsuariosRepo, VistaUsuario],
 })
 export class AuthModule {}

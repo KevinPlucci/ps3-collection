@@ -27,6 +27,9 @@ services:
         value: https://ps3-collection.pages.dev,https://ps3-xmb.ps3-collection.pages.dev,https://localhost,http://localhost:8100
       - key: DEMO_EMAIL
         sync: false
+      # administradores, separados por coma
+      - key: ADMIN_EMAILS
+        sync: false
       - key: MAIL_PROVEEDOR
         value: brevo
       - key: MAIL_API_KEY

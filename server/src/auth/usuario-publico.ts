@@ -17,6 +17,8 @@ export interface UsuarioPublico {
   /** false en cuentas que solo entran con Google (no pueden cambiar contraseña) */
   tienePassword: boolean;
   esDemo: boolean;
+  /** ve el panel de Administración (la API lo vuelve a verificar en cada pedido) */
+  esAdmin: boolean;
 }
 
 /** Arma la vista pública del usuario y conoce la regla de la cuenta demo. */
@@ -33,10 +35,21 @@ export class VistaUsuario {
     if (this.esDemo(u)) throw prohibido('cuenta_demo', `La cuenta demo no se puede ${accion}.`);
   }
 
+  /** Por rol o por ADMIN_EMAILS (con el email confirmado). La demo nunca: su contraseña es pública. */
+  esAdmin(u: Pick<Usuario, 'email' | 'role' | 'emailConfirmedAt'>): boolean {
+    return !this.esDemo(u) && (u.role === 'admin' || this.adminFijo(u));
+  }
+
+  /** Administrador por configuración: el panel no le puede sacar el rol ni suspenderlo. */
+  adminFijo(u: Pick<Usuario, 'email' | 'emailConfirmedAt'>): boolean {
+    return !!u.emailConfirmedAt && this.config.adminEmails.includes(u.email);
+  }
+
   de(u: Usuario): UsuarioPublico {
     return {
       id: u.id, email: u.email, firstName: u.firstName, lastName: u.lastName,
       psnVinculado: !this.esDemo(u) && !!u.psnNpsso?.trim(), tienePassword: !!u.passwordHash, esDemo: this.esDemo(u),
+      esAdmin: this.esAdmin(u),
     };
   }
 }

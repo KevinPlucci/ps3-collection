@@ -1,12 +1,12 @@
 // Cuerpos de PATCH /<recurso>: { upsert: [...], remove: [...] }, que es lo que
 // sube cada service del front (altas/cambios y bajas pendientes, en tandas).
 // Los límites son los mismos de la base (CHECK) y de src/app/core/validacion.ts.
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsISO8601, IsNumber, IsOptional, IsString,
   IsUUID, Length, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
-import { REGIONES, VARIANTES } from '../db/schema';
+import { CONDICIONES, REGIONES, VARIANTES } from '../db/schema';
 
 const MAX_SERIALS = 10_000; // una importación de respaldo puede traer el catálogo entero
 const MAX_FILAS = 2_000;
@@ -44,6 +44,61 @@ export class PreciosPatchDto {
 
   @IsOptional() @claves(MAX_FILAS, Matches(SERIAL, { each: true }))
   remove: string[] = [];
+}
+
+/** Los datos de una copia que el usuario tiene: estado, cuándo la compró y notas. */
+export class DetalleCopiaDto {
+  @Matches(SERIAL)
+  serial: string;
+
+  @IsIn(CONDICIONES)
+  condicion: (typeof CONDICIONES)[number];
+
+  /** día (AAAA-MM-DD), sin hora: con hora, cambiaba de día según la zona */
+  @IsOptional() @Matches(/^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/) @IsISO8601({ strict: true })
+  compradaEl?: string | null;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() || null : value))
+  @IsOptional() @IsString() @MaxLength(500)
+  notas?: string | null;
+}
+
+export class DetallesPatchDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_FILAS) @ValidateNested({ each: true }) @Type(() => DetalleCopiaDto)
+  upsert: DetalleCopiaDto[] = [];
+
+  @IsOptional() @claves(MAX_FILAS, Matches(SERIAL, { each: true }))
+  remove: string[] = [];
+}
+
+// ---------- horas jugadas ----------
+
+export class HorasDto {
+  @IsString() @Length(1, 200)
+  gameKey: string;
+
+  /** hasta 10 años seguidos: el mismo tope que la base */
+  @IsInt() @Min(1) @Max(5_256_000)
+  minutos: number;
+}
+
+export class HorasPatchDto {
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_FILAS) @ValidateNested({ each: true }) @Type(() => HorasDto)
+  upsert: HorasDto[] = [];
+
+  @IsOptional() @claves(MAX_FILAS, Length(1, 200, { each: true }))
+  remove: string[] = [];
+}
+
+// ---------- compartir ----------
+
+export class CompartirDto {
+  @IsBoolean()
+  activo: boolean;
+
+  /** true: link nuevo; el anterior deja de andar */
+  @IsOptional() @IsBoolean()
+  renovar?: boolean;
 }
 
 // ---------- wishlist ----------
@@ -96,6 +151,11 @@ export class CodigosPatchDto {
 
   @IsOptional() @claves(MAX_FILAS, Matches(/^[0-9]{8,14}$/, { each: true }))
   remove: string[] = [];
+}
+
+export class EanDto {
+  @Matches(/^[0-9]{8,14}$/)
+  ean: string;
 }
 
 // ---------- checklist ----------
