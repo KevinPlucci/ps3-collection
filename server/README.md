@@ -74,6 +74,7 @@ cookie `ps3_rt` (httpOnly, Secure, SameSite=Strict, Path=/api/auth). Ver TECNICO
 | Ruta | Cuerpo |
 |---|---|
 | `GET /cuenta` | → `{ id, email, firstName, lastName, psnVinculado, tienePassword, esDemo }` (el token de PSN no se devuelve nunca) |
+| (en `GET /cuenta`) | también `esAdmin` |
 | `PATCH /cuenta` | `firstName?, lastName?, psnNpsso?` (`''` lo borra) |
 | `POST /cuenta/password` | `actual, nueva` (cierra las otras sesiones) |
 | `POST /cuenta/borrar` | `password` (borra la cuenta y todos sus datos) |
@@ -90,10 +91,46 @@ aplicado en una transacción. Las ediciones se identifican por **serial** y los 
 |---|---|---|
 | `/coleccion` | serial | serial |
 | `/coleccion/precios` | `{ serial, precio }` (dólares, lo que pagó; solo ediciones que ya tiene: si no, vuelve en `ignorados`) | serial (saca el precio, no la edición) |
+| `/coleccion/detalles` | `{ serial, condicion, compradaEl, notas }` (misma regla que los precios) | serial |
+| `/horas` | `{ gameKey, minutos }` | gameKey |
 | `/wishlist` | `{ gameKey, priority, preferredRegion?, maxPrice?, editionSerial? }` | gameKey |
 | `/codigos` | `{ ean, serial, coverUrl?, variante? }` | ean |
 | `/checklist` | `{ id, gameKey, kind, title, category?, done?, position?, detail?, iconUrl?, hidden? }` | id |
 | `/psn/progreso` | `{ gameKey, progress, earned?, total?, psnTitle?, lastTrophyAt? }` | gameKey |
+
+### Compartir y comunidad
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /compartir`, `POST /compartir` `{ activo, renovar }` | el link público de la cuenta: `{ token }` o null |
+| `GET /publico/coleccion/:token` | **pública**: nombre, seriales y estado. Nunca precios, fechas, notas ni email |
+| `GET /codigos/comunidad/:ean` | `{ serial, variante, personas, confiable }`. Confiable = lo verificó un admin, o coinciden 2 cuentas o más y son al menos el doble de las que dicen otra cosa (la demo y las suspendidas no cuentan) |
+| `GET /catalogo/cambios` | **pública**: correcciones del ABM sobre el catálogo que trae la app |
+
+### Foro (la cuenta demo solo lee; 10 escrituras por minuto)
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /foro?juego=&pagina=` | promedio, tu reseña y las reseñas con sus respuestas |
+| `GET /foro/recientes?pagina=` | las últimas reseñas de todos los juegos |
+| `POST /foro/resenas` | `{ juego, puntaje: 1–10, texto }`: una por juego y cuenta |
+| `POST /foro/resenas/:id/respuestas` | `{ texto }` |
+| `PATCH /foro/publicaciones/:id`, `POST …/borrar` | solo quien la escribió |
+| `POST /foro/publicaciones/:id/reportar` | `{ motivo }` |
+
+### Administración (`@SoloAdmin()`: se verifica en la base en cada pedido)
+
+Es admin quien tiene el rol en la base o su email confirmado en `ADMIN_EMAILS`. Todo cambio queda en
+`admin_log`, en la misma transacción.
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /admin/resumen`, `/registro`, `/usuarios`, `/publicaciones`, `/juegos` | listas del panel |
+| `PATCH /admin/usuarios/:id` | `{ rol?, suspendido? }`: suspender cierra sus sesiones y oculta lo que escribió |
+| `PATCH /admin/publicaciones/:id` | `{ oculta }`: además da por revisadas las denuncias |
+| `POST /admin/juegos`, `PATCH /admin/juegos/:id` | alta y título |
+| `POST /admin/juegos/:id/ediciones`, `PATCH /admin/ediciones/:id` | alta y corrección de ediciones |
+| `PATCH /admin/ediciones/:id/baja` | `{ baja }`: baja lógica; 409 si alguien usa la edición |
 
 ### Otras
 

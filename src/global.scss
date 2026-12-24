@@ -153,6 +153,7 @@
   .chip.r-JP, .r-JP { color: #a8650b; }
   .chip.r-AS, .r-AS { color: #7a42c2; }
   .chip.r-KR, .r-KR { color: #0f8a6c; }
+  .chip.box:not(.reissue) { color: #3d4656; background: rgba(24, 30, 44, 0.1); }
   .chip.reissue, .chip-variante { color: #9a5d06; }
   .chip.trophy { color: #a07400; }
 }
@@ -346,6 +347,12 @@ ion-modal {
     --width: 440px;
     --height: 420px;
   }
+}
+
+/* en claro, el diálogo también: con el fondo oscuro no se leían el título ni «Volver» */
+:root[data-modo='claro'] ion-modal {
+  --background: rgba(238, 241, 246, 0.96);
+  --box-shadow: 0 30px 90px rgba(24, 30, 44, 0.35);
 }
 
 /* «○ Volver» de los diálogos */

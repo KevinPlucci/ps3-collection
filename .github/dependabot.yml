@@ -9,7 +9,11 @@ updates:
       angular: { patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*'] }
       capacitor: { patterns: ['@capacitor/*'] }
       # el resto de lo de desarrollo (lint, tests, tipos): un solo PR por semana
-      herramientas: { dependency-type: development, update-types: [minor, patch] }
+      # (sin Angular ni Capacitor: compiler-cli y cli tienen que subir junto con el resto)
+      herramientas:
+        dependency-type: development
+        update-types: [minor, patch]
+        exclude-patterns: ['@angular/*', '@angular-devkit/*', '@angular-eslint/*', '@capacitor/*']
     # Las mayores de Angular (con zone.js) se hacen con `ng update` y las de
     # Capacitor con `npx cap migrate`: tocan código y el proyecto de Android.
     ignore:

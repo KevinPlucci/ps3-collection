@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore: ['server/**', '**/*.md', 'docs/**']
   pull_request:
+  workflow_dispatch: # la mejora diaria la corre sobre dev
 
 # solo lectura: ningún paso escribe en el repo (CodeQL: actions/missing-workflow-permissions)
 permissions:

@@ -9,7 +9,7 @@ dashboard y trofeos de tu cuenta PSN. Con estética del menú de la PS3 (XMB).
 | **Producción** | <https://ps3-collection.pages.dev> (rama `main`) |
 | **API** | <https://ps3-collection-api.onrender.com> (carpeta [`server/`](server/README.md)) |
 | **Android** | APK de debug, versión 2.1 (ver [TECNICO.md](TECNICO.md#10-app-de-android)) |
-| **Stack** | Angular 22 + Ionic 8 + Capacitor 9 · NestJS 12 + PostgreSQL 18 + Drizzle · Cloudflare Pages, Render y Neon |
+| **Stack** | Angular 22 + Ionic 9 + Capacitor 9 · NestJS 12 + PostgreSQL 18 + Drizzle · Cloudflare Pages, Render y Neon |
 
 ![Portada: iniciar sesión o crear cuenta](docs/capturas/entrar.png)
 
@@ -33,6 +33,7 @@ Las capturas se regeneran solas con la app y la API corriendo:
 | [FUNCIONAL.md](FUNCIONAL.md) | Qué hace la app: pantallas, escáner, cuenta PSN, reglas y criterios, historial |
 | [TECNICO.md](TECNICO.md) | Cómo está hecha: desarrollo, estructura, sincronización, Android y configuración |
 | [server/README.md](server/README.md) | La API: endpoints, base de datos, sesiones, deploy y respaldos |
+| [docs/INFORME.md](docs/INFORME.md) | Qué entra, qué sale, qué toca y qué no cada parte, con sus diagramas |
 | [docs/QA.md](docs/QA.md) | Plan de pruebas: niveles, casos de aceptación (UAT), automatizadas y manuales |
 
 ## Qué tiene
@@ -42,6 +43,9 @@ Las capturas se regeneran solas con la app y la API corriendo:
 - **Escáner**: reconoce el juego por el código de barras y lo suma a tu colección,
   incluida la reedición de la caja (Platinum, Essentials…).
 - **Trofeos** sincronizados con PSN, **wishlist**, **dashboard** y respaldos.
+- **Comunidad**: reseñas y respuestas por juego, con moderación.
+- **Informes**: para jugar, gastos (CSV y PDF), casi completo y horas; link público de la colección.
+- **Administración**: usuarios, moderación y alta, baja y modificación del catálogo.
 - Funciona **sin conexión** y se sincroniza entre dispositivos.
 - En **español o inglés**, en **modo oscuro o claro**, con precios en **dólares o pesos**.
 
