@@ -2,7 +2,7 @@
   @if (!api.configurada) {
     <p class="vacio">{{ 'Las reseñas necesitan conexión con el servidor.' | t }}</p>
   } @else if (error() && !datos()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() | t }}</p>
     <button type="button" class="pill" (click)="cargar()">{{ 'Reintentar' | t }}</button>
   } @else if (datos(); as d) {
     <header class="card resumen">

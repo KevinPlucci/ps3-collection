@@ -39,6 +39,9 @@ ion-tab-button {
     font-size: 0.98rem;
     font-weight: 400;
     white-space: nowrap;
+    // el nombre más ancho que su pestaña se ve entero (Ionic lo cortaría con «…»)
+    max-width: none;
+    overflow: visible;
     opacity: 0;
     transform: translateY(-5px);
     transition: opacity 0.25s, transform 0.25s;

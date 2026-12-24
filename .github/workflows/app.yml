@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npx ng lint
+      - run: node scripts/i18n_faltantes.mjs
       - run: npx ng test --watch=false
       - run: npx ng build
 
@@ -44,6 +45,7 @@ jobs:
       API_URL: http://localhost:3000
       CORS_ORIGINS: http://localhost:8100
       MAIL_PROVEEDOR: ninguno
+      ADMIN_EMAILS: admin.e2e@prueba.local
       LIMITES: 'false'
       LOG_API: ${{ github.workspace }}/api.log
       PW_CHANNEL: chromium

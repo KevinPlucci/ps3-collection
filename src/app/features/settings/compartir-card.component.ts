@@ -18,7 +18,7 @@ import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
     <section class="card">
       <h2 class="ps3-titulo"><app-xmb-icon nombre="comunidad" />{{ 'Compartir mi colección' | t }}</h2>
       <p class="muted">{{ 'Un link de solo lectura, sin cuenta. Muestra tu nombre, tus ediciones y su estado; nunca precios, fechas, notas ni tu email.' | t }}</p>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
       @if (link(); as url) {
         <input class="campo" name="linkCompartir" readonly [value]="url" [attr.aria-label]="'Link para compartir' | t" />
         <div class="acciones">

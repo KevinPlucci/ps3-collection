@@ -39,7 +39,7 @@
         @if (gastos().compras.length) {
           <div class="numeros">
             <div class="card"><span>{{ 'Total' | t }}</span><b>{{ gastos().total | precio }}</b></div>
-            <div class="card"><span>{{ 'Promedio por juego' | t }}</span><b>{{ gastos().promedio | precio }}</b></div>
+            <div class="card"><span>{{ 'Promedio por copia' | t }}</span><b>{{ gastos().promedio | precio }}</b></div>
             <div class="card"><span>{{ 'Compras con precio' | t }}</span><b>{{ gastos().compras.length }}</b></div>
           </div>
           <section class="card">
@@ -98,8 +98,8 @@
       @case ('horas') {
         <section class="card">
           <h2>{{ 'Los más jugados' | t }}</h2>
-          <p class="muted">{{ 'PSN no informa las horas en PS3: se anotan en la ficha de cada juego.' | t }} {{ 'Total: {0} h' | t: horasDe(horas.total()) }}</p>
-          @for (r of ranking(); track r.game.k; let i = $index) { <app-juego-fila [game]="r.game" [detalle]="'#' + (i + 1)">{{ horasDe(r.minutos) }} h</app-juego-fila> }
+          <p class="muted">{{ 'PSN no informa las horas en PS3: se anotan en la ficha de cada juego.' | t }} {{ 'Total: {0} h' | t: (horasDe(horas.total()) | number: '1.0-1')! }}</p>
+          @for (r of ranking(); track r.game.k; let i = $index) { <app-juego-fila [game]="r.game" [detalle]="'#' + (i + 1)">{{ horasDe(r.minutos) | number: '1.0-1' }} h</app-juego-fila> }
           @empty { <p class="vacio">{{ 'Abrí un juego de Míos y anotá cuántas horas le dedicaste.' | t }}</p> }
         </section>
       }

@@ -19,7 +19,7 @@
       <p class="vacio">{{ 'Las reseñas necesitan conexión con el servidor.' | t }}</p>
     } @else if (error()) {
       <div class="vacio">
-        <p class="error" role="alert">{{ error() }}</p>
+        <p class="error" role="alert">{{ error() | t }}</p>
         <button type="button" class="pill" (click)="cargar(1)">{{ 'Reintentar' | t }}</button>
       </div>
     } @else if (resenas() === null) {

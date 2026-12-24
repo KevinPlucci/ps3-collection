@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FiltroForo, PublicacionAdmin } from '../../core/admin.service';
+import { CatalogService } from '../../core/catalog.service';
 import { TPipe } from '../../core/i18n';
 import { ListaAdmin } from './lista-admin';
 import { PaginasComponent } from './paginas.component';
@@ -16,16 +17,16 @@ const FILTROS: { id: FiltroForo; nombre: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="lista">
-      <div class="secciones">
+      <div class="secciones tres">
         @for (f of FILTROS; track f.id) {
           <button type="button" [class.on]="filtro() === f.id" [attr.aria-pressed]="filtro() === f.id" (click)="filtrar(f.id)">{{ f.nombre | t }}</button>
         }
       </div>
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
       @for (p of datos()?.publicaciones; track p.id) {
         <article class="card">
           <div class="cab">
-            <b>{{ p.juego }}</b>
+            <b>{{ titulos().get(p.juego) ?? p.juego }}</b>
             <span class="etiqueta">{{ (p.esRespuesta ? 'Respuesta' : 'Reseña') | t }}@if (p.puntaje) { · {{ p.puntaje }}/10 }</span>
             @if (p.oculta) { <span class="etiqueta alerta">{{ 'Oculta' | t }}</span> }
             <time>{{ p.autor }} · {{ p.creada | date: 'dd/MM/yyyy HH:mm' }}</time>
@@ -48,8 +49,16 @@ const FILTROS: { id: FiltroForo; nombre: string }[] = [
   styleUrls: ['./admin.scss'],
 })
 export class AdminForoComponent extends ListaAdmin<{ total: number; porPagina: number; publicaciones: PublicacionAdmin[] }> {
+  private readonly catalog = inject(CatalogService);
+  /** la API manda la clave del juego: el título está en el catálogo */
+  protected readonly titulos = computed(() => new Map(this.catalog.games().map((g) => [g.k, g.t])));
   protected readonly FILTROS = FILTROS;
   protected readonly filtro = signal<FiltroForo>('reportadas');
+
+  override ngOnInit(): void {
+    super.ngOnInit();
+    void this.catalog.load();
+  }
 
   protected traer(pagina: number) {
     return this.admin.publicaciones(this.filtro(), pagina);

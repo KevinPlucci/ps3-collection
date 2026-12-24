@@ -26,7 +26,7 @@ const SECCIONES = [
     <ion-content class="ion-padding">
       <div class="wrap xmb-entrada">
         <h1 class="ps3-titulo"><app-xmb-icon nombre="ajustes" />{{ 'Administración' | t }}</h1>
-        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
         @if (resumen(); as r) {
           <dl class="card numeros">
             <div><dt>{{ 'Usuarios' | t }}</dt><dd>{{ r.usuarios }}</dd></div>

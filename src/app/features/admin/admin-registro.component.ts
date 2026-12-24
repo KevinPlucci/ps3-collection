@@ -12,7 +12,7 @@ import { TPipe } from '../../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="card">
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
       @for (a of acciones(); track a.id) {
         <div class="edicion">
           <time>{{ a.fecha | date: 'dd/MM/yyyy HH:mm' }}</time>

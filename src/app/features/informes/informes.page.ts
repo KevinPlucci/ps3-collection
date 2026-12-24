@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { RouterLink } from '@angular/router';
@@ -34,7 +34,7 @@ const TANDA = 25;
 @Component({
   selector: 'app-informes',
   standalone: true,
-  imports: [TPipe, DatePipe, PrecioPipe, RouterLink, IonContent, JuegoFilaComponent, XmbIconComponent],
+  imports: [TPipe, DatePipe, DecimalPipe, PrecioPipe, RouterLink, IonContent, JuegoFilaComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './informes.page.html',
   styleUrls: ['./informes.page.scss'],

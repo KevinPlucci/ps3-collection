@@ -16,7 +16,7 @@ import { PaginasComponent } from './paginas.component';
     <div class="lista">
       <input type="search" class="campo" name="buscarUsuario" maxlength="100" [placeholder]="'Buscar por email o nombre…' | t"
              [attr.aria-label]="'Buscar por email o nombre…' | t" (input)="buscar($any($event.target).value)" />
-      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
       @for (u of datos()?.usuarios; track u.id) {
         <article class="card">
           <div class="cab">

@@ -4,7 +4,7 @@
            [attr.aria-label]="'Buscar por título o serial…' | t" (input)="buscar($any($event.target).value)" />
     <button type="button" class="pill principal" (click)="nuevoJuego()">{{ 'Juego nuevo' | t }}</button>
   </div>
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
 
   @for (j of datos()?.juegos; track j.id) {
     <article class="card">
