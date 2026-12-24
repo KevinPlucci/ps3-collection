@@ -1,0 +1,96 @@
+<section class="foro">
+  @if (!api.configurada) {
+    <p class="vacio">{{ 'Las reseñas necesitan conexión con el servidor.' | t }}</p>
+  } @else if (error() && !datos()) {
+    <p class="error" role="alert">{{ error() | t }}</p>
+    <button type="button" class="pill" (click)="cargar()">{{ 'Reintentar' | t }}</button>
+  } @else if (datos(); as d) {
+    <header class="card resumen">
+      <div class="nota" [attr.aria-label]="'Puntaje promedio' | t">
+        <b>{{ d.promedio ?? '—' }}</b><span>/10</span>
+      </div>
+      <p>{{ d.cantidad === 1 ? ('1 reseña' | t) : ('{0} reseñas' | t: d.cantidad) }}</p>
+      @if (!escribiendo()) {
+        @if (puedeEscribir()) {
+          <button type="button" class="pill principal" (click)="abrirFormulario()">{{ (d.mia ? 'Editar mi reseña' : 'Escribir una reseña') | t }}</button>
+        } @else {
+          <p class="muted">{{ 'La cuenta demo puede leer. Para escribir, creá tu cuenta.' | t }}</p>
+        }
+      }
+    </header>
+
+    @if (d.mia?.oculta) { <p class="error">{{ 'Un administrador ocultó tu reseña: solo la ves vos.' | t }}</p> }
+
+    @if (escribiendo()) {
+      <form class="card formulario" (submit)="$event.preventDefault(); guardar()">
+        <fieldset>
+          <legend>{{ 'Tu puntaje' | t }}</legend>
+          <div class="puntajes">
+            @for (n of PUNTAJES; track n) {
+              <label [class.on]="puntaje() === n">
+                <input type="radio" name="puntaje" class="sr-only" [value]="n" [checked]="puntaje() === n" (change)="puntaje.set(n)" />{{ n }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        <label class="muted" for="textoResena">{{ 'Tu reseña' | t }}</label>
+        <textarea id="textoResena" name="textoResena" class="campo" rows="5" [attr.maxlength]="TEXTO_MAX"
+                  [placeholder]="'¿Qué te pareció? Avisá si contás algo de la historia.' | t"
+                  [value]="texto()" (input)="texto.set($any($event.target).value)"></textarea>
+        <div class="acciones">
+          <button type="submit" class="pill principal" [disabled]="ocupado()">{{ 'Publicar' | t }}</button>
+          <button type="button" class="pill" (click)="escribiendo.set(false)">{{ 'Cancelar' | t }}</button>
+          @if (d.mia; as mia) { <button type="button" class="pill peligro" [disabled]="ocupado()" (click)="borrar(mia, true)">{{ 'Borrar' | t }}</button> }
+          <span class="cuenta">{{ texto().length }}/{{ TEXTO_MAX }}</span>
+        </div>
+      </form>
+    }
+
+    @for (r of d.resenas; track r.id) {
+      <article class="card resena">
+        <header>
+          <b class="autor">{{ r.autor }}</b>
+          @if (r.mia) { <span class="etiqueta">{{ 'vos' | t }}</span> }
+          <time>{{ r.creada | date: 'dd/MM/yyyy' }}@if (r.editada) { · {{ 'editada' | t }} }</time>
+          <span class="puntaje">{{ r.puntaje }}<small>/10</small></span>
+        </header>
+        <p class="texto">{{ r.texto }}</p>
+        @for (x of r.respuestas; track x.id) {
+          <div class="respuesta">
+            <b class="autor">{{ x.autor }}</b>
+            <time>{{ x.creada | date: 'dd/MM/yyyy' }}</time>
+            <p class="texto">{{ x.texto }}</p>
+            @if (x.mia) { <button type="button" class="enlace" (click)="borrar(x, false)">{{ 'Borrar' | t }}</button> }
+            @else if (puedeEscribir()) { <button type="button" class="enlace" (click)="reportar(x)">{{ 'Reportar' | t }}</button> }
+          </div>
+        }
+        @if (puedeEscribir()) {
+          @if (respondiendo() === r.id) {
+            <form class="responder" (submit)="$event.preventDefault(); responder(r.id, campo)">
+              <textarea #campo class="campo" name="respuesta" rows="2" [attr.maxlength]="TEXTO_MAX" [attr.aria-label]="'Tu respuesta' | t" [placeholder]="'Tu respuesta' | t"></textarea>
+              <div class="acciones">
+                <button type="submit" class="pill principal" [disabled]="ocupado()">{{ 'Responder' | t }}</button>
+                <button type="button" class="pill" (click)="respondiendo.set(null)">{{ 'Cancelar' | t }}</button>
+              </div>
+            </form>
+          } @else {
+            <button type="button" class="enlace" (click)="respondiendo.set(r.id)">{{ 'Responder' | t }}</button>
+            @if (!r.mia) { <button type="button" class="enlace" (click)="reportar(r)">{{ 'Reportar' | t }}</button> }
+          }
+        }
+      </article>
+    } @empty {
+      <p class="vacio">{{ 'Todavía nadie escribió sobre este juego. ¡Sé el primero!' | t }}</p>
+    }
+
+    @if (paginas() > 1) {
+      <nav class="acciones" [attr.aria-label]="'Páginas' | t">
+        <button type="button" class="pill" [disabled]="pagina() <= 1" (click)="cargar(pagina() - 1)">{{ 'Anteriores' | t }}</button>
+        <span class="muted">{{ pagina() }} / {{ paginas() }}</span>
+        <button type="button" class="pill" [disabled]="pagina() >= paginas()" (click)="cargar(pagina() + 1)">{{ 'Siguientes' | t }}</button>
+      </nav>
+    }
+  } @else {
+    <p class="vacio"><ion-spinner name="dots" /> {{ 'Cargando reseñas…' | t }}</p>
+  }
+</section>

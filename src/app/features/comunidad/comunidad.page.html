@@ -1,0 +1,41 @@
+<ion-content class="ion-padding">
+  <div class="wrap xmb-entrada">
+    <section class="card">
+      <h1 class="ps3-titulo"><app-xmb-icon nombre="comunidad" />{{ 'Comunidad' | t }}</h1>
+      <p class="muted">{{ 'Buscá un juego para leer sus reseñas o escribir la tuya.' | t }}</p>
+      <input type="search" class="campo" name="buscarForo" maxlength="100" [placeholder]="'Buscá un juego por título o serial…' | t"
+             [attr.aria-label]="'Buscar juego' | t" [value]="query()" (input)="query.set($any($event.target).value)" />
+      @if (query().trim().length >= 2) {
+        <div class="resultados">
+          @for (g of resultados(); track g.k) {
+            <button type="button" class="pill" (click)="abrir(g)">{{ g.t }}</button>
+          } @empty { <p class="muted">{{ 'Ningún juego coincide.' | t }}</p> }
+        </div>
+      }
+    </section>
+
+    <h2 class="ps3-titulo">{{ 'Últimas reseñas' | t }}</h2>
+    @if (!api.configurada) {
+      <p class="vacio">{{ 'Las reseñas necesitan conexión con el servidor.' | t }}</p>
+    } @else if (error()) {
+      <div class="vacio">
+        <p class="error" role="alert">{{ error() | t }}</p>
+        <button type="button" class="pill" (click)="cargar(1)">{{ 'Reintentar' | t }}</button>
+      </div>
+    } @else if (resenas() === null) {
+      <p class="vacio"><ion-spinner name="dots" /> {{ 'Cargando reseñas…' | t }}</p>
+    } @else {
+      @for (x of recientes(); track x.r.id) {
+        <button type="button" class="card resena" (click)="abrir(x.game)">
+          <span class="tapa"><app-cover-img [edition]="x.game.eds[0]" [fallbacks]="x.game.eds" /></span>
+          <span class="cuerpo">
+            <span class="cab"><b>{{ x.game.t }}</b><span class="puntaje">{{ x.r.puntaje }}<small>/10</small></span></span>
+            <span class="quien">{{ x.r.autor }} · {{ x.r.creada | date: 'dd/MM/yyyy' }}@if (x.r.respuestas.length; as n) { · {{ n === 1 ? ('1 respuesta' | t) : ('{0} respuestas' | t: n) }} }</span>
+            <span class="texto">{{ x.r.texto }}</span>
+          </span>
+        </button>
+      } @empty { <p class="vacio">{{ 'Todavía no hay reseñas. Buscá un juego arriba y escribí la primera.' | t }}</p> }
+      @if (hayMas()) { <button type="button" class="pill mas" [disabled]="cargando()" (click)="mas()">{{ 'Ver más' | t }}</button> }
+    }
+  </div>
+</ion-content>

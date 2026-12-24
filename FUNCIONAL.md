@@ -35,18 +35,37 @@ Dos pestañas:
 Un juego escaneado y jugado aparece en las dos. Cada juego abre su ficha.
 
 ### Ficha de un juego
-Tres tarjetas:
-- **Información**: descripción (Wikipedia), datos de la edición, progreso PSN y videos.
+Cuatro tarjetas:
+- **Información**: descripción (Wikipedia), datos de la edición, progreso PSN, videos y
+  **horas jugadas** (se anotan a mano: PSN no las informa en PS3).
 - **Trofeos**: la lista de la cuenta PSN, con filtros por tipo y búsqueda. Son
   fijos: se sincronizan con PSN y no se marcan, agregan ni quitan a mano. Los juegos
   de PS3 sin soporte de trofeos (sobre todo de 2006–2008) lo dicen («Este juego no
   tiene trofeos») y en Mi colección llevan la etiqueta «sin trofeos».
 - **Porcentaje**: el avance del checklist del juego.
+- **Reseñas**: el foro del juego (ver Comunidad).
+
+En «Ver ediciones», cada copia que tenés suma «Datos de la copia»: estado (sellado, completo,
+sin manual, solo el disco), fecha de compra y notas de hasta 500 caracteres.
 
 ### Dashboard
 Progreso de la colección según el criterio elegido, ediciones que tenés, región
 más avanzada, ediciones por año,
 progreso por región y últimos agregados.
+
+Desde acá se entra a **Informes**:
+- **Para jugar**: los que tenés sin trofeos ni horas, los que están entre 80 % y 99 % y los platinos.
+- **Gastos**: total, promedio por copia, por año o mes, por región y las copias más caras. Se
+  exporta a CSV (en dólares) y se imprime o guarda como PDF (en la web, no en Android).
+- **Casi completo**: juegos a los que les falta una región o una edición, según tu criterio, y
+  sagas de tres o más a las que les falta un juego (agrupadas por el título).
+- **Horas jugadas**: los más jugados.
+
+### Comunidad
+- Las últimas reseñas y un buscador para abrir el foro de cualquier juego del catálogo.
+- Cada cuenta escribe **una reseña por juego** (puntaje de 1 a 10 y texto) y las respuestas que
+  quiera. Lo propio se edita o se borra; lo ajeno se puede reportar.
+- Se firma con el nombre y la inicial del apellido. La cuenta demo solo lee. Necesita conexión.
 
 ### Wishlist
 Juegos que querés, con prioridad, región preferida y precio máximo. Muestra el
@@ -58,6 +77,8 @@ presupuesto estimado, tiene buscador y se puede exportar o compartir.
 - Dos modos: **Agregar a Míos** (lo escaneado se suma a la colección) o **Solo
   consultar** (dice si ya lo tenés, sin tocar nada). Agregar se puede deshacer.
 - Código conocido: resultado al instante.
+- Código que ya vinculó otra gente: si es confiable (dos personas o más coinciden, o lo verificó
+  un administrador) se agrega solo; si no, aparece como sugerencia.
 - Código nuevo: la app consulta una base pública de códigos y reconoce el juego.
   - Si la edición no deja dudas (por la región que indica el código y la
     reedición que nombra la tienda), se vincula y se agrega sola.
@@ -81,8 +102,19 @@ presupuesto estimado, tiene buscador y se puede exportar o compartir.
 - **Idioma:** español o inglés (toda la app).
 - **Moneda:** dólares o pesos argentinos. La cotización se actualiza sola (DolarApi:
   blue, oficial, tarjeta o MEP) o la escribís vos. Los precios se guardan en dólares.
+- **Compartir mi colección:** un link de solo lectura que se ve sin cuenta: tu nombre, tus
+  ediciones y su estado. Se puede cambiar o apagar cuando quieras.
+- **Administración** (solo administradores): abre el panel.
 - **Respaldos** (JSON y CSV) y **Acerca de:** versión, de dónde salen los datos, con
   qué está hecha y dónde se guarda cada cosa.
+
+### Administración
+Solo para administradores (los de `ADMIN_EMAILS` o los que nombre otro administrador):
+- **Moderación:** lo denunciado, con su motivo: ocultar, volver a mostrar o descartar la denuncia.
+- **Usuarios:** buscar, dar o quitar el rol, suspender o reactivar. Nadie se cambia a sí mismo.
+- **Catálogo:** alta, baja y modificación de juegos y ediciones, y código de barras verificado.
+  Una edición que alguien usa no se puede dar de baja; las bajas se restauran.
+- **Registro:** quién hizo qué y cuándo.
 
 ## 3. Cuenta PSN
 
@@ -134,4 +166,5 @@ abrir, manda lo que está en la nube más lo que ese dispositivo no llegó a sub
 | 6 | Escáner, vínculos de códigos, app de Android |
 | 7 | PWA sin conexión, sync de wishlist y códigos |
 | Oct–nov 2026 | Rediseño estilo XMB, validaciones, trofeos fijos según PSN, una sola cuenta PSN, reconocimiento de juegos por código de barras, Míos en dos pestañas, reediciones (Platinum) |
+| Dic 2026 | Reseñas, administración, informes, datos de cada copia, horas, link público, códigos de la comunidad y mejora diaria automática |
 | Nov 2026 | Años del catálogo corregidos (2006–2018), Dashboard con escaneados/PSN/tipo de caja, Wishlist con edición exacta, cartel de escaneo, modo claro, inglés, moneda y gestión de la cuenta |

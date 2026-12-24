@@ -69,6 +69,7 @@ export class AuthService {
   readonly psnVinculado = computed(() => !!this.user()?.psnVinculado);
   /** La cuenta demo la comparte todo el que prueba la app: no se cambia ni se borra. */
   readonly esDemo = computed(() => !!this.user()?.esDemo);
+  readonly esAdmin = computed(() => !!this.user()?.esAdmin);
   /** false en cuentas que solo entran con Google: no hay contraseña que cambiar */
   readonly tienePassword = computed(() => this.user()?.tienePassword ?? true);
 

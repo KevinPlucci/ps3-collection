@@ -1,7 +1,7 @@
-// ---------- selector: las 3 tarjetas, como una fila de categorías del XMB ----------
+// ---------- selector: las 4 tarjetas, como una fila de categorías del XMB ----------
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   max-width: 620px;
   margin: 0 auto 14px;

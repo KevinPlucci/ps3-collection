@@ -1,0 +1,108 @@
+<ion-content class="ion-padding">
+  <div class="wrap xmb-entrada">
+    <h1 class="ps3-titulo"><app-xmb-icon nombre="progreso" />{{ 'Informes' | t }}</h1>
+    <div class="secciones no-imprimir" role="tablist" [attr.aria-label]="'Informes' | t">
+      @for (s of SECCIONES; track s.id) {
+        <button type="button" role="tab" [class.on]="seccion() === s.id" [attr.aria-selected]="seccion() === s.id" (click)="elegir(s.id)">{{ s.nombre | t }}</button>
+      }
+    </div>
+
+    @switch (seccion()) {
+      @case ('jugar') {
+        @if (!psn.count()) {
+          <p class="card muted">{{ 'Todavía no importaste tus juegos de PSN, así que todo figura como pendiente.' | t }} <a routerLink="/tabs/mios">{{ 'Importalos desde Míos' | t }}</a>.</p>
+        }
+        <section class="card">
+          <h2>{{ 'Pendientes de jugar' | t }} <span class="n">{{ jugar().pendientes.length }}</span></h2>
+          <p class="muted">{{ 'Los tenés, y no tienen trofeos en PSN ni horas anotadas.' | t }}
+            @if (jugar().sinTrofeos; as n) { {{ 'No se cuentan {0} que no dan trofeos: anotales horas si los jugaste.' | t: n }} }</p>
+          @for (g of jugar().pendientes.slice(0, limite()); track g.k) {
+            <app-juego-fila [game]="g" [detalle]="g.minYear ? '' + g.minYear : ''" />
+          } @empty { <p class="vacio">{{ 'Nada pendiente: jugaste todo lo que tenés.' | t }}</p> }
+          @if (jugar().pendientes.length > limite()) { <button type="button" class="pill no-imprimir" (click)="mas()">{{ 'Ver más' | t }}</button> }
+        </section>
+        <section class="card">
+          <h2>{{ 'Casi platinados' | t }} <span class="n">{{ jugar().casiPlatino.length }}</span></h2>
+          <p class="muted">{{ 'Entre 80 % y 99 % de los trofeos.' | t }}</p>
+          @for (c of jugar().casiPlatino; track c.game.k) { <app-juego-fila [game]="c.game">{{ c.progreso }} %</app-juego-fila> }
+          @empty { <p class="vacio">{{ 'Ninguno por ahora.' | t }}</p> }
+        </section>
+        <section class="card">
+          <h2>{{ 'Platinos' | t }} <span class="n">{{ platinos().length }}</span></h2>
+          <p class="muted">{{ 'Con el trofeo de platino, según los trofeos importados de cada juego. Al 100 %: {0}.' | t: jugar().completos.length }}</p>
+          @for (g of platinos(); track g.k) { <app-juego-fila [game]="g" /> }
+          @empty { <p class="vacio">{{ 'Ninguno por ahora.' | t }}</p> }
+        </section>
+      }
+
+      @case ('gastos') {
+        @if (gastos().compras.length) {
+          <div class="numeros">
+            <div class="card"><span>{{ 'Total' | t }}</span><b>{{ gastos().total | precio }}</b></div>
+            <div class="card"><span>{{ 'Promedio por copia' | t }}</span><b>{{ gastos().promedio | precio }}</b></div>
+            <div class="card"><span>{{ 'Compras con precio' | t }}</span><b>{{ gastos().compras.length }}</b></div>
+          </div>
+          <section class="card">
+            <div class="cab">
+              <h2>{{ 'Gasto en el tiempo' | t }}</h2>
+              <button type="button" class="pill no-imprimir" (click)="porMes.set(!porMes())">{{ (porMes() ? 'Ver por año' : 'Ver por mes') | t }}</button>
+            </div>
+            @if (gastos().sinFecha; as n) { <p class="muted">{{ 'Sin fecha de compra: {0}. No entran en este gráfico.' | t: n }}</p> }
+            @for (p of gastosEnElTiempo(); track p.clave) {
+              <div class="barra"><span>{{ periodo(p.clave) }}</span><i><em [style.width.%]="ancho(p, gastosEnElTiempo())"></em></i><b>{{ p.total | precio }} <small>({{ p.n }})</small></b></div>
+            } @empty { <p class="vacio">{{ 'Anotá la fecha de compra en «Datos de la copia» para ver este gráfico.' | t }}</p> }
+          </section>
+          <section class="card">
+            <h2>{{ 'Por región' | t }}</h2>
+            @for (p of gastos().porRegion; track p.clave) {
+              <div class="barra"><span>{{ p.clave | t }}</span><i><em [style.width.%]="ancho(p, gastos().porRegion)"></em></i><b>{{ p.total | precio }} <small>({{ p.n }})</small></b></div>
+            }
+          </section>
+          <section class="card">
+            <h2>{{ 'Las copias más caras' | t }}</h2>
+            @for (c of gastos().masCaras; track c.edition.id) {
+              <app-juego-fila [game]="c.game" [edition]="c.edition" [titulo]="c.edition.ft ?? c.game.t"
+                              [detalle]="c.edition.id + (c.detalle?.compradaEl ? ' · ' + (c.detalle?.compradaEl | date: 'dd/MM/yyyy') : '')">{{ c.precio | precio }}</app-juego-fila>
+            }
+          </section>
+          <div class="acciones no-imprimir">
+            <button type="button" class="pill" (click)="exportarCsv()">{{ 'Exportar CSV' | t }}</button>
+            @if (puedeImprimir) { <button type="button" class="pill" (click)="imprimir()">{{ 'Imprimir o guardar PDF' | t }}</button> }
+          </div>
+          <p class="muted solo-impresion">{{ hoy | date: 'dd/MM/yyyy' }}</p>
+        } @else {
+          <p class="card vacio">{{ 'Todavía no anotaste cuánto pagaste. Abrí un juego, tocá «Ver ediciones» y completá «Pagué» en las que tenés.' | t }}</p>
+        }
+      }
+
+      @case ('completar') {
+        <section class="card">
+          <h2>{{ 'Te falta una sola' | t }} <span class="n">{{ casi().length }}</span></h2>
+          @if (collection.mode() === 'juego') {
+            <p class="muted">{{ 'Tu criterio es «El juego concreto»: con una edición ya está completo. Para ver esta lista, elegí por regiones o por ediciones.' | t }} <a routerLink="/tabs/ajustes">{{ 'Ajustes' | t }}</a></p>
+          } @else {
+            <p class="muted">{{ (collection.mode() === 'regiones' ? 'Juegos a los que les falta una región.' : 'Juegos a los que les falta una edición.') | t }}</p>
+            @for (c of casi().slice(0, limite()); track c.game.k) { <app-juego-fila [game]="c.game" [edition]="c.falta[0]" [detalle]="faltan(c.falta)" /> }
+            @empty { <p class="vacio">{{ 'Ninguno por ahora.' | t }}</p> }
+            @if (casi().length > limite()) { <button type="button" class="pill" (click)="mas()">{{ 'Ver más' | t }}</button> }
+          }
+        </section>
+        <section class="card">
+          <h2>{{ 'Sagas a las que les falta un juego' | t }} <span class="n">{{ sagas().length }}</span></h2>
+          <p class="muted">{{ 'Sagas de tres juegos o más, agrupadas por el título.' | t }}</p>
+          @for (s of sagas(); track s.falta.k) { <app-juego-fila [game]="s.falta" [detalle]="'{0}: tenés {1} de {2}' | t: s.nombre : s.total - 1 : s.total" /> }
+          @empty { <p class="vacio">{{ 'Ninguna por ahora.' | t }}</p> }
+        </section>
+      }
+
+      @case ('horas') {
+        <section class="card">
+          <h2>{{ 'Los más jugados' | t }}</h2>
+          <p class="muted">{{ 'PSN no informa las horas en PS3: se anotan en la ficha de cada juego.' | t }} {{ 'Total: {0} h' | t: (horasDe(horas.total()) | number: '1.0-1')! }}</p>
+          @for (r of ranking(); track r.game.k; let i = $index) { <app-juego-fila [game]="r.game" [detalle]="'#' + (i + 1)">{{ horasDe(r.minutos) | number: '1.0-1' }} h</app-juego-fila> }
+          @empty { <p class="vacio">{{ 'Abrí un juego de Míos y anotá cuántas horas le dedicaste.' | t }}</p> }
+        </section>
+      }
+    }
+  </div>
+</ion-content>

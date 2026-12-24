@@ -7,20 +7,22 @@ cada push; lo manual se repasa antes de cada versión que va a producción.
 
 | Nivel | Qué asegura | Cómo | Dónde | Cantidad |
 |---|---|---|---|---|
-| **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Karma + Jasmine, API falsa en memoria | `src/**/*.spec.ts` | 138 |
-| **Técnico: integración (API)** | Cada endpoint contra un Postgres real: auth, sesiones, datos, PSN/YouTube/Google/Brevo con fakes | Jest + supertest + Postgres embebido | `server/test/*.e2e-spec.ts` | 37 |
-| **Técnico: contenedor** | La imagen Docker arranca, migra y responde contra Postgres 17 | GitHub Actions (`api.yml`, job `docker`) | CI | 1 |
-| **Funcional: punta a punta** | Flujos completos en Chrome con la app y la API reales | Playwright | `e2e/cuenta.spec.ts` | 5 |
+| **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Vitest, API falsa en memoria | `src/**/*.spec.ts` | 208 |
+| **Técnico: integración (API)** | Cada endpoint contra un Postgres real: auth, sesiones, datos, PSN/YouTube/Google/Brevo con fakes | Jest + supertest + Postgres embebido | `server/test/*.e2e-spec.ts` | 85 |
+| **Técnico: contenedor** | La imagen Docker arranca, migra y responde contra Postgres 18 | GitHub Actions (`api.yml`, job `docker`) | CI | 1 |
+| **Funcional: punta a punta** | Flujos completos en Chrome con la app y la API reales | Playwright | `e2e/*.spec.ts` | 10 |
 | **Funcional: humo en producción** | La API publicada responde como espera la app | `node scripts/test_e2e.mjs` | manual o tras cada deploy | 24 chequeos |
 | **Diseño** | Que cada pantalla se vea como el XMB, en los dos modos y anchos | Capturas automáticas + revisión manual (§4) | `e2e/capturas.spec.ts` → `docs/capturas/` | 7 pantallas |
-| **Negocio (UAT)** | Que el coleccionista pueda hacer lo que vino a hacer | Casos de aceptación (§3), los críticos automatizados | §3 | 12 |
+| **Traducciones** | Que ningún texto nuevo quede sin inglés | `scripts/i18n_faltantes.mjs` | CI | todos los textos |
+| **Negocio (UAT)** | Que el coleccionista pueda hacer lo que vino a hacer | Casos de aceptación (§3), los críticos automatizados | §3 | 16 |
 
 Comandos:
 
 ```bash
-npx ng lint && npx ng test --watch=false --browsers=ChromeHeadless   # front
+npx ng lint && npx ng test --watch=false   # front
 cd server && npm run typecheck && npm test                           # API
 # punta a punta: API (LIMITES=false, MAIL_PROVEEDOR=ninguno) en :3000 y la app en :8100
+# (la API necesita ADMIN_EMAILS=admin.e2e@prueba.local para CU-16)
 LOG_API=<log de la API> npx playwright test
 CAPTURAS=1 npx playwright test capturas                              # regenerar capturas
 API_URL=https://ps3-collection-api.onrender.com E2E_EMAIL=… E2E_PASSWORD=… node scripts/test_e2e.mjs
@@ -65,7 +67,11 @@ Formato: *dado / cuando / entonces*. **Auto** = cubierto por Playwright o la sui
 | CU-09 | Vinculo mi token de PSN en Ajustes | Se importan mis juegos con su % y los trofeos de cada uno | unit |
 | CU-10 | Pruebo con la cuenta demo | Entro sin registrarme; no puedo cambiar su nombre, contraseña ni borrarla | API |
 | CU-11 | Borro mi cuenta escribiendo BORRAR y mi contraseña | La cuenta y sus datos desaparecen; quedan tema, idioma y moneda | API |
-| CU-12 | Exporto un respaldo y lo importo en otra cuenta | Se suman colección, wishlist y códigos | manual |
+| CU-12 | Exporto un respaldo y lo importo en otra cuenta | Se suman colección, wishlist, códigos, datos de las copias y horas | manual |
+| CU-13 | Escribo una reseña de un juego | Queda publicada y otra cuenta la lee, sin ver mi email | ✅ |
+| CU-14 | Comparto mi colección | Se ve sin cuenta; al dejar de compartir, el link deja de andar | ✅ |
+| CU-15 | Entro al panel de administración con una cuenta común | No llego a la pantalla y la API responde 403 | ✅ |
+| CU-16 | Como administrador, oculto una reseña denunciada y agrego un juego | La reseña deja de verse; el juego aparece en el catálogo | ✅ |
 
 ## 4. Pruebas manuales antes de cada versión
 
@@ -90,6 +96,6 @@ códigos de barras de otras consolas, cortar la red a mitad de una importación 
 ## 5. Criterios de salida
 
 Una versión va a producción si: la CI está en verde (lint, unitarios, API, Docker), los
-5 casos de Playwright pasan contra la API local, la prueba de humo pasa contra la API
+casos de Playwright pasan contra la API local, la prueba de humo pasa contra la API
 publicada y la lista manual de §4 no tiene fallas bloqueantes. Los defectos se cargan
 como issues de GitHub con pasos, resultado esperado y obtenido, y captura.

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { adminGuard } from '../core/auth.guard';
 import { TabsPage } from './tabs.page';
 
 export const routes: Routes = [
@@ -30,6 +31,22 @@ export const routes: Routes = [
         path: 'escanear',
         loadComponent: () =>
           import('../features/scanner/scanner.page').then((m) => m.ScannerPage),
+      },
+      {
+        path: 'comunidad',
+        loadComponent: () =>
+          import('../features/comunidad/comunidad.page').then((m) => m.ComunidadPage),
+      },
+      {
+        path: 'informes',
+        loadComponent: () =>
+          import('../features/informes/informes.page').then((m) => m.InformesPage),
+      },
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('../features/admin/admin.page').then((m) => m.AdminPage),
       },
       {
         path: 'ajustes',

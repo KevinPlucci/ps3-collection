@@ -1,7 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { BarcodeService } from './barcode.service';
 import { CollectionService } from './collection.service';
+import { DetallesCopiaService } from './detalles-copia.service';
 import { downloadFile } from './download';
+import { HorasService } from './horas.service';
 import { PreciosPagadosService } from './precios-pagados.service';
 import { WishlistService } from './wishlist.service';
 
@@ -13,7 +15,7 @@ export interface ImportSummary {
 }
 
 /**
- * Respaldo integral. Formato v2: { exported, owned, wishlist, barcodes, precios? }.
+ * Respaldo integral. Formato v2: { exported, owned, wishlist, barcodes, precios?, detalles?, horas? }.
  * La importación acepta también los formatos viejos (array pelado de serials
  * o { owned: [...] } de la página HTML original) — todo suma, nada borra.
  */
@@ -23,6 +25,8 @@ export class BackupService {
   private readonly wishlist = inject(WishlistService);
   private readonly barcodes = inject(BarcodeService);
   private readonly precios = inject(PreciosPagadosService);
+  private readonly detalles = inject(DetallesCopiaService);
+  private readonly horas = inject(HorasService);
 
   export(): Promise<void> {
     const d = new Date().toISOString().slice(0, 10);
@@ -35,6 +39,8 @@ export class BackupService {
           wishlist: [...this.wishlist.items().values()],
           barcodes: Object.fromEntries(this.barcodes.map()),
           precios: this.precios.exportar(),
+          detalles: this.detalles.exportar(),
+          horas: this.horas.exportar(),
         },
         null,
         2,
@@ -60,10 +66,10 @@ export class BackupService {
       summary.barcodes = this.barcodes.mergeIn(data.barcodes as Record<string, string>);
     }
 
-    // después de las ediciones: solo se aceptan precios de las que se tienen
-    if (data?.precios && typeof data.precios === 'object' && !Array.isArray(data.precios)) {
-      summary.precios = this.precios.mergeIn(data.precios as Record<string, unknown>);
-    }
+    // después de las ediciones: solo se aceptan precios y detalles de las que se tienen
+    summary.precios = this.precios.mergeIn(objeto(data?.precios));
+    this.detalles.mergeIn(objeto(data?.detalles));
+    this.horas.mergeIn(objeto(data?.horas));
 
     if (!summary.owned && !summary.wishlist && !summary.barcodes) {
       throw new Error('formato inválido');
@@ -71,3 +77,6 @@ export class BackupService {
     return summary;
   }
 }
+
+const objeto = (x: unknown): Record<string, unknown> =>
+  x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {};

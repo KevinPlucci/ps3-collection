@@ -19,6 +19,16 @@ export interface CajaConocida {
   variante?: string;
 }
 
+/** Lo que vincularon otras cuentas a un código; si no es confiable, es solo una sugerencia. */
+export interface CodigoComunidad {
+  serial: string;
+  variante: string | null;
+  personas: number;
+  confiable: boolean;
+}
+/** el escáner no espera a que despierte la API: sigue con la base pública de códigos */
+const ESPERA_COMUNIDAD_MS = 4000;
+
 /** Un vínculo como lo guarda la API (/codigos). */
 interface FilaCodigo {
   ean: string;
@@ -37,7 +47,8 @@ interface FilaCodigo {
 @Injectable({ providedIn: 'root' })
 export class BarcodeService {
   private readonly auth = inject(AuthService);
-  private readonly canal = new CanalSync<FilaCodigo>(inject(ApiService), '/codigos', LS_PENDING, () => this.auth.user()?.id ?? null);
+  private readonly api = inject(ApiService);
+  private readonly canal = new CanalSync<FilaCodigo>(this.api, '/codigos', LS_PENDING, () => this.auth.user()?.id ?? null);
 
   private readonly _map = signal<ReadonlyMap<string, string>>(leerMapa(LS_KEY));
   /** ean → foto real del producto (UPCitemdb), cuando se encontró al vincular. */
@@ -127,6 +138,17 @@ export class BarcodeService {
       .then((o: Record<string, string | [string, string]>) => new Map(Object.entries(o).map(([ean, v]) =>
         [ean, Array.isArray(v) ? { serial: v[0], variante: v[1] } : { serial: v }])));
     return this.lista;
+  }
+
+  /** Qué edición vinculó el resto a ese código. null = nadie, sin red o la API tardó. */
+  async comunidad(ean: string): Promise<CodigoComunidad | null> {
+    if (!this.canal.activo || !this.auth.user()) return null;
+    let corte: ReturnType<typeof setTimeout> | undefined;
+    const demora = new Promise<null>((r) => (corte = setTimeout(() => r(null), ESPERA_COMUNIDAD_MS)));
+    const pedido = this.api.get<CodigoComunidad | null>(`/codigos/comunidad/${ean}`).catch(() => null);
+    const r = await Promise.race([pedido, demora]);
+    clearTimeout(corte);
+    return r && vinculoValido(ean, r.serial) ? r : null;
   }
 
   /** ¿Esa edición se escaneó alguna vez (tiene un código vinculado)? */

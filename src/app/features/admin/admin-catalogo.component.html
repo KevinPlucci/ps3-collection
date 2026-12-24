@@ -1,0 +1,58 @@
+<div class="lista">
+  <div class="herramientas">
+    <input type="search" class="campo" name="buscarJuegoAdmin" maxlength="100" [placeholder]="'Buscar por título o serial…' | t"
+           [attr.aria-label]="'Buscar por título o serial…' | t" (input)="buscar($any($event.target).value)" />
+    <button type="button" class="pill principal" (click)="nuevoJuego()">{{ 'Juego nuevo' | t }}</button>
+  </div>
+  @if (error()) { <p class="error" role="alert">{{ error() | t }}</p> }
+
+  @for (j of datos()?.juegos; track j.id) {
+    <article class="card">
+      <div class="cab">
+        <b>{{ j.titulo }}</b>
+        @if (!j.ediciones.length) { <span class="etiqueta alerta">{{ 'Sin ediciones: no se ve' | t }}</span> }
+        <button type="button" class="enlace" (click)="renombrar(j)">{{ 'Cambiar título' | t }}</button>
+        <button type="button" class="enlace" (click)="abrir(null, j.id)">{{ 'Agregar edición' | t }}</button>
+      </div>
+      @for (e of j.ediciones; track e.id) {
+        @if (editando() === e.id) {
+          <form class="formulario" (submit)="enviar($event, j, e)">
+            <span><code>{{ e.serial }}</code></span>
+            <label>{{ 'Región' | t }}
+              <select class="campo" name="region">@for (r of REGIONES; track r) { <option [value]="r" [selected]="r === e.region">{{ REGION_LABEL[r] | t }}</option> }</select></label>
+            <label>{{ 'Año' | t }}<input class="campo" name="anio" type="number" min="2006" max="2030" [value]="e.anio ?? ''" /></label>
+            <label>{{ 'Título de la edición' | t }}<input class="campo" name="titulo" maxlength="300" [value]="e.titulo ?? ''" /></label>
+            <label>{{ 'Código de barras verificado' | t }}<input class="campo" name="ean" inputmode="numeric" pattern="[0-9]{8,14}" [value]="e.ean ?? ''" /></label>
+            <div class="acciones">
+              <button type="submit" class="pill principal" [disabled]="ocupado()">{{ 'Guardar' | t }}</button>
+              <button type="button" class="pill" (click)="abrir(null, null)">{{ 'Cancelar' | t }}</button>
+            </div>
+          </form>
+        } @else {
+          <div class="edicion" [class.baja]="e.baja">
+            <code>{{ e.serial }}</code>
+            <span>{{ REGION_LABEL[e.region] | t }} · {{ e.anio ?? ('s/f' | t) }}@if (e.titulo) { · {{ e.titulo }} }</span>
+            @if (e.ean) { <span class="etiqueta bien">{{ e.ean }}</span> }
+            @if (!e.baja) { <button type="button" class="enlace" (click)="abrir(e.id, null)">{{ 'Editar' | t }}</button> }
+            <button type="button" class="enlace" [disabled]="ocupado()" (click)="baja(e)">{{ (e.baja ? 'Restaurar' : 'Dar de baja') | t }}</button>
+          </div>
+        }
+      }
+      @if (agregandoA() === j.id) {
+        <form class="formulario" (submit)="enviar($event, j, null)">
+          <label>{{ 'Serial' | t }}<input class="campo" name="serial" required maxlength="12" placeholder="BLUS30443" /></label>
+          <label>{{ 'Región' | t }}
+            <select class="campo" name="region">@for (r of REGIONES; track r) { <option [value]="r">{{ REGION_LABEL[r] | t }}</option> }</select></label>
+          <label>{{ 'Año' | t }}<input class="campo" name="anio" type="number" min="2006" max="2030" /></label>
+          <label>{{ 'Título de la edición' | t }}<input class="campo" name="titulo" maxlength="300" /></label>
+          <label>{{ 'Código de barras verificado' | t }}<input class="campo" name="ean" inputmode="numeric" pattern="[0-9]{8,14}" /></label>
+          <div class="acciones">
+            <button type="submit" class="pill principal" [disabled]="ocupado()">{{ 'Agregar' | t }}</button>
+            <button type="button" class="pill" (click)="abrir(null, null)">{{ 'Cancelar' | t }}</button>
+          </div>
+        </form>
+      }
+    </article>
+  } @empty { @if (datos()) { <p class="vacio">{{ 'No hay nada para mostrar.' | t }}</p> } }
+  <app-paginas [pagina]="pagina()" [hayMas]="hayMas()" (ir)="cargar($event)" />
+</div>

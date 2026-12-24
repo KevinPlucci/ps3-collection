@@ -13,6 +13,8 @@ export interface Usuario {
   /** false en cuentas que solo entran con Google */
   tienePassword: boolean;
   esDemo: boolean;
+  /** ve el panel de Administración (ausente en sesiones guardadas por versiones anteriores) */
+  esAdmin?: boolean;
 }
 
 /** Respuesta de login, registro, renovar, etc. */

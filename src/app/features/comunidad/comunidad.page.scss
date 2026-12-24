@@ -1,0 +1,33 @@
+@use '../../../theme/panel';
+
+.wrap { max-width: 760px; }
+.resultados { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; .pill { text-align: left; } }
+
+.resena {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  color: var(--ion-text-color);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover { border-color: rgba(var(--tinta-rgb), 0.45); }
+}
+
+.tapa { width: 64px; aspect-ratio: 3 / 3.45; border-radius: 4px; overflow: hidden; }
+.cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; b { font-weight: 500; } }
+.puntaje { font-size: 1.2rem; font-variant-numeric: tabular-nums; small { font-size: 0.72rem; color: var(--ps3-texto-suave); } }
+.quien { display: block; font-size: 0.74rem; color: var(--ps3-texto-suave); margin: 2px 0 6px; }
+
+.texto {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.mas { align-self: center; }

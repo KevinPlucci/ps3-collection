@@ -49,8 +49,9 @@ Plan de pruebas completo (niveles, UAT y manuales): [docs/QA.md](docs/QA.md).
 src/app/
   core/       servicios y lógica sin interfaz (un archivo por tema, con su .spec)
   core/api/   cliente de la API: ApiService, SesionStore y CanalSync
-  features/   pantallas: auth, catalog, mine, dashboard, wishlist, scanner, settings
-  shared/     componentes: carátula, ficha del juego (3 tarjetas), ediciones, piezas PS3
+  features/   pantallas: auth, catalog, mine, dashboard, wishlist, scanner, settings,
+              informes, comunidad, compartida (pública), admin
+  shared/     componentes: carátula, ficha del juego (4 tarjetas), foro, ediciones, piezas PS3
   testing/    API falsa en memoria para los tests (fake-api.ts)
 server/       la API (NestJS + Drizzle) con su catálogo, migraciones, tests y Docker
 functions/    Pages Functions: cover/ (carátulas) y upc/ (base de códigos)
@@ -69,6 +70,11 @@ Servicios principales de `core/`:
 | `catalog.service.ts` | Carga `assets/catalog.json` y arma búsqueda, años y regiones |
 | `collection.service.ts` | Colección (serials) local + sync con `/coleccion` |
 | `precios-pagados.service.ts` | Lo pagado por cada edición (dólares) y el valor de la colección; sync con `/coleccion/precios`, en la misma cola que la colección |
+| `mapa-sincronizado.ts` | Base común de «un valor por clave» con copia local y sync: la heredan precios, detalles y horas |
+| `detalles-copia.service.ts`, `horas.service.ts` | Estado, fecha y notas de cada copia; minutos jugados por juego |
+| `informes.ts` | Cálculos de Informes: funciones puras, sin Angular |
+| `catalogo-cambios.ts` | Aplica las correcciones del ABM (`GET /catalogo/cambios`) sobre `catalog.json` |
+| `foro.service.ts`, `admin.service.ts`, `compartir.service.ts` | Clientes de esas rutas; sin copia local |
 | `barcode.service.ts` | Vínculos código → serial, foto y reedición; sync con `/codigos` |
 | `psn.service.ts` | Importa juegos y trofeos de PSN; espeja la cuenta vinculada |
 | `psn-match.ts` | Único lugar con el cruce de títulos PSN ↔ catálogo |
@@ -237,6 +243,9 @@ de corrida + 3). La app instalada consulta el último release al abrir y al volv
 
 ## 11. Configuración de servicios (una vez)
 
+0. **Administradores**: `ADMIN_EMAILS` en Render, con emails separados por coma (la cuenta tiene
+   que estar confirmada).
+
 1. **API**: los pasos para Neon, Render, Brevo y Google están en
    [server/README.md](server/README.md#deploy). La URL pública va en
    `src/environments/environment.prod.ts` (`apiUrl`).
@@ -245,3 +254,29 @@ de corrida + 3). La app instalada consulta el último release al abrir y al volv
    `CORS_ORIGINS` de la API; `FRONT_URL` es a donde llevan los links de los emails.
 4. **Cuenta demo**: `DEMO_EMAIL` en la API y `node scripts/setup_demo.mjs` con `API_URL`.
 5. **Cotización del dólar**: DolarApi (`https://dolarapi.com/v1/dolares`), sin clave.
+
+## 12. Automatización
+
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| `app.yml`, `api.yml` | cada PR y push a `main` | lint, traducciones, tests, build, e2e, Docker; en `main` publica la API |
+| `mejora-diaria.yml` | lunes a viernes 8:20 | un agente propone una mejora chica, se prueba y queda en `dev` con un PR a `main` |
+| `vigilancia.yml`, `despertar.yml` | varias veces por día | avisa si se cae; mantiene despierta la API |
+| `respaldo.yml` | programado | respaldo cifrado de la base |
+| `dependabot.yml` | semanal | actualizaciones de dependencias |
+
+**Agentes** (`.claude/agents/`): `qa-pruebas`, `seguridad`, `diseno-accesibilidad` y `codigo-limpio`.
+Se usan desde Claude Code en este repo («usá el agente seguridad») y rotan en la mejora diaria.
+
+**Prender la mejora diaria** (consume del plan de Claude de quien pone el token):
+1. En una terminal: `claude setup-token`. Guardar el resultado como secreto `CLAUDE_CODE_OAUTH_TOKEN`.
+2. Crear la variable de Actions `MEJORA_DIARIA` = `true` (con `false` se apaga).
+3. Settings → Actions → General → permitir que Actions cree pull requests.
+
+**De dev a producción:** la mejora pasa por lint, tests, build y API antes de entrar a `dev`; ahí corre
+la CI completa y Cloudflare arma `dev.ps3-collection.pages.dev`. Unir el PR «Mejoras de dev para
+publicar» es lo único que publica, y lo hace una persona. La propuesta no puede tocar workflows,
+migraciones, dependencias, Functions ni el catálogo.
+
+La vista previa de `dev` usa la API **de producción**. Para separarlas hace falta otro servicio en
+Render con una rama de Neon, y `API_ORIGEN` apuntando ahí en las vistas previas de Cloudflare.

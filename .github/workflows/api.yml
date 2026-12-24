@@ -10,6 +10,7 @@ on:
     paths: ['server/**', '.github/workflows/api.yml']
   pull_request:
     paths: ['server/**', '.github/workflows/api.yml']
+  workflow_dispatch: # la mejora diaria la corre sobre dev (deploy solo sale con un push a main)
 
 concurrency:
   group: api-${{ github.ref }}

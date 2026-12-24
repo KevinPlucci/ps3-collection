@@ -12,6 +12,8 @@ import { PreciosPagadosService } from '../../core/precios-pagados.service';
 import { leerPrecio } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
 import { CoverImgComponent } from '../cover-img/cover-img.component';
+import { CONDICIONES, DetalleCopia, DetallesCopiaService, NOTAS_MAX, fechaDeCompra } from '../../core/detalles-copia.service';
+import { ForoModalComponent } from '../foro/foro-modal.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
 import { TPipe } from '../../core/i18n';
 
@@ -43,7 +45,7 @@ import { TPipe } from '../../core/i18n';
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">
-      <p class="sub">{{ subtitle }}</p>
+      <p class="sub">{{ subtitle }} <button type="button" class="resenas" (click)="abrirForo()">{{ 'Ver reseñas' | t }}</button></p>
       <div class="eds">
         @for (e of game.eds; track e.id) {
           <div class="ed" [class.owned]="isOwned(e.id)">
@@ -78,6 +80,21 @@ import { TPipe } from '../../core/i18n';
                 @if (pagoErr()?.serial === e.id) {
                   <span class="ed-pago-err" role="alert">{{ pagoErr()!.msg | t }}</span>
                 }
+                <details class="copia">
+                  <summary>{{ 'Datos de la copia' | t }}</summary>
+                  <label>{{ 'Estado' | t }}
+                    <select name="condicion" (change)="setDetalle(e.id, { condicion: $any($event.target).value })">
+                      @for (c of CONDICIONES; track c.id) { <option [value]="c.id" [selected]="c.id === (detalles.de(e.id)?.condicion ?? 'completo')">{{ c.nombre | t }}</option> }
+                    </select>
+                  </label>
+                  <label>{{ 'Comprada el' | t }}
+                    <input type="date" name="compradaEl" min="2006-01-01" [max]="hoy" [value]="detalles.de(e.id)?.compradaEl ?? ''" (change)="setFecha(e.id, $event)" />
+                  </label>
+                  <label>{{ 'Notas' | t }}
+                    <textarea name="notas" rows="2" [attr.maxlength]="NOTAS_MAX" [value]="detalles.de(e.id)?.notas ?? ''"
+                              (change)="setDetalle(e.id, { notas: $any($event.target).value })"></textarea>
+                  </label>
+                </details>
               }
             </div>
           </div>
@@ -96,6 +113,29 @@ export class EditionsModalComponent {
   protected readonly barcodes = inject(BarcodeService);
   protected readonly moneda = inject(MonedaService);
   protected readonly precios = inject(PreciosPagadosService);
+  protected readonly detalles = inject(DetallesCopiaService);
+  protected readonly CONDICIONES = CONDICIONES;
+  protected readonly NOTAS_MAX = NOTAS_MAX;
+  /** en la hora de acá: con toISOString, a la noche ya sería mañana */
+  protected readonly hoy = new Date().toLocaleDateString('sv-SE');
+
+  protected setDetalle(serial: string, cambio: Partial<DetalleCopia>): void {
+    this.detalles.cambiar(serial, cambio);
+  }
+
+  /** Una fecha imposible (o futura) no se guarda: el campo vuelve a lo que había. */
+  protected setFecha(serial: string, ev: Event): void {
+    const campo = ev.target as HTMLInputElement;
+    const fecha = fechaDeCompra(campo.value);
+    if (fecha || !campo.value) this.detalles.cambiar(serial, { compradaEl: fecha });
+    campo.value = this.detalles.de(serial)?.compradaEl ?? '';
+  }
+
+  protected async abrirForo(): Promise<void> {
+    const modal = await this.modalCtrl.create({ component: ForoModalComponent, componentProps: { game: this.game } });
+    await modal.present();
+  }
+
   /** precio rechazado y por qué (en esa edición) */
   protected readonly pagoErr = signal<{ serial: string; msg: string } | null>(null);
 

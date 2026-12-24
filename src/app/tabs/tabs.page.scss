@@ -39,6 +39,9 @@ ion-tab-button {
     font-size: 0.98rem;
     font-weight: 400;
     white-space: nowrap;
+    // el nombre más ancho que su pestaña se ve entero (Ionic lo cortaría con «…»)
+    max-width: none;
+    overflow: visible;
     opacity: 0;
     transform: translateY(-5px);
     transition: opacity 0.25s, transform 0.25s;
@@ -71,7 +74,7 @@ ion-tab-button {
   }
 }
 
-// en el celular las seis entran a lo ancho
+// en el celular las siete entran a lo ancho
 @media (max-width: 640px) {
   ion-tab-bar.xmb-barra {
     gap: 0;
@@ -90,7 +93,7 @@ ion-tab-button {
 
     ion-label {
       margin-top: 5px;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
     }
   }
 }

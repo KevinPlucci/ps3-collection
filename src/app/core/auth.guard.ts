@@ -25,3 +25,6 @@ export const authGuard: CanActivateFn = async () => {
 
   return auth.user() ? true : router.parseUrl('/entrar');
 };
+
+/** El panel de Administración. Solo evita mostrar una pantalla inútil: los permisos los exige la API. */
+export const adminGuard: CanActivateFn = () => inject(AuthService).esAdmin() || inject(Router).parseUrl('/tabs/ajustes');

@@ -114,6 +114,17 @@
       </section>
     }
 
+    @if (auth.user() && api.configurada) {
+      @if (auth.esAdmin()) {
+        <section class="card">
+          <h2 class="ps3-titulo"><app-xmb-icon nombre="ajustes" />{{ 'Administración' | t }}</h2>
+          <p class="muted">{{ 'Moderar reseñas, administrar cuentas y corregir el catálogo.' | t }}</p>
+          <ion-button fill="outline" routerLink="/tabs/admin">{{ 'Abrir el panel' | t }}</ion-button>
+        </section>
+      }
+      @if (!auth.esDemo()) { <app-compartir-card /> }
+    }
+
     <!-- ================= Criterio de colección ================= -->
     <section class="card">
       <h2 class="ps3-titulo"><app-xmb-icon nombre="progreso" />{{ 'Criterio de colección' | t }}</h2>

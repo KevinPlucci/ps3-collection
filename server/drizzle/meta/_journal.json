@@ -36,6 +36,13 @@
       "when": 1797129961025,
       "tag": "0004_titulos_dlc_gametdb",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798071847999,
+      "tag": "0005_comunidad_admin",
+      "breakpoints": true
     }
   ]
 }

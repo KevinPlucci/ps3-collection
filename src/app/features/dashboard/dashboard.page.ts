@@ -1,5 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { BarcodeService } from '../../core/barcode.service';
 import { PromocionalesService } from '../../core/promocionales.service';
@@ -56,7 +57,7 @@ const CHART_H = 150; // altura máx. de columna en px
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [TPipe, IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe, PrecioPipe],
+  imports: [TPipe, RouterLink, IonContent, CoverImgComponent, Ps3ConsoleComponent, XmbIconComponent, DecimalPipe, PrecioPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.scss'],

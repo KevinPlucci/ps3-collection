@@ -1,0 +1,183 @@
+# Una mejora chica por día: Claude la propone, se prueba y queda en la rama dev.
+#
+#   proponer  → Claude trabaja sobre dev con el token de GitHub en solo lectura
+#   probar    → en otra máquina, sin secretos: lint, tests, build y API
+#   integrar  → sube a dev, corre la CI completa y abre (o actualiza) el PR a main
+#
+# A producción (main) NO llega nada solo: la publica quien une ese PR.
+# Apagado hasta crear la variable MEJORA_DIARIA=true y el secreto
+# CLAUDE_CODE_OAUTH_TOKEN (sale de `claude setup-token`). Ver TECNICO.md §12.
+name: Mejora diaria
+
+on:
+  schedule:
+    - cron: '20 11 * * 1-5' # 8:20 en Argentina, de lunes a viernes
+  workflow_dispatch:
+    inputs:
+      agente:
+        description: Quién trabaja hoy
+        type: choice
+        default: segun-el-dia
+        options: [segun-el-dia, qa-pruebas, seguridad, diseno-accesibilidad, codigo-limpio]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mejora-diaria
+
+jobs:
+  preparar:
+    if: vars.MEJORA_DIARIA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      agente: ${{ steps.elegir.outputs.agente }}
+      base: ${{ steps.dev.outputs.base }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+      - id: dev
+        name: Poner dev al día con main
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if ! git fetch origin dev 2>/dev/null; then
+            git checkout -b dev
+          elif git diff --quiet origin/main FETCH_HEAD; then
+            # ya se publicó todo (mismo contenido): dev vuelve a arrancar desde main
+            git checkout -B dev origin/main
+          else
+            git checkout -B dev FETCH_HEAD
+            git merge --no-edit origin/main || { echo '::error::dev y main chocan: hay que resolverlo a mano (o borrar dev para empezar de nuevo)'; exit 1; }
+          fi
+          git push --force-with-lease origin dev
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: elegir
+        env:
+          PEDIDO: ${{ inputs.agente }}
+        run: |
+          agentes=(qa-pruebas seguridad diseno-accesibilidad codigo-limpio)
+          if [ -n "$PEDIDO" ] && [ "$PEDIDO" != segun-el-dia ]; then a=$PEDIDO
+          else a=${agentes[$(( 10#$(date +%j) % 4 ))]}; fi
+          echo "agente=$a" >> "$GITHUB_OUTPUT"
+
+  proponer:
+    needs: preparar
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      hay: ${{ steps.parche.outputs.hay }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.preparar.outputs.base }}', fetch-depth: 30, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }} # solo lectura: no puede subir nada
+          prompt: |
+            Leé .claude/agents/${{ needs.preparar.outputs.agente }}.md y trabajá siguiendo esas instrucciones.
+            Hacé UNA sola mejora, chica y comprobable (menos de 300 líneas). Mirá `git log` para no
+            repetir algo reciente.
+            No toques .github, .claude, CLAUDE.md, android, functions, server/drizzle, server/seed,
+            src/assets, render.yaml, package.json ni package-lock.json: esos cambios se descartan.
+            Antes de terminar corré lint y tests. No hagas commit.
+            Dejá en el archivo MEJORA.md: en la primera línea el título (hasta 70 caracteres) y
+            después qué cambió, por qué y cómo lo comprobaste.
+            Si no encontrás nada que valga la pena, no cambies nada.
+          claude_args: |
+            --model claude-opus-5-6
+            --max-turns 80
+            --permission-mode acceptEdits
+            --allowedTools "Read,Grep,Glob,Edit,Write,Bash(npx ng lint),Bash(npx ng test --watch=false),Bash(npx ng build),Bash(node scripts/i18n_faltantes.mjs),Bash(git log:*),Bash(git diff:*),Bash(git status)"
+      - id: parche
+        name: Guardar el cambio como parche
+        run: |
+          mkdir -p "$RUNNER_TEMP/salida"
+          if [ -f MEJORA.md ]; then mv MEJORA.md "$RUNNER_TEMP/salida/MEJORA.md"; else echo 'Mejora diaria' > "$RUNNER_TEMP/salida/MEJORA.md"; fi
+          git add -A
+          git diff --cached --binary > "$RUNNER_TEMP/salida/cambio.patch"
+          if [ -s "$RUNNER_TEMP/salida/cambio.patch" ]; then echo hay=true; else echo hay=false; fi >> "$GITHUB_OUTPUT"
+      - if: steps.parche.outputs.hay == 'true'
+        uses: actions/upload-artifact@v7
+        with: { name: mejora, path: '${{ runner.temp }}/salida', retention-days: 7 }
+
+  probar:
+    needs: [preparar, proponer]
+    if: needs.proponer.outputs.hay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: '${{ needs.preparar.outputs.base }}', persist-credentials: false }
+      - uses: actions/download-artifact@v8
+        with: { name: mejora, path: '${{ runner.temp }}/mejora' }
+      - name: Aplicar, y rechazar si toca algo que no debe
+        run: |
+          git apply --index "$RUNNER_TEMP/mejora/cambio.patch"
+          prohibidos='^(\.github/|\.claude/|CLAUDE\.md|android/|functions/|server/drizzle/|server/seed/|src/assets/|render\.yaml|(server/)?package(-lock)?\.json)'
+          if git diff --cached --name-only --no-renames | grep -E "$prohibidos"; then
+            echo '::error::La propuesta toca archivos reservados'; exit 1
+          fi
+          git diff --cached --stat
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx ng lint
+      - run: node scripts/i18n_faltantes.mjs
+      - run: npx ng test --watch=false
+      - run: npx ng build
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: server
+
+  integrar:
+    needs: [preparar, probar]
+    # `probar` no corre si no hubo cambio: en ese caso esto tampoco
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write # para correr la CI sobre dev: un push de este token no la dispara
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: dev, fetch-depth: 0 }
+      - uses: actions/download-artifact@v8
+        with: { name: mejora, path: '${{ runner.temp }}/mejora' }
+      - name: Subir a dev
+        env:
+          BASE: ${{ needs.preparar.outputs.base }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE" || { echo '::error::dev cambió mientras tanto: se intenta mañana'; exit 1; }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git apply --index "$RUNNER_TEMP/mejora/cambio.patch"
+          git commit -F "$RUNNER_TEMP/mejora/MEJORA.md"
+          git push origin dev
+      - name: Correr la CI completa sobre dev
+        run: |
+          gh workflow run app.yml --ref dev
+          gh workflow run api.yml --ref dev
+      - name: Abrir o actualizar el PR a producción
+        run: |
+          {
+            echo 'Mejoras que ya están en `dev`, probadas. **Unir este PR publica en producción.**'
+            echo
+            echo 'Vista previa: https://dev.ps3-collection.pages.dev (usa la API de producción).'
+            echo
+            git log --no-merges --format='### %s%n%n%b' origin/main..HEAD | head -c 50000
+            echo
+            echo '🤖 Generated with [Claude Code](https://claude.com/claude-code)'
+          } > "$RUNNER_TEMP/cuerpo.md"
+          n=$(gh pr list --base main --head dev --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then gh pr edit "$n" --body-file "$RUNNER_TEMP/cuerpo.md"
+          else gh pr create --base main --head dev --title 'Mejoras de dev para publicar' --body-file "$RUNNER_TEMP/cuerpo.md" \
+            || echo '::warning::No se pudo abrir el PR: activá «Allow GitHub Actions to create and approve pull requests» en Settings → Actions → General'
+          fi

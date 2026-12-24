@@ -23,6 +23,8 @@ export interface Config {
   confirmarEmail: boolean;
   /** cuenta demo compartida: no se modifica ni se borra */
   demoEmail: string | null;
+  /** emails que siempre son administradores, tengan el rol o no (así nadie se queda afuera) */
+  adminEmails: string[];
   /** ninguno: los mails quedan en memoria y el link sale en el log */
   mail: { proveedor: ProveedorMail; apiKey: string | null; from: string };
   google: { clientId: string; clientSecret: string } | null;
@@ -74,6 +76,7 @@ export function cargarConfig(env: NodeJS.ProcessEnv = process.env): Config {
     corsOrigins: (env.CORS_ORIGINS ?? frontUrl).split(',').map((o) => sinBarraFinal(o.trim())).filter(Boolean),
     confirmarEmail: env.CONFIRMAR_EMAIL !== 'false',
     demoEmail: opcional(env, 'DEMO_EMAIL')?.toLowerCase() ?? null,
+    adminEmails: (env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
     mail: configMail(env),
     google: googleId && googleSecret ? { clientId: googleId, clientSecret: googleSecret } : null,
     limitePorMinuto: Number(env.LIMITE_POR_MINUTO ?? 300),

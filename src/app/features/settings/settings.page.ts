@@ -22,6 +22,8 @@ import { XMB_AZUL, XMB_MESES, XmbColor, colorXmb } from '../../core/xmb-palette'
 import { avisar } from '../../shared/ps3/aviso';
 import { PsBtnComponent } from '../../shared/ps3/ps-btn.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
+import { RouterLink } from '@angular/router';
+import { CompartirCardComponent } from './compartir-card.component';
 import { TPipe, elegirIdioma, idioma, t } from '../../core/i18n';
 
 /** Lo que es de este dispositivo y no de la cuenta: sobrevive a borrar la cuenta. */
@@ -33,7 +35,7 @@ const PREFERENCIAS = [
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [TPipe, DecimalPipe, DatePipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
+  imports: [TPipe, RouterLink, CompartirCardComponent, DecimalPipe, DatePipe, IonContent, IonButton, IonIcon, IonSpinner, PsBtnComponent, XmbIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],

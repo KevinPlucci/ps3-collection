@@ -1,9 +1,11 @@
-import { Body, Controller, Get, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
 import { Sesion, SesionActual } from '../auth/decoradores';
 import { ChecklistService } from './checklist.service';
 import { CodigosService } from './codigos.service';
 import { ColeccionService } from './coleccion.service';
-import { ChecklistPatchDto, CodigosPatchDto, ColeccionPatchDto, PreciosPatchDto, PsnProgresoPatchDto, WishlistPatchDto } from './dto';
+import { ChecklistPatchDto, CodigosPatchDto, ColeccionPatchDto, DetallesPatchDto, EanDto, HorasPatchDto, PreciosPatchDto, PsnProgresoPatchDto, WishlistPatchDto } from './dto';
+import { DetallesCopiaService } from './detalles-copia.service';
+import { HorasService } from './horas.service';
 import { PsnProgresoService } from './psn-progreso.service';
 import { WishlistService } from './wishlist.service';
 
@@ -19,6 +21,8 @@ export class DatosController {
     private readonly codigos: CodigosService,
     private readonly checklist: ChecklistService,
     private readonly psnProgreso: PsnProgresoService,
+    private readonly detalles: DetallesCopiaService,
+    private readonly horas: HorasService,
   ) {}
 
   @Get('coleccion')
@@ -42,6 +46,27 @@ export class DatosController {
     return this.coleccion.aplicarPrecios(s.uid, dto);
   }
 
+  /** estado, fecha de compra y notas (solo de las copias que tienen algo cargado) */
+  @Get('coleccion/detalles')
+  verDetalles(@SesionActual() s: Sesion) {
+    return this.detalles.listar(s.uid);
+  }
+
+  @Patch('coleccion/detalles')
+  cambiarDetalles(@SesionActual() s: Sesion, @Body() dto: DetallesPatchDto) {
+    return this.detalles.aplicar(s.uid, dto);
+  }
+
+  @Get('horas')
+  verHoras(@SesionActual() s: Sesion) {
+    return this.horas.listar(s.uid);
+  }
+
+  @Patch('horas')
+  cambiarHoras(@SesionActual() s: Sesion, @Body() dto: HorasPatchDto) {
+    return this.horas.aplicar(s.uid, dto);
+  }
+
   @Get('wishlist')
   verWishlist(@SesionActual() s: Sesion) {
     return this.wishlist.listar(s.uid);
@@ -60,6 +85,12 @@ export class DatosController {
   @Patch('codigos')
   cambiarCodigos(@SesionActual() s: Sesion, @Body() dto: CodigosPatchDto) {
     return this.codigos.aplicar(s.uid, dto);
+  }
+
+  /** qué edición vinculó el resto de la comunidad a ese código (null = nadie) */
+  @Get('codigos/comunidad/:ean')
+  codigoComunidad(@Param() { ean }: EanDto) {
+    return this.codigos.comunidad(ean);
   }
 
   @Get('checklist')

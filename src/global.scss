@@ -153,6 +153,7 @@
   .chip.r-JP, .r-JP { color: #a8650b; }
   .chip.r-AS, .r-AS { color: #7a42c2; }
   .chip.r-KR, .r-KR { color: #0f8a6c; }
+  .chip.box:not(.reissue) { color: #3d4656; background: rgba(24, 30, 44, 0.1); }
   .chip.reissue, .chip-variante { color: #9a5d06; }
   .chip.trophy { color: #a07400; }
 }
@@ -348,6 +349,12 @@ ion-modal {
   }
 }
 
+/* en claro, el diálogo también: con el fondo oscuro no se leían el título ni «Volver» */
+:root[data-modo='claro'] ion-modal {
+  --background: rgba(238, 241, 246, 0.96);
+  --box-shadow: 0 30px 90px rgba(24, 30, 44, 0.35);
+}
+
 /* «○ Volver» de los diálogos */
 ion-button.volver {
   --color: var(--ion-text-color);
@@ -433,4 +440,22 @@ ion-toast.ps3-aviso-error::part(icon) {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ---- imprimir (Informes → guardar como PDF): papel blanco, sin menús ni fondo ---- */
+.solo-impresion { display: none; }
+
+@media print {
+  :root, :root.md, :root.ios {
+    --tinta-rgb: 0, 0, 0; --hundido-rgb: 255, 255, 255; --texto-fuerte: #000; --ps3-texto-suave: #444;
+    --app-card: #fff; --app-border: #bbb; --ps3-sombra: none; --ps3-brillo: none;
+    --ion-background-color: #fff; --ion-text-color: #000; --ps-cruz: #000;
+  }
+  body, ion-app, ion-router-outlet, ion-tabs, .tabs-inner, .ion-page, ion-content, ion-content::part(scroll) {
+    position: static !important; display: block !important; height: auto !important; overflow: visible !important; contain: none !important;
+  }
+  app-xmb-wave, app-xmb-clock, ion-tab-bar, .no-imprimir, .ion-page-hidden { display: none !important; }
+  .solo-impresion { display: block; }
+  * { text-shadow: none !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .card { break-inside: avoid; }
 }
