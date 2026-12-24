@@ -1,0 +1,32 @@
+@use '../../../theme/panel';
+
+h2 { margin: 0; font-size: 1rem; font-weight: 500; }
+.n { color: var(--ps3-texto-suave); font-weight: 400; margin-left: 4px; font-variant-numeric: tabular-nums; }
+.card > .pill { margin-top: 12px; }
+a { color: var(--ps-cruz); }
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+
+  span { display: block; font-size: 0.78rem; color: var(--ps3-texto-suave); }
+  b { font-size: 1.7rem; font-weight: 300; }
+}
+
+.cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+
+// una sola serie, un solo color (el verde validado del dashboard); el valor va escrito
+.barra {
+  display: grid;
+  grid-template-columns: 76px minmax(40px, 1fr) minmax(112px, auto);
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 0.82rem;
+
+  i { height: 10px; background: rgba(150, 170, 210, 0.12); border-radius: 5px; overflow: hidden; }
+  em { display: block; height: 100%; min-width: 4px; background: #16a05f; border-radius: 0 4px 4px 0; }
+  b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+  small { color: var(--ps3-texto-suave); font-weight: 400; }
+}

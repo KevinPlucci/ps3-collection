@@ -1,0 +1,114 @@
+// Lo común de las pantallas nuevas: columna central, tarjetas, selector de
+// secciones, campos y botones. Se usa con @use en el scss de cada componente.
+.wrap {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  background: var(--app-card);
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  box-shadow: var(--ps3-brillo), var(--ps3-sombra);
+  padding: 16px 18px;
+}
+
+.muted { color: var(--ps3-texto-suave); font-size: 0.82rem; line-height: 1.55; margin: 4px 0 10px; }
+.error { color: var(--ps-circulo); font-size: 0.84rem; }
+.ok { color: var(--ion-color-success); font-size: 0.84rem; }
+
+.secciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    flex: 1 1 auto;
+    background: rgba(var(--hundido-rgb), 0.35);
+    border: 1px solid rgba(var(--tinta-rgb), 0.14);
+    border-radius: 999px;
+    color: var(--ps3-texto-suave);
+    min-height: 38px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+
+    &:hover { border-color: rgba(var(--tinta-rgb), 0.4); }
+
+    &.on {
+      color: var(--texto-fuerte);
+      border-color: rgba(var(--tinta-rgb), 0.7);
+      background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.2) 0%, rgba(var(--tinta-rgb), 0.07) 50%, rgba(var(--tinta-rgb), 0.03) 51%, rgba(var(--tinta-rgb), 0.1) 100%);
+    }
+  }
+}
+
+.acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  background: linear-gradient(180deg, rgba(var(--tinta-rgb), 0.12), rgba(var(--tinta-rgb), 0.04));
+  border: 1px solid rgba(var(--tinta-rgb), 0.2);
+  border-radius: 999px;
+  box-shadow: var(--ps3-brillo);
+  color: var(--ion-text-color);
+  padding: 5px 14px;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover { border-color: rgba(var(--tinta-rgb), 0.45); }
+  &:disabled { opacity: 0.55; cursor: default; }
+  &.peligro { color: var(--ps-circulo); }
+  &.principal { background: var(--ion-color-primary); border-color: transparent; color: #fff; }
+}
+
+.enlace {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  color: var(--ps-cruz);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+}
+
+.campo {
+  width: 100%;
+  padding: 9px 12px;
+  background: rgba(var(--hundido-rgb), 0.36);
+  border: 1px solid rgba(var(--tinta-rgb), 0.18);
+  border-radius: 6px;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 0.88rem;
+
+  &::placeholder { color: rgba(var(--tinta-rgb), 0.5); }
+}
+textarea.campo { min-height: 90px; resize: vertical; }
+select.campo option { color: #111; background: #fff; }
+
+.etiqueta {
+  display: inline-block;
+  background: rgba(var(--tinta-rgb), 0.1);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  color: var(--ps3-texto-suave);
+
+  &.alerta { color: var(--ps-circulo); }
+  &.bien { color: var(--ion-color-success); }
+}
+
+.vacio { text-align: center; padding: 22px 10px; color: var(--ps3-texto-suave); font-size: 0.88rem; }

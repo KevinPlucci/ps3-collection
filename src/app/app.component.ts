@@ -9,6 +9,9 @@ import { ApkUpdateService } from './core/apk-update.service';
 import { CatalogService } from './core/catalog.service';
 import { ChecklistService } from './core/checklist.service';
 import { CollectionService } from './core/collection.service';
+import { DetallesCopiaService } from './core/detalles-copia.service';
+import { HorasService } from './core/horas.service';
+import { PreciosPagadosService } from './core/precios-pagados.service';
 import { PsnService } from './core/psn.service';
 import { WishlistService } from './core/wishlist.service';
 import { XmbWaveComponent } from './shared/ps3/xmb-wave.component';
@@ -25,7 +28,7 @@ export class AppComponent {
     // app de Android: avisa si hay una APK más nueva publicada
     inject(ApkUpdateService).iniciar();
 
-    // Instanciar acá (root) los tres servicios ligados a la cuenta, en vez de
+    // Instanciar acá (root) los servicios ligados a la cuenta, en vez de
     // dejar que cada uno se construya recién cuando una pantalla los inyecta:
     // si no, cambiar de cuenta y visitar solo "Míos" (que usa CollectionService)
     // nunca dispara la limpieza de WishlistService/BarcodeService, y sus datos
@@ -37,6 +40,9 @@ export class AppComponent {
     inject(BarcodeService);
     inject(ChecklistService);
     inject(PsnService);
+    inject(PreciosPagadosService);
+    inject(DetallesCopiaService);
+    inject(HorasService);
 
     // la sesión se cerró sola (venció, o se cerró en otra pestaña): al login
     const auth = inject(AuthService);

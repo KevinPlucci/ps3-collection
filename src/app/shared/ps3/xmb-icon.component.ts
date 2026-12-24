@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type XmbIcono =
   | 'catalogo' | 'mios' | 'dashboard' | 'wishlist' | 'escanear' | 'ajustes'
-  | 'info' | 'trofeos' | 'progreso' | 'usuario' | 'tema';
+  | 'info' | 'trofeos' | 'progreso' | 'usuario' | 'tema' | 'comunidad';
 
 /**
  * Íconos de categoría al estilo del XMB: siluetas blancas con los detalles
@@ -84,6 +84,12 @@ export type XmbIcono =
           <rect class="cuerpo" x="5" y="8.5" width="38" height="26" rx="3" />
           <path class="calado-trazo" stroke-width="2.2" d="M9.5 26.5c5-6 9.5-6.5 14.5-2.5s10 3.5 14.5-4" />
           <path class="trazo" stroke-width="2.6" d="M17 40.5h14M24 34.5v6" />
+        }
+        @case ('comunidad') {
+          <!-- dos globos de charla -->
+          <path class="cuerpo" opacity=".55" d="M22 7.5h17a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4h-1.5V32l-6-5.500H22a4 4 0 0 1-4-4v-11a4 4 0 0 1 4-4z" />
+          <path class="cuerpo" d="M9 16.500h18a4 4 0 0 1 4 4V31a4 4 0 0 1-4 4H16.500l-6.500 6v-6H9a4 4 0 0 1-4-4V20.500a4 4 0 0 1 4-4z" />
+          <path class="calado-trazo" stroke-width="2.2" d="M10.500 23h15M10.500 28.500h9.500" />
         }
         @case ('progreso') {
           <circle class="trazo" opacity=".3" stroke-width="5" cx="24" cy="24" r="15" />

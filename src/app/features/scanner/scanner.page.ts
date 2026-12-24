@@ -57,6 +57,8 @@ interface ScanHit {
   agregado: boolean;
   /** lo reconoció la base de códigos y se vinculó solo */
   auto?: boolean;
+  /** lo reconoció otra gente que ya había vinculado ese código */
+  comunidad?: boolean;
   /** la caja estaba en la lista que trae la app (Redump) */
   deLista?: boolean;
   /** la edición que había puesto PSN (suposición de región) y la caja reemplazó */
@@ -132,6 +134,8 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly candidatas = signal<readonly Edition[]>([]);
   /** reedición que nombra la tienda y el catálogo no separa (Platinum europea): va con el vínculo */
   protected readonly variante = signal<string | null>(null);
+  /** cuántas personas vincularon este código a lo que se sugiere (0 = la sugerencia no es de la comunidad) */
+  protected readonly personas = signal(0);
   protected readonly verTodas = signal(false);
   /**
    * Reediciones del sugerido que el catálogo guarda como otro juego (GOTY,
@@ -360,7 +364,31 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     this.reediciones.set([]);
     this.upcSinRespuesta.set(false);
     this.upcLimite.set(null);
-    void this.lookupUpc(code, auto);
+    this.personas.set(0);
+    void this.buscarCodigo(code, auto);
+  }
+
+  /**
+   * Primero lo que vinculó la comunidad (la caja en la mano de otro
+   * coleccionista vale más que el título de una tienda) y, si no alcanza, la
+   * base pública. Lo que no es confiable solo se sugiere.
+   */
+  private async buscarCodigo(code: string, auto: boolean): Promise<void> {
+    const c = await this.barcodes.comunidad(code);
+    if (this.unknownCode() !== code) return;
+    const r = c ? this.bySerial().get(c.serial) : undefined;
+    if (c && r) {
+      this.variante.set(c.variante);
+      if (c.confiable && auto) {
+        this.linkEdition(r.game, r.edition, true, true);
+        setTimeout(() => void this.content()?.scrollToBottom(350), 60);
+        return;
+      }
+      this.personas.set(c.personas);
+      this.sugerido.set(r.game);
+      this.candidatas.set([r.edition]);
+    }
+    await this.lookupUpc(code, auto);
   }
 
   /**
@@ -401,6 +429,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
         setTimeout(() => void this.content()?.scrollToBottom(350), 60);
         return;
       }
+      this.personas.set(0);
       this.sugerido.set(s.juego);
       this.candidatas.set(s.ediciones);
       // sin prellenar la búsqueda: con el título, una saga larga (Assassin's
@@ -408,11 +437,12 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
       setTimeout(() => this.cajaSugerido()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
       return;
     }
+    if (this.sugerido()) return; // ya está la de la comunidad
     const q = limpiarTituloProducto(titulo).split(' ').slice(0, 4).join(' ');
     if (q.length >= 3) this.query.set(q);
   }
 
-  protected linkEdition(game: Game, edition: Edition, auto = false): void {
+  protected linkEdition(game: Game, edition: Edition, auto = false, comunidad = false): void {
     const code = this.unknownCode();
     if (!code) return;
     // antes de vincular: después, esa edición ya cuenta como escaneada
@@ -420,7 +450,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
     const variante = this.variante() ?? undefined;
     this.barcodes.link(code, edition.id, this.upcImage() ?? undefined, variante);
     const suma = this.sumarAMios(edition.id, puestaPorPsn);
-    this.hit.set({ code, serial: edition.id, game, edition, ...suma, auto });
+    this.hit.set({ code, serial: edition.id, game, edition, ...suma, auto, comunidad });
     this.cartel.set(true);
     this.unknownCode.set(null);
     const titulo = (edition.ft ?? game.t) + (variante ? ` (${t(variante)})` : '');

@@ -137,3 +137,13 @@
 
   ion-spinner { width: 12px; height: 12px; }
 }
+
+.horas {
+  width: 7em;
+  padding: 3px 8px;
+  border: 1px solid rgba(var(--tinta-rgb), 0.25);
+  border-radius: 6px;
+  background: rgba(var(--hundido-rgb), 0.3);
+  color: var(--ion-text-color);
+  font: inherit;
+}

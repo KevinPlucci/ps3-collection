@@ -5,6 +5,7 @@ import { addIcons } from 'ionicons';
 import { bookOutline, filmOutline, playOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../../core/barcode.service';
 import { GameInfo, GameInfoService } from '../../../core/game-info.service';
+import { HorasService, horasDe, leerHoras } from '../../../core/horas.service';
 import { Game, REGION_LABEL } from '../../../core/models';
 import { PsnError, PsnService } from '../../../core/psn.service';
 import { CatalogService } from '../../../core/catalog.service';
@@ -38,6 +39,11 @@ import { TPipe } from '../../../core/i18n';
           @if (lastPlayed(); as lp) {
             <div class="fact"><span>{{ 'Último trofeo' | t }}</span><b>{{ lp }}</b></div>
           }
+          <div class="fact">
+            <span>{{ 'Horas jugadas' | t }}</span>
+            <input type="number" class="horas" name="horasJugadas" min="0" step="0.5" inputmode="decimal" [placeholder]="'sin anotar' | t"
+                   [attr.aria-label]="'Horas jugadas' | t" [value]="horasJugadas()" (change)="anotarHoras($event)" />
+          </div>
           <div class="fact psn-row">
             <span>{{ 'Datos de PSN' | t }}</span>
             <span class="psn-actions">
@@ -101,6 +107,7 @@ export class InfoCardComponent implements OnInit {
   private readonly video = inject(VideoService);
   private readonly psn = inject(PsnService);
   private readonly catalog = inject(CatalogService);
+  private readonly horas = inject(HorasService);
 
   protected readonly info = signal<GameInfo | null>(null);
   protected readonly infoLoading = signal(true);
@@ -135,6 +142,19 @@ export class InfoCardComponent implements OnInit {
 
   protected readonly regions = computed(() =>
     this.game().regions.map((r) => REGION_LABEL[r]).join(', '));
+
+  protected readonly horasJugadas = computed(() => {
+    const min = this.horas.datos().get(this.game().k);
+    return min ? String(horasDe(min)) : '';
+  });
+
+  /** Vacío o 0 borra las horas; algo que no es un número vuelve a lo que había. */
+  protected anotarHoras(ev: Event): void {
+    const campo = ev.target as HTMLInputElement;
+    const minutos = campo.validity.badInput ? null : leerHoras(campo.value);
+    if (minutos !== null) this.horas.fijar(this.game().k, minutos || undefined);
+    campo.value = this.horasJugadas();
+  }
 
   /** PSN no da horas jugadas en PS3; lo más cercano es la fecha del último trofeo. */
   protected readonly lastPlayed = computed(() => {

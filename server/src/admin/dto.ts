@@ -56,7 +56,7 @@ export class EdicionDto {
 
 export class EdicionNuevaDto extends EdicionDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase().replace(/[\s-]/g, '') : value))
-  @Matches(/^[A-Z]{4}\d{5}$/, { message: 'El serial son 4 letras y 5 números (ej.: BLUS30443).' })
+  @Matches(/^B[CL][A-Z][SMD]\d{5}$/, { message: 'Ese no es un serial de una caja de PS3 (ej.: BLUS30443).' })
   serial: string;
 }
 

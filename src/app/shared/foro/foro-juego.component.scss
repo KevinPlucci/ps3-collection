@@ -1,0 +1,75 @@
+@use '../../../theme/panel';
+
+.foro {
+  max-width: 620px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.resumen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+
+  p { margin: 0; flex: 1 1 auto; font-size: 0.86rem; }
+}
+
+.nota {
+  b { font-size: 2.2rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  span { color: var(--ps3-texto-suave); }
+}
+
+fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+legend { font-size: 0.82rem; color: var(--ps3-texto-suave); margin-bottom: 6px; padding: 0; }
+
+.puntajes {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+
+  @media (max-width: 480px) { grid-template-columns: repeat(5, 1fr); }
+
+  label {
+    display: grid;
+    place-items: center;
+    min-height: 38px;
+    border: 1px solid rgba(var(--tinta-rgb), 0.2);
+    border-radius: 6px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+
+    &:hover { border-color: rgba(var(--tinta-rgb), 0.5); }
+    &:focus-within { outline: 2px solid rgba(var(--tinta-rgb), 0.85); outline-offset: 2px; }
+    &.on { background: var(--ion-color-primary); border-color: transparent; color: #fff; font-weight: 700; }
+  }
+}
+
+.cuenta { margin-left: auto; font-size: 0.72rem; color: var(--ps3-texto-suave); }
+.formulario .acciones { margin-top: 10px; }
+
+.resena header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.autor { font-size: 0.86rem; font-weight: 500; }
+time { font-size: 0.72rem; color: var(--ps3-texto-suave); }
+
+.puntaje {
+  margin-left: auto;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+
+  small { font-size: 0.72rem; color: var(--ps3-texto-suave); }
+}
+
+.texto { margin: 6px 0; font-size: 0.88rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+
+.respuesta {
+  margin: 8px 0 0 8px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(var(--tinta-rgb), 0.25);
+
+  .autor { margin-right: 6px; }
+}
+
+.responder { margin-top: 8px; .campo { min-height: 56px; margin-bottom: 8px; } }

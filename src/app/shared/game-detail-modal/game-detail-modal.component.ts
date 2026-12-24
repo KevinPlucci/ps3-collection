@@ -7,6 +7,7 @@ import { Game } from '../../core/models';
 import { PsnService } from '../../core/psn.service';
 import { SinTrofeosService } from '../../core/sin-trofeos.service';
 import { EditionsModalComponent } from '../editions-modal/editions-modal.component';
+import { ForoJuegoComponent } from '../foro/foro-juego.component';
 import { PsBtnComponent } from '../ps3/ps-btn.component';
 import { XmbIconComponent } from '../ps3/xmb-icon.component';
 import { InfoCardComponent } from './cards/info-card.component';
@@ -14,10 +15,10 @@ import { ProgressCardComponent } from './cards/progress-card.component';
 import { TrophyCardComponent } from './cards/trophy-card.component';
 import { TPipe } from '../../core/i18n';
 
-type Tab = 'info' | 'trophy' | 'progress';
+type Tab = 'info' | 'trophy' | 'progress' | 'foro';
 
 /**
- * Detalle de un juego de Míos: elige cuál de las 3 tarjetas mostrar.
+ * Detalle de un juego de Míos: elige cuál de las 4 tarjetas mostrar.
  * Cada tarjeta se encarga de sus propios datos; este componente solo
  * mantiene la pestaña activa y los contadores del selector.
  *
@@ -29,7 +30,7 @@ type Tab = 'info' | 'trophy' | 'progress';
   standalone: true,
   imports: [TPipe, 
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent,
-    InfoCardComponent, TrophyCardComponent, ProgressCardComponent, PsBtnComponent, XmbIconComponent,
+    InfoCardComponent, TrophyCardComponent, ProgressCardComponent, ForoJuegoComponent, PsBtnComponent, XmbIconComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -62,6 +63,10 @@ type Tab = 'info' | 'trophy' | 'progress';
           <span class="lbl">{{ 'Porcentaje' | t }}</span>
           @if (progressTotal()) { <span class="mini">{{ progressPct() }}%</span> }
         </button>
+        <button class="sel-card" [class.on]="tab() === 'foro'" (click)="tab.set('foro')">
+          <app-xmb-icon class="ico" nombre="comunidad" />
+          <span class="lbl">{{ 'Reseñas' | t }}</span>
+        </button>
       </div>
 
       @switch (tab()) {
@@ -73,6 +78,9 @@ type Tab = 'info' | 'trophy' | 'progress';
         }
         @case ('progress') {
           <app-progress-card [game]="game" />
+        }
+        @case ('foro') {
+          <app-foro-juego [game]="game" />
         }
       }
 

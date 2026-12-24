@@ -71,7 +71,7 @@ ion-tab-button {
   }
 }
 
-// en el celular las seis entran a lo ancho
+// en el celular las siete entran a lo ancho
 @media (max-width: 640px) {
   ion-tab-bar.xmb-barra {
     gap: 0;
@@ -90,7 +90,7 @@ ion-tab-button {
 
     ion-label {
       margin-top: 5px;
-      font-size: 0.74rem;
+      font-size: 0.7rem;
     }
   }
 }

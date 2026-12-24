@@ -1,0 +1,27 @@
+<ion-content class="ion-padding">
+  <div class="wrap xmb-entrada">
+    @if (error()) {
+      <section class="card vacio"><p role="alert">{{ error() | t }}</p><a class="pill" routerLink="/entrar">{{ 'Ir a Mi Colección PS3' | t }}</a></section>
+    } @else if (coleccion(); as c) {
+      <header class="card">
+        <h1 class="ps3-titulo"><app-xmb-icon nombre="mios" />{{ c.nombre ? ('La colección de PS3 de {0}' | t: c.nombre) : ('Una colección de PS3' | t) }}</h1>
+        <p class="muted">{{ '{0} juegos · {1} ediciones' | t: juegos() : filas().length }}</p>
+        <input type="search" class="campo" name="buscarCompartida" maxlength="100" [placeholder]="'Buscar por título o serial…' | t"
+               [attr.aria-label]="'Buscar por título o serial…' | t" [value]="query()" (input)="query.set($any($event.target).value)" />
+      </header>
+      <div class="grilla">
+        @for (f of vista(); track f.edition.id) {
+          <article>
+            <div class="tapa"><app-cover-img [edition]="f.edition" [fallbacks]="f.game.eds" /></div>
+            <h2>{{ f.edition.ft ?? f.game.t }}</h2>
+            <p>{{ REGION_LABEL[f.edition.r] | t }} · {{ f.edition.id }}</p>
+            @if (f.condicion) { <span class="etiqueta">{{ f.condicion | t }}</span> }
+          </article>
+        } @empty { <p class="vacio">{{ (query() ? 'Ningún juego coincide.' : 'Todavía no hay juegos en esta colección.') | t }}</p> }
+      </div>
+      <p class="vacio"><a class="pill" routerLink="/entrar">{{ 'Armá la tuya en Mi Colección PS3' | t }}</a></p>
+    } @else {
+      <p class="vacio"><ion-spinner name="dots" /> {{ 'Cargando la colección… (el servidor puede tardar un minuto en despertar)' | t }}</p>
+    }
+  </div>
+</ion-content>
