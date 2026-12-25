@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { guardarPreferencia, leerPreferencia } from './preferencias';
 
 export type Moneda = 'USD' | 'ARS';
 
@@ -40,10 +41,10 @@ interface Dolares {
  */
 @Injectable({ providedIn: 'root' })
 export class MonedaService {
-  readonly moneda = signal<Moneda>(leer(LS_MONEDA) === 'ARS' ? 'ARS' : 'USD');
-  readonly tipo = signal<TipoDolar>(tipoValido(leer(LS_TIPO)));
+  readonly moneda = signal<Moneda>(leerPreferencia(LS_MONEDA) === 'ARS' ? 'ARS' : 'USD');
+  readonly tipo = signal<TipoDolar>(tipoValido(leerPreferencia(LS_TIPO)));
   /** pesos por dólar escritos a mano; 0 = sin cargar */
-  readonly manual = signal<number>(cotizacionValida(Number(leer(LS_COTIZACION))));
+  readonly manual = signal<number>(cotizacionValida(Number(leerPreferencia(LS_COTIZACION))));
   readonly dolares = signal<Dolares | null>(leerDolares());
   /** la última consulta a DolarApi falló (sin red o caída): se usa la guardada */
   readonly sinActualizar = signal(false);
@@ -72,13 +73,13 @@ export class MonedaService {
 
   elegir(m: Moneda): void {
     this.moneda.set(m);
-    guardar(LS_MONEDA, m);
+    guardarPreferencia(LS_MONEDA, m);
     if (m === 'ARS') void this.actualizar();
   }
 
   elegirTipo(t: TipoDolar): void {
     this.tipo.set(t);
-    guardar(LS_TIPO, t);
+    guardarPreferencia(LS_TIPO, t);
   }
 
   /** Devuelve un error para mostrar, o null si la guardó. */
@@ -86,7 +87,7 @@ export class MonedaService {
     const n = Number(String(texto).replace(',', '.'));
     if (!cotizacionValida(n)) return 'Poné cuántos pesos vale un dólar (entre 1 y 1.000.000).';
     this.manual.set(n);
-    guardar(LS_COTIZACION, String(n));
+    guardarPreferencia(LS_COTIZACION, String(n));
     return null;
   }
 
@@ -102,7 +103,7 @@ export class MonedaService {
         const d = aDolares(await res.json());
         if (!d) throw new Error('respuesta inesperada');
         this.dolares.set(d);
-        guardar(LS_DOLARES, JSON.stringify(d));
+        guardarPreferencia(LS_DOLARES, JSON.stringify(d));
         this.sinActualizar.set(false);
       } catch {
         this.sinActualizar.set(true);
@@ -158,7 +159,7 @@ function tipoValido(t: string | null): TipoDolar {
 
 function leerDolares(): Dolares | null {
   try {
-    const d = JSON.parse(leer(LS_DOLARES) ?? 'null') as Dolares | null;
+    const d = JSON.parse(leerPreferencia(LS_DOLARES) ?? 'null') as Dolares | null;
     return d && typeof d.venta === 'object' ? d : null;
   } catch {
     return null;
@@ -167,20 +168,4 @@ function leerDolares(): Dolares | null {
 
 function cotizacionValida(n: number): number {
   return Number.isFinite(n) && n >= 1 && n <= 1_000_000 ? n : 0;
-}
-
-function leer(clave: string): string | null {
-  try {
-    return localStorage.getItem(clave);
-  } catch {
-    return null;
-  }
-}
-
-function guardar(clave: string, valor: string): void {
-  try {
-    localStorage.setItem(clave, valor);
-  } catch {
-    // sin almacenamiento: vale para esta sesión
-  }
 }

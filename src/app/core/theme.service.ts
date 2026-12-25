@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { guardarPreferencia, leerPreferencia } from './preferencias';
 import { FondoXmb, leerFondo } from './xmb-palette';
 
 const CLAVE = 'ps3_fondo_v1';
@@ -15,9 +16,9 @@ export type ModoTema = 'oscuro' | 'claro' | 'sistema';
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  readonly fondo = signal<FondoXmb>(leerFondo(ThemeService.leer(CLAVE)));
+  readonly fondo = signal<FondoXmb>(leerFondo(leerPreferencia(CLAVE)));
   /** false: la onda queda quieta (ahorra batería en el celular) */
-  readonly animada = signal(ThemeService.leer(CLAVE_ONDA) !== 'false');
+  readonly animada = signal(leerPreferencia(CLAVE_ONDA) !== 'false');
 
   readonly modo = signal<ModoTema>(ThemeService.leerModo());
   /** lo que pide el sistema (se actualiza si cambia, por ejemplo al anochecer) */
@@ -36,7 +37,7 @@ export class ThemeService {
 
   elegirModo(m: ModoTema): void {
     this.modo.set(m);
-    ThemeService.guardar(CLAVE_MODO, m);
+    guardarPreferencia(CLAVE_MODO, m);
   }
 
   private static consulta(): MediaQueryList | null {
@@ -44,33 +45,17 @@ export class ThemeService {
   }
 
   private static leerModo(): ModoTema {
-    const v = ThemeService.leer(CLAVE_MODO);
+    const v = leerPreferencia(CLAVE_MODO);
     return v === 'claro' || v === 'sistema' ? v : 'oscuro';
   }
 
   elegir(fondo: FondoXmb): void {
     this.fondo.set(fondo);
-    ThemeService.guardar(CLAVE, JSON.stringify(fondo));
+    guardarPreferencia(CLAVE, JSON.stringify(fondo));
   }
 
   animar(si: boolean): void {
     this.animada.set(si);
-    ThemeService.guardar(CLAVE_ONDA, String(si));
-  }
-
-  private static leer(clave: string): string | null {
-    try {
-      return localStorage.getItem(clave);
-    } catch {
-      return null;
-    }
-  }
-
-  private static guardar(clave: string, valor: string): void {
-    try {
-      localStorage.setItem(clave, valor);
-    } catch {
-      // sin almacenamiento (modo privado): vale para esta sesión
-    }
+    guardarPreferencia(CLAVE_ONDA, String(si));
   }
 }
