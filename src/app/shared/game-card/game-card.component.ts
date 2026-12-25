@@ -17,9 +17,10 @@ import { TPipe } from '../../core/i18n';
     <div class="card" [class.owned]="ownedCount() > 0" (click)="open.emit(game())">
       <div class="cover" [class.bw]="ownedCount() === 0 && !wished()">
         <app-cover-img [edition]="game().eds[0]" [fallbacks]="game().eds" />
-        <button class="wish" [class.on]="wished()" (click)="toggleWish($event)"
-                [title]="wished() ? 'Sacar de la wishlist' : 'Lo quiero'">
-          <ion-icon [name]="wished() ? 'heart' : 'heart-outline'" />
+        <button type="button" class="wish" [class.on]="wished()" (click)="toggleWish($event)"
+                [title]="(wished() ? 'Sacar de la wishlist' : 'Lo quiero') | t"
+                [attr.aria-label]="((wished() ? 'Sacar de la wishlist' : 'Lo quiero') | t) + ': ' + game().t">
+          <ion-icon [name]="wished() ? 'heart' : 'heart-outline'" aria-hidden="true" />
         </button>
         @if (ownedCount() > 0) {
           <div class="tick">{{ game().eds.length > 1 ? ownedCount() + '/' + game().eds.length : '✔' }}</div>
@@ -29,7 +30,9 @@ import { TPipe } from '../../core/i18n';
         }
       </div>
       <div class="info">
-        <div class="title">{{ game().t }}</div>
+        <!-- botón para llegar con Tab y abrir con Enter; sin (click) propio: el
+             clic sube hasta la tarjeta y, con los dos, abriría dos ventanas -->
+        <button type="button" class="title" aria-haspopup="dialog">{{ game().t }}</button>
         <div class="meta">
           @for (r of game().regions; track r) {
             <span class="chip r-{{ short(r) }}">{{ short(r) }}</span>
@@ -40,9 +43,10 @@ import { TPipe } from '../../core/i18n';
           }
         </div>
         @if (game().eds.length === 1) {
-          <!-- label: el texto también marca, y el lector de pantalla nombra la casilla -->
+          <!-- label: el texto también marca; el aria-label dice de qué juego es la casilla -->
           <label class="own-row" [class.on]="ownedCount() > 0" (click)="$event.stopPropagation()">
-            <input type="checkbox" name="loTengo" [checked]="ownedCount() > 0" (change)="toggleSingle($event)" />
+            <input type="checkbox" name="loTengo" [checked]="ownedCount() > 0" (change)="toggleSingle($event)"
+                   [attr.aria-label]="('Lo tengo' | t) + ': ' + game().t" />
             <span>{{ 'Lo tengo' | t }}</span>
           </label>
         } @else {

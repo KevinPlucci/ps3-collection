@@ -82,6 +82,7 @@ Servicios principales de `core/`:
 | `pending-ops.ts` | Registro de cambios sin subir (reconciliación al abrir) |
 | `validacion.ts` | Reglas de validación de todos los campos |
 | `i18n.ts`, `i18n.en.ts` | Idioma: `t()` y el pipe `t`; la clave es el texto en español |
+| `preferencias.ts` | Leer y guardar una preferencia del dispositivo (idioma, tema, moneda, vista de Míos, modo del Escáner) sin fallar si no hay almacenamiento |
 | `theme.service.ts` | Tema: color del fondo, onda y modo claro/oscuro (`data-modo` en `<html>`) |
 | `moneda.service.ts` | Moneda para mostrar (USD/ARS) con la cotización de DolarApi; los precios se guardan en USD |
 | `sin-trofeos.service.ts` | Juegos de PS3 sin soporte de trofeos (`assets/sin-trofeos.json`, guía de PSU 2021, con alias de nombres del catálogo) |

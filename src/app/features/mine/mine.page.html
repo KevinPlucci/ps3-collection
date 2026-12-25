@@ -50,7 +50,9 @@
             @for (row of coleccionVista(); track row.edition.id) {
               <div class="item" (click)="openModal(row.game)">
                 <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
-                <div class="i-title">{{ row.edition.ft ?? row.game.t }}</div>
+                <!-- botón para llegar con Tab y abrir con Enter; sin (click) propio: el
+                     clic sube hasta la caja y, con los dos, abriría dos ventanas -->
+                <button type="button" class="i-title" aria-haspopup="dialog">{{ row.edition.ft ?? row.game.t }}</button>
                 <div class="i-meta">
                   <span class="chip r-{{ REGION_SHORT[row.edition.r] }}">{{ REGION_SHORT[row.edition.r] }}</span>
                   @if (row.edition.v) { <span class="chip reissue">{{ row.edition.v }}</span> }
@@ -133,7 +135,7 @@
               <div class="item" (click)="openModal(row.game)">
                 <div class="cover"><app-cover-img [edition]="row.edition" [fallbacks]="row.game.eds" /></div>
                 <div class="avance" [attr.aria-label]="'{0}% de trofeos' | t: row.p.progress"><i [style.width.%]="row.p.progress"></i></div>
-                <div class="i-title">{{ row.game.t }}</div>
+                <button type="button" class="i-title" aria-haspopup="dialog">{{ row.game.t }}</button>
                 <div class="i-meta">
                   <span class="chip trophy" [title]="'{0}/{1} trofeos en PSN' | t: row.p.earned : row.p.total">
                     <app-trofeo-copa tipo="oro" /> {{ row.p.progress }}%

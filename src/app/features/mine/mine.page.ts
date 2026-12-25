@@ -7,6 +7,7 @@ import { searchOutline } from 'ionicons/icons';
 import { BarcodeService } from '../../core/barcode.service';
 import { CatalogService } from '../../core/catalog.service';
 import { CollectionService } from '../../core/collection.service';
+import { guardarPreferencia, leerPreferencia } from '../../core/preferencias';
 import { PsnProgress, PsnService } from '../../core/psn.service';
 import { SinTrofeosService } from '../../core/sin-trofeos.service';
 import { PromocionalesService } from '../../core/promocionales.service';
@@ -35,14 +36,6 @@ interface JugadoRow extends OwnedRow {
 export type VistaMios = 'coleccion' | 'jugados';
 const LS_VISTA = 'ps3_mios_vista_v1';
 
-function leerVista(): VistaMios {
-  try {
-    return localStorage.getItem(LS_VISTA) === 'jugados' ? 'jugados' : 'coleccion';
-  } catch {
-    return 'coleccion';
-  }
-}
-
 @Component({
   selector: 'app-mine',
   standalone: true,
@@ -64,7 +57,7 @@ export class MinePage implements OnInit {
   private readonly modalCtrl = inject(ModalController);
 
   protected readonly REGION_SHORT = REGION_SHORT;
-  protected readonly vista = signal<VistaMios>(leerVista());
+  protected readonly vista = signal<VistaMios>(leerPreferencia(LS_VISTA) === 'jugados' ? 'jugados' : 'coleccion');
   protected readonly psnMsg = signal<string | null>(null);
   protected readonly psnErr = signal<string | null>(null);
   /** títulos de PSN que no se pudieron cruzar con el catálogo */
@@ -201,11 +194,7 @@ export class MinePage implements OnInit {
 
   protected elegirVista(v: VistaMios): void {
     this.vista.set(v);
-    try {
-      localStorage.setItem(LS_VISTA, v);
-    } catch {
-      // sin almacenamiento: vale para esta visita
-    }
+    guardarPreferencia(LS_VISTA, v);
   }
 
   /** Vincula los juegos de la cuenta PSN con Míos, con su % de trofeos (#28). */

@@ -17,6 +17,7 @@ import { DatePipe } from '@angular/common';
 import { TPipe, t } from '../../core/i18n';
 import { PromocionalesService, esCodigoGenerico } from '../../core/promocionales.service';
 import { NFR_CONOCIDOS } from '../../core/nfr-conocidos';
+import { guardarPreferencia, leerPreferencia } from '../../core/preferencias';
 import { PsnService } from '../../core/psn.service';
 import { errorCodigo, normalizarCodigo, urlImagenSegura } from '../../core/validacion';
 import { WishlistService } from '../../core/wishlist.service';
@@ -39,14 +40,6 @@ interface ItemGenerico {
 /** Qué hace un escaneo: sumar el juego a Míos (lo de siempre) o solo decir si ya lo tenés. */
 export type ModoEscaner = 'agregar' | 'consultar';
 const LS_MODO = 'ps3_escaner_modo_v1';
-
-function leerModo(): ModoEscaner {
-  try {
-    return localStorage.getItem(LS_MODO) === 'consultar' ? 'consultar' : 'agregar';
-  } catch {
-    return 'agregar';
-  }
-}
 
 interface ScanHit {
   code: string;
@@ -92,7 +85,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   private readonly toastCtrl = inject(ToastController);
 
   protected readonly REGION_LABEL = REGION_LABEL;
-  protected readonly modo = signal<ModoEscaner>(leerModo());
+  protected readonly modo = signal<ModoEscaner>(leerPreferencia(LS_MODO) === 'consultar' ? 'consultar' : 'agregar');
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly content = viewChild<IonContentEl>(IonContent);
@@ -241,11 +234,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
 
   protected elegirModo(modo: ModoEscaner): void {
     this.modo.set(modo);
-    try {
-      localStorage.setItem(LS_MODO, modo);
-    } catch {
-      // sin almacenamiento: vale para esta visita
-    }
+    guardarPreferencia(LS_MODO, modo);
   }
 
   protected startCamera(): Promise<void> {
