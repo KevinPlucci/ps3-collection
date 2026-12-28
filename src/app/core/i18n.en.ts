@@ -406,6 +406,8 @@ export const EN: Record<string, string> = {
   'Cualquier edición': 'Any edition',
   'Cualquiera de': 'Any from',
   'Precio máx.': 'Max price',
+  'Precio máximo en pesos': 'Maximum price in pesos',
+  'Precio máximo en dólares': 'Maximum price in dollars',
   'sin tope': 'no limit',
   'Tu wishlist está vacía': 'Your wishlist is empty',
   'En el Catálogo, pasá el mouse por un juego y tocá el corazón para agregarlo — o abrí sus ediciones y usá «Lo quiero».':

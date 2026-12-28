@@ -46,16 +46,20 @@
             <div class="cuerpo">
               <header class="cabeza">
                 <div class="titulos">
-                  <h3 class="title" (click)="openModal(r.game)">{{ r.edicion?.ft ?? r.game.t }}</h3>
+                  <!-- botón: con teclado se abre desde acá; la carátula queda como atajo del mouse -->
+                  <h3 class="title">
+                    <button type="button" aria-haspopup="dialog" (click)="openModal(r.game)">{{ r.edicion?.ft ?? r.game.t }}</button>
+                  </h3>
                   <p class="meta">
                     {{ r.game.eds.length }} {{ (r.game.eds.length === 1 ? 'edición' : 'ediciones') | t }}
-                    · {{ r.game.years.length ? r.game.years[0] : 's/f' }}
+                    · {{ r.game.years.length ? r.game.years[0] : ('s/f' | t) }}
                     @if (r.ownedEds > 0) { <span class="have">{{ '· ya tenés' | t }} {{ r.ownedEds }}</span> }
                   </p>
                 </div>
                 <span class="prio-badge">{{ PRIORITY_LABEL[r.wish.priority] | t }}</span>
-                <button class="del" [title]="'Sacar de la wishlist' | t" [attr.aria-label]="'Sacar de la wishlist' | t" (click)="wishlist.remove(r.wish.k)">
-                  <ion-icon name="trash-outline" />
+                <button type="button" class="del" [title]="'Sacar de la wishlist' | t"
+                        [attr.aria-label]="('Sacar de la wishlist' | t) + ': ' + r.game.t" (click)="wishlist.remove(r.wish.k)">
+                  <ion-icon name="trash-outline" aria-hidden="true" />
                 </button>
               </header>
 
@@ -69,7 +73,7 @@
               <div class="campos">
                 <label class="campo">
                   <span class="c-label">{{ 'Prioridad' | t }}</span>
-                  <ion-select interface="popover" [attr.aria-label]="'Prioridad' | t" [value]="r.wish.priority"
+                  <ion-select interface="popover" [attr.aria-label]="('Prioridad' | t) + ': ' + r.game.t" [value]="r.wish.priority"
                               (ionChange)="setPriority(r.wish.k, $event)">
                     <ion-select-option [value]="1">{{ 'Alta' | t }}</ion-select-option>
                     <ion-select-option [value]="3">{{ 'Media' | t }}</ion-select-option>
@@ -78,7 +82,7 @@
                 </label>
                 <label class="campo edicion">
                   <span class="c-label">{{ 'Edición' | t }}</span>
-                  <ion-select interface="popover" [attr.aria-label]="'Edición que buscás' | t" [value]="edicionElegida(r.wish)"
+                  <ion-select interface="popover" [attr.aria-label]="('Edición que buscás' | t) + ': ' + r.game.t" [value]="edicionElegida(r.wish)"
                               (ionChange)="setEdicion(r, $event)">
                     <ion-select-option value="">{{ 'Cualquier edición' | t }}</ion-select-option>
                     @for (reg of r.game.regions; track reg) {
@@ -96,7 +100,8 @@
                   <span class="precio">
                     <span class="moneda" aria-hidden="true">{{ moneda.simbolo() }}</span>
                     <input type="number" name="topePrecio" min="0.01" [max]="LIMITE.precioMax" step="0.01"
-                           inputmode="decimal" [placeholder]="'sin tope' | t" [attr.aria-label]="'Precio máximo en ' + (moneda.activa() === 'ARS' ? 'pesos' : 'dólares')"
+                           inputmode="decimal" [placeholder]="'sin tope' | t"
+                           [attr.aria-label]="((moneda.activa() === 'ARS' ? 'Precio máximo en pesos' : 'Precio máximo en dólares') | t) + ': ' + r.game.t"
                            [class.bad]="priceErr()?.k === r.wish.k"
                            [value]="enMoneda(r.wish.maxPrice)" (change)="setMaxPrice(r.wish.k, $event)" />
                   </span>
