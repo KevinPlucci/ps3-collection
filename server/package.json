@@ -33,8 +33,8 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@nestjs/cli": "^12.0.15",
-    "@nestjs/testing": "^12.6.3",
+    "@nestjs/cli": "^12.1.0",
+    "@nestjs/testing": "^12.7.6",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
