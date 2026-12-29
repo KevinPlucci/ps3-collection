@@ -12,7 +12,7 @@ import { CollectionService } from '../../core/collection.service';
 import { limpiarTituloProducto, sugerenciaDelProducto } from '../../core/codigos';
 import { HistorialEscaneosService } from '../../core/historial-escaneos.service';
 import { UpcService } from '../../core/upc.service';
-import { Edition, Game, REGION_LABEL, Region, coincideBusqueda, normalize } from '../../core/models';
+import { EdicionDeJuego, Edition, Game, REGION_LABEL, Region, coincideBusqueda, indicePorSerial, normalize } from '../../core/models';
 import { DatePipe } from '@angular/common';
 import { TPipe, t } from '../../core/i18n';
 import { PromocionalesService, esCodigoGenerico } from '../../core/promocionales.service';
@@ -107,7 +107,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   protected readonly promos = computed(() =>
     this.promocionales.serials()
       .map((s) => this.bySerial().get(s))
-      .filter((r): r is { game: Game; edition: Edition } => r !== undefined));
+      .filter((r): r is EdicionDeJuego => r !== undefined));
 
   /** último código leído (para vincular si es desconocido) */
   protected readonly unknownCode = signal<string | null>(null);
@@ -152,13 +152,7 @@ export class ScannerPage implements OnInit, OnDestroy, ViewWillLeave {
   }
 
   /** serial → {game, edition} para resolver escaneos */
-  private readonly bySerial = computed(() => {
-    const map = new Map<string, { game: Game; edition: Edition }>();
-    for (const g of this.catalog.games()) {
-      for (const e of g.eds) map.set(e.id, { game: g, edition: e });
-    }
-    return map;
-  });
+  private readonly bySerial = computed(() => indicePorSerial(this.catalog.games()));
 
   /** resultados de búsqueda para vincular un código desconocido */
   protected readonly results = computed<Game[]>(() => {

@@ -31,6 +31,24 @@ export interface Game {
   minYear: number;
 }
 
+/** Una edición junto con el juego al que pertenece. */
+export interface EdicionDeJuego {
+  game: Game;
+  edition: Edition;
+}
+
+/**
+ * serial → su edición y su juego. Lo guardado (colección, códigos) son
+ * seriales sueltos: así se encuentran sin recorrer el catálogo por cada uno.
+ */
+export function indicePorSerial(juegos: readonly Game[]): ReadonlyMap<string, EdicionDeJuego> {
+  const indice = new Map<string, EdicionDeJuego>();
+  for (const game of juegos) {
+    for (const edition of game.eds) indice.set(edition.id, { game, edition });
+  }
+  return indice;
+}
+
 export const REGION_LABEL: Record<Region, string> = {
   'NTSC-U': 'América',
   'PAL': 'Europa',

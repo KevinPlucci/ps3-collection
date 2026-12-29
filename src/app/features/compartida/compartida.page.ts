@@ -6,11 +6,11 @@ import { CatalogService } from '../../core/catalog.service';
 import { ColeccionPublica, CompartirService } from '../../core/compartir.service';
 import { nombreCondicion } from '../../core/detalles-copia.service';
 import { TPipe } from '../../core/i18n';
-import { Edition, Game, REGION_LABEL, coincideBusqueda, textoBusqueda } from '../../core/models';
+import { EdicionDeJuego, REGION_LABEL, coincideBusqueda, indicePorSerial, textoBusqueda } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 
-interface Fila { game: Game; edition: Edition; condicion: string }
+interface Fila extends EdicionDeJuego { condicion: string }
 
 /** La colección de otra persona, de solo lectura y sin cuenta (/compartida?c=…). */
 @Component({
@@ -32,7 +32,7 @@ export class CompartidaPage implements OnInit {
   protected readonly query = signal('');
 
   protected readonly filas = computed<Fila[]>(() => {
-    const porSerial = new Map(this.catalog.games().flatMap((game) => game.eds.map((edition) => [edition.id, { game, edition }] as const)));
+    const porSerial = indicePorSerial(this.catalog.games());
     return (this.coleccion()?.ediciones ?? []).flatMap((e) => {
       const r = porSerial.get(e.serial);
       // «completo» es el valor por defecto: no dice nada, no se muestra

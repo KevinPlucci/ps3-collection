@@ -11,7 +11,9 @@ import { guardarPreferencia, leerPreferencia } from '../../core/preferencias';
 import { PsnProgress, PsnService } from '../../core/psn.service';
 import { SinTrofeosService } from '../../core/sin-trofeos.service';
 import { PromocionalesService } from '../../core/promocionales.service';
-import { Edition, Game, REGION_LABEL, REGION_SHORT, Region, coincideBusqueda, normalize, textoBusqueda } from '../../core/models';
+import {
+  EdicionDeJuego, Game, REGION_LABEL, REGION_SHORT, Region, coincideBusqueda, indicePorSerial, normalize, textoBusqueda,
+} from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { GameDetailModalComponent } from '../../shared/game-detail-modal/game-detail-modal.component';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
@@ -20,13 +22,8 @@ import { TrofeoCopaComponent } from '../../shared/ps3/trofeo-copa.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
 import { TPipe, t } from '../../core/i18n';
 
-interface OwnedRow {
-  game: Game;
-  edition: Edition;
-}
-
 /** Un juego de la cuenta PSN, con la edición que se muestra (la tuya, si la tenés). */
-interface JugadoRow extends OwnedRow {
+interface JugadoRow extends EdicionDeJuego {
   p: PsnProgress;
   /** también está en «Mi colección» (escaneado o marcado a mano) */
   enColeccion: boolean;
@@ -65,13 +62,7 @@ export class MinePage implements OnInit {
   /** juegos que la importación de OTRA cuenta PSN había puesto en Míos y se sacaron */
   protected readonly psnQuitados = signal<readonly string[]>([]);
 
-  private readonly bySerial = computed(() => {
-    const map = new Map<string, OwnedRow>();
-    for (const game of this.catalog.games()) {
-      for (const edition of game.eds) map.set(edition.id, { game, edition });
-    }
-    return map;
-  });
+  private readonly bySerial = computed(() => indicePorSerial(this.catalog.games()));
 
   private readonly porClave = computed(() => new Map(this.catalog.games().map((g) => [g.k, g])));
 
@@ -92,14 +83,14 @@ export class MinePage implements OnInit {
   });
 
   /** «Mi colección»: las ediciones escaneadas o marcadas a mano, la más reciente primero. */
-  protected readonly coleccion = computed<OwnedRow[]>(() => {
+  protected readonly coleccion = computed<EdicionDeJuego[]>(() => {
     const bySerial = this.bySerial();
     const soloDePsn = this.soloDePsn();
     return [...this.collection.owned()]
       .reverse()
       .filter((s) => !soloDePsn.has(s))
       .map((s) => bySerial.get(s))
-      .filter((r): r is OwnedRow => r !== undefined);
+      .filter((r): r is EdicionDeJuego => r !== undefined);
   });
 
   /** «Jugados en tu PS3»: los juegos de la cuenta PSN, el último jugado primero. */
@@ -123,10 +114,10 @@ export class MinePage implements OnInit {
   /** Buscador: con un import de PSN puede haber cientos. Busca en la sección abierta. */
   protected readonly query = signal('');
 
-  protected readonly coleccionVista = computed<OwnedRow[]>(() => this.filtrar(this.coleccion()));
+  protected readonly coleccionVista = computed<EdicionDeJuego[]>(() => this.filtrar(this.coleccion()));
   protected readonly jugadosVista = computed<JugadoRow[]>(() => this.filtrar(this.jugados()));
 
-  private filtrar<T extends OwnedRow>(rows: T[]): T[] {
+  private filtrar<T extends EdicionDeJuego>(rows: T[]): T[] {
     const q = normalize(this.query().trim());
     if (!q) return rows;
     return rows.filter((r) => coincideBusqueda(textoBusqueda(`${r.edition.ft ?? ''} ${r.game.t} ${r.edition.id}`), q));
