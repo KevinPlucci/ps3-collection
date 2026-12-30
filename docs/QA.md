@@ -7,7 +7,7 @@ cada push; lo manual se repasa antes de cada versión que va a producción.
 
 | Nivel | Qué asegura | Cómo | Dónde | Cantidad |
 |---|---|---|---|---|
-| **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Vitest, API falsa en memoria | `src/**/*.spec.ts` | 208 |
+| **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Vitest, API falsa en memoria | `src/**/*.spec.ts` | 225 |
 | **Técnico: integración (API)** | Cada endpoint contra un Postgres real: auth, sesiones, datos, PSN/YouTube/Google/Brevo con fakes | Jest + supertest + Postgres embebido | `server/test/*.e2e-spec.ts` | 85 |
 | **Técnico: contenedor** | La imagen Docker arranca, migra y responde contra Postgres 18 | GitHub Actions (`api.yml`, job `docker`) | CI | 1 |
 | **Funcional: punta a punta** | Flujos completos en Chrome con la app y la API reales | Playwright | `e2e/*.spec.ts` | 10 |
@@ -67,7 +67,7 @@ Formato: *dado / cuando / entonces*. **Auto** = cubierto por Playwright o la sui
 | CU-09 | Vinculo mi token de PSN en Ajustes | Se importan mis juegos con su % y los trofeos de cada uno | unit |
 | CU-10 | Pruebo con la cuenta demo | Entro sin registrarme; no puedo cambiar su nombre, contraseña ni borrarla | API |
 | CU-11 | Borro mi cuenta escribiendo BORRAR y mi contraseña | La cuenta y sus datos desaparecen; quedan tema, idioma y moneda | API |
-| CU-12 | Exporto un respaldo y lo importo en otra cuenta | Se suman colección, wishlist, códigos, datos de las copias y horas | manual |
+| CU-12 | Exporto un respaldo y lo importo en otra cuenta | Se suman colección, wishlist, códigos, datos de las copias y horas | unit + manual (el archivo) |
 | CU-13 | Escribo una reseña de un juego | Queda publicada y otra cuenta la lee, sin ver mi email | ✅ |
 | CU-14 | Comparto mi colección | Se ve sin cuenta; al dejar de compartir, el link deja de andar | ✅ |
 | CU-15 | Entro al panel de administración con una cuenta común | No llego a la pantalla y la API responde 403 | ✅ |

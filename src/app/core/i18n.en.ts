@@ -609,7 +609,8 @@ export const EN: Record<string, string> = {
     'The JSON backup is compatible with the original HTML page — if you come from there, export from the page with «Respaldar» and import it here.',
   'Ese archivo es demasiado grande para ser un respaldo (máx. 5 MB).': 'That file is too big to be a backup (max 5 MB).',
   'Elegí un archivo .{0} exportado desde la app.': 'Choose a .{0} file exported from the app.',
-  'Importado: {0} ediciones, {1} en wishlist, {2} códigos.': 'Imported: {0} editions, {1} in wishlist, {2} codes.',
+  'Importado: {0} ediciones, {1} en wishlist, {2} códigos, {3} juegos con horas.':
+    'Imported: {0} editions, {1} in wishlist, {2} codes, {3} games with hours.',
   'Importado: tu colección quedó con {0} ediciones marcadas.': 'Imported: your collection now has {0} editions marked.',
   'El archivo no es un respaldo válido.': "The file isn't a valid backup.",
   'No se encontraron marcas en ese CSV.': 'No marks found in that CSV.',
