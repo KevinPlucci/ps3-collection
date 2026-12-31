@@ -183,6 +183,27 @@ describe('cuentas', () => {
       await api().post('/auth/login').send({ email: u.email, password: u.password }).expect(200);
     });
 
+    it('si otro registró tu email sin confirmarlo, entrar con Google anula la contraseña que puso', async () => {
+      const email = 'duenio@gmail.com';
+      const ajena = 'clave-del-impostor-1';
+      await api().post('/auth/registro').send({ email, password: ajena, firstName: 'Impostor', lastName: 'X', psnNpsso: NPSSO }).expect(201);
+
+      PERFILES_GOOGLE['code-duenio'] = { sub: 'g-duenio', email, email_verified: true, given_name: 'Ana' };
+      const destino = await entrarConGoogle('code-duenio');
+      const codigo = new URLSearchParams(destino.hash.slice(1)).get('google')!;
+      const { body } = await api().post('/auth/google/canje').send({ token: codigo }).expect(200);
+      // nada de lo que cargó el otro queda en la cuenta
+      expect(body.user).toMatchObject({ email, firstName: 'Ana', lastName: null, tienePassword: false, psnVinculado: false });
+      const r = await api().post('/auth/login').send({ email, password: ajena }).expect(401);
+      expect(r.body.code).toBe('credenciales');
+
+      // el dueño puede ponerle una contraseña suya desde su correo
+      await api().post('/auth/recuperar').send({ email }).expect(204);
+      const token = tokenDelMail(e, email, 'recuperar');
+      await api().post('/auth/recuperar/nueva').send({ token, password: 'clave-del-duenio-1' }).expect(200);
+      await api().post('/auth/login').send({ email, password: 'clave-del-duenio-1' }).expect(200);
+    });
+
     it('la app de Android vuelve a su link propio y el código solo sirve con su verificador PKCE', async () => {
       PERFILES_GOOGLE['code-app'] = { sub: 'g-app', email: 'android@gmail.com', email_verified: true };
       const verificador = randomBytes(32).toString('base64url');

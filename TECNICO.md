@@ -128,8 +128,10 @@ a la cookie en la primera renovación.
 Otras defensas: cerrar sesión, cambiar la contraseña o borrar la cuenta invalida en
 el momento los JWT de esas sesiones (lista en memoria de la API, `Revocadas`); el
 login con Google de la app usa PKCE (el código de un solo uso no sirve sin el
-verificador que guardó la app); el token de PSN se guarda pero nunca vuelve al front
-(`psnVinculado: boolean`). Las pruebas de todo esto están en
+verificador que guardó la app); si alguien registró un email ajeno sin confirmarlo,
+cuando el dueño entra con Google se anulan la contraseña y el token de PSN que había
+(test en `server/test/auth.e2e-spec.ts`); el token de PSN se guarda pero nunca vuelve al front
+(`psnVinculado: boolean`). Las demás pruebas están en
 `server/test/seguridad.e2e-spec.ts`.
 
 ## 5. API y base de datos
