@@ -7,7 +7,7 @@ cada push; lo manual se repasa antes de cada versión que va a producción.
 
 | Nivel | Qué asegura | Cómo | Dónde | Cantidad |
 |---|---|---|---|---|
-| **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Vitest, API falsa en memoria | `src/**/*.spec.ts` | 225 |
+| **Técnico: unitario (front)** | Lógica sin interfaz: sync, reconciliación, cruce PSN, validaciones, i18n, cliente HTTP | Vitest, API falsa en memoria | `src/**/*.spec.ts` | 226 |
 | **Técnico: integración (API)** | Cada endpoint contra un Postgres real: auth, sesiones, datos, PSN/YouTube/Google/Brevo con fakes | Jest + supertest + Postgres embebido | `server/test/*.e2e-spec.ts` | 85 |
 | **Técnico: contenedor** | La imagen Docker arranca, migra y responde contra Postgres 18 | GitHub Actions (`api.yml`, job `docker`) | CI | 1 |
 | **Funcional: punta a punta** | Flujos completos en Chrome con la app y la API reales | Playwright | `e2e/*.spec.ts` | 10 |
