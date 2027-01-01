@@ -249,7 +249,7 @@ export class SettingsPage {
         if (kind === 'json') {
           const s = this.backup.import(text);
           await this.toast(
-            t('Importado: {0} ediciones, {1} en wishlist, {2} códigos.', s.owned, s.wishlist, s.barcodes),
+            t('Importado: {0} ediciones, {1} en wishlist, {2} códigos, {3} juegos con horas.', s.owned, s.wishlist, s.barcodes, s.horas),
           );
         } else {
           const n = this.collection.importCsv(text);

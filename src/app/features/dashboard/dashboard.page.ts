@@ -9,7 +9,7 @@ import { CollectionService } from '../../core/collection.service';
 import { PreciosPagadosService } from '../../core/precios-pagados.service';
 import { PsnService } from '../../core/psn.service';
 import { PrecioPipe } from '../../shared/precio.pipe';
-import { REGION_LABEL, Region, Edition } from '../../core/models';
+import { REGION_LABEL, Region, Edition, indicePorSerial } from '../../core/models';
 import { CoverImgComponent } from '../../shared/cover-img/cover-img.component';
 import { Ps3ConsoleComponent } from '../../shared/ps3/ps3-console.component';
 import { XmbIconComponent } from '../../shared/ps3/xmb-icon.component';
@@ -71,6 +71,8 @@ export class DashboardPage implements OnInit {
   protected readonly precios = inject(PreciosPagadosService);
 
   protected readonly showTable = signal(false);
+
+  private readonly porSerial = computed(() => indicePorSerial(this.catalog.games()));
 
   /** ediciones por año: total y cuántas tengo (excluye sin fecha) */
   protected readonly yearBars = computed<YearBar[]>(() => {
@@ -174,11 +176,10 @@ export class DashboardPage implements OnInit {
   protected readonly tiposCaja = computed<TipoCaja[]>(() => {
     const owned = this.collection.owned();
     if (!owned.size) return [];
-    const porSerial = new Map<string, Edition>();
-    for (const g of this.catalog.games()) for (const e of g.eds) porSerial.set(e.id, e);
+    const porSerial = this.porSerial();
     const cuenta = new Map<string, number>();
     for (const s of owned) {
-      const tipo = this.promocionales.es(s) ? 'Not for Resale' : this.barcodes.varianteFor(s) ?? porSerial.get(s)?.v ?? 'Original';
+      const tipo = this.promocionales.es(s) ? 'Not for Resale' : this.barcodes.varianteFor(s) ?? porSerial.get(s)?.edition.v ?? 'Original';
       cuenta.set(tipo, (cuenta.get(tipo) ?? 0) + 1);
     }
     return [...cuenta]
@@ -188,14 +189,11 @@ export class DashboardPage implements OnInit {
   });
 
   protected readonly recent = computed<RecentItem[]>(() => {
-    const bySerial = new Map<string, RecentItem>();
-    for (const g of this.catalog.games()) {
-      for (const e of g.eds) bySerial.set(e.id, { edition: e, title: e.ft ?? g.t, siblings: g.eds });
-    }
-    return this.collection
-      .lastAdded(8)
-      .map((serial) => bySerial.get(serial))
-      .filter((r): r is RecentItem => r !== undefined);
+    const porSerial = this.porSerial();
+    return this.collection.lastAdded(8).flatMap((serial) => {
+      const r = porSerial.get(serial);
+      return r ? [{ edition: r.edition, title: r.edition.ft ?? r.game.t, siblings: r.game.eds }] : [];
+    });
   });
 
   async ngOnInit(): Promise<void> {

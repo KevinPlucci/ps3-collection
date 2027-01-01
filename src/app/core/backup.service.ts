@@ -12,6 +12,8 @@ export interface ImportSummary {
   wishlist: number;
   barcodes: number;
   precios: number;
+  /** juegos del respaldo que traían horas jugadas */
+  horas: number;
 }
 
 /**
@@ -51,7 +53,7 @@ export class BackupService {
 
   import(text: string): ImportSummary {
     const data = JSON.parse(text);
-    const summary: ImportSummary = { owned: 0, wishlist: 0, barcodes: 0, precios: 0 };
+    const summary: ImportSummary = { owned: 0, wishlist: 0, barcodes: 0, precios: 0, horas: 0 };
 
     const ownedList: unknown = Array.isArray(data) ? data : data?.owned;
     if (Array.isArray(ownedList) && ownedList.every((x) => typeof x === 'string')) {
@@ -69,9 +71,10 @@ export class BackupService {
     // después de las ediciones: solo se aceptan precios y detalles de las que se tienen
     summary.precios = this.precios.mergeIn(objeto(data?.precios));
     this.detalles.mergeIn(objeto(data?.detalles));
-    this.horas.mergeIn(objeto(data?.horas));
+    summary.horas = this.horas.mergeIn(objeto(data?.horas));
 
-    if (!summary.owned && !summary.wishlist && !summary.barcodes) {
+    // las horas cuentan: se anotan en cualquier juego, aunque no se tenga ninguna edición
+    if (!summary.owned && !summary.wishlist && !summary.barcodes && !summary.horas) {
       throw new Error('formato inválido');
     }
     return summary;

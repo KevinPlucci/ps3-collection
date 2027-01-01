@@ -1,4 +1,25 @@
-import { iconoTrofeo, coincideBusqueda, coverUrl, coverUrls, normalize, textoBusqueda, variantesBusqueda } from './models';
+import {
+  Game, iconoTrofeo, coincideBusqueda, coverUrl, coverUrls, indicePorSerial, normalize, textoBusqueda, variantesBusqueda,
+} from './models';
+
+describe('indicePorSerial', () => {
+  const juego = (t: string, ...ids: string[]): Game => ({
+    t, k: t, eds: ids.map((id) => ({ id, r: 'PAL', y: 2010 })), search: '', years: [], regions: ['PAL'], minYear: 0,
+  });
+
+  it('cada serial lleva a su edición y a su juego', () => {
+    const gt5 = juego('Gran Turismo 5', 'BCES00569', 'BCUS98114');
+    const demons = juego("Demon's Souls", 'BLES00932');
+    const indice = indicePorSerial([gt5, demons]);
+    expect(indice.size).toBe(3);
+    expect(indice.get('BCUS98114')).toEqual({ game: gt5, edition: gt5.eds[1] });
+    expect(indice.get('BLES00932')?.game).toBe(demons);
+  });
+
+  it('un serial que no está en el catálogo no devuelve nada', () => {
+    expect(indicePorSerial([]).get('BLES00932')).toBeUndefined();
+  });
+});
 
 describe('coverUrls', () => {
   it('con el idioma resuelto en el build pide una sola URL', () => {

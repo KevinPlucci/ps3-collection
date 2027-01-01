@@ -1,18 +1,10 @@
 import { Pipe, PipeTransform, signal } from '@angular/core';
 import { EN } from './i18n.en';
+import { guardarPreferencia, leerPreferencia } from './preferencias';
 
 export type Idioma = 'es' | 'en';
 
 const LS_IDIOMA = 'ps3_idioma_v1';
-
-/** Español salvo que se haya elegido inglés en Ajustes (en este dispositivo). */
-function idiomaInicial(): Idioma {
-  try {
-    return localStorage.getItem(LS_IDIOMA) === 'en' ? 'en' : 'es';
-  } catch {
-    return 'es';
-  }
-}
 
 /**
  * Idioma de la interfaz. La app está escrita en español y el texto en
@@ -20,19 +12,16 @@ function idiomaInicial(): Idioma {
  * si falta una frase, queda en español (nunca una clave cruda en pantalla).
  * Vive fuera de la inyección de dependencias para que también lo usen los
  * servicios y las funciones sueltas (mensajes de error, validaciones).
+ * Arranca en español salvo que se haya elegido inglés en Ajustes (en este dispositivo).
  */
-export const idioma = signal<Idioma>(idiomaInicial());
+export const idioma = signal<Idioma>(leerPreferencia(LS_IDIOMA) === 'en' ? 'en' : 'es');
 
 if (typeof document !== 'undefined') document.documentElement.lang = idioma();
 
 export function elegirIdioma(i: Idioma): void {
   idioma.set(i);
   document.documentElement.lang = i;
-  try {
-    localStorage.setItem(LS_IDIOMA, i);
-  } catch {
-    // vale para esta sesión
-  }
+  guardarPreferencia(LS_IDIOMA, i);
 }
 
 /** Traduce `es` al idioma elegido; {0}, {1}… se reemplazan por `args`. */

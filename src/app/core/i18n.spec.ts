@@ -10,7 +10,8 @@ describe('i18n (español / inglés)', () => {
   it('en español devuelve el texto tal cual, con los datos insertados', () => {
     elegirIdioma('es');
     expect(t('Agregado a Míos: {0}', 'Far Cry 3')).toBe('Agregado a Míos: Far Cry 3');
-    expect(t('Importado: {0} ediciones, {1} en wishlist, {2} códigos.', 3, 1, 0)).toBe('Importado: 3 ediciones, 1 en wishlist, 0 códigos.');
+    expect(t('Importado: {0} ediciones, {1} en wishlist, {2} códigos, {3} juegos con horas.', 3, 1, 0, 2))
+      .toBe('Importado: 3 ediciones, 1 en wishlist, 0 códigos, 2 juegos con horas.');
   });
 
   it('en inglés usa el diccionario y recuerda la elección', () => {

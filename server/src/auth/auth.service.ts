@@ -113,13 +113,18 @@ export class AuthService {
     const vinculado = await this.usuarios.porGoogle(g.sub);
     if (vinculado) return vinculado;
     if (!g.emailVerificado) throw prohibido('google_sin_email', 'Tu cuenta de Google no tiene el email verificado.');
+    const nombres = { firstName: g.nombre?.slice(0, 60) || null, lastName: g.apellido?.slice(0, 60) || null };
     const porEmail = await this.usuarios.porEmail(g.email);
+    if (porEmail?.emailConfirmedAt) return this.usuarios.actualizar(porEmail.id, { googleSub: g.sub });
     if (porEmail) {
-      return this.usuarios.actualizar(porEmail.id, { googleSub: g.sub, emailConfirmedAt: porEmail.emailConfirmedAt ?? new Date() });
+      // sin confirmar, la pudo haber registrado cualquiera con el email de otro: el dueño
+      // es quien entra con Google, y la contraseña y el token de PSN que había no valen
+      return this.usuarios.actualizar(porEmail.id, {
+        ...nombres, googleSub: g.sub, emailConfirmedAt: new Date(), passwordHash: null, psnNpsso: null,
+      });
     }
     const nuevo = await this.usuarios.crear({
-      email: g.email.toLowerCase(), googleSub: g.sub, emailConfirmedAt: new Date(),
-      firstName: g.nombre?.slice(0, 60) || null, lastName: g.apellido?.slice(0, 60) || null,
+      ...nombres, email: g.email.toLowerCase(), googleSub: g.sub, emailConfirmedAt: new Date(),
     });
     if (!nuevo) throw YA_REGISTRADO();
     return nuevo;

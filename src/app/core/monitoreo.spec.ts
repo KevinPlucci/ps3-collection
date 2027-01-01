@@ -25,6 +25,18 @@ describe('monitoreo (reporte de errores con Sentry)', () => {
     expect(evento.message).toBe('falló el login de [email] con [token]');
   });
 
+  it('tacha el token de una colección compartida y el código de Google, también en los frames', () => {
+    // un error sin stack: Sentry pone la URL entera de la página como archivo del frame
+    const conFrame = (filename: string) => limpiarEvento({ exception: { values: [{ stacktrace: { frames: [{ filename }] } }] } })
+      .exception.values[0].stacktrace.frames[0].filename;
+    const sitio = 'https://ps3-collection.pages.dev';
+    expect(conFrame(`${sitio}/compartida?c=AbC-123_xyz`)).toBe(`${sitio}/compartida?c=[x]`);
+    expect(conFrame(`${sitio}/compartida?otra=1&c=AbC-123_xyz#fin`)).toBe(`${sitio}/compartida?otra=1&c=[x]#fin`);
+    expect(conFrame(`${sitio}/entrar#google=AbC-123_xyz`)).toBe(`${sitio}/entrar#google=[x]`);
+    // solo el parámetro «c», no los que terminan en c ni los archivos de la app
+    expect(conFrame(`${sitio}/chunk-ABC.js?abc=1`)).toBe(`${sitio}/chunk-ABC.js?abc=1`);
+  });
+
   it('no reporta lo que la app ya resuelve sola ni los cortes de red', () => {
     expect(debeIgnorarse(new Error('Failed to fetch dynamically imported module: https://x/chunk-ABC.js'))).toBe(true);
     expect(debeIgnorarse(new ErrorApi(0, 'sin_red', 'No pudimos conectar'))).toBe(true);

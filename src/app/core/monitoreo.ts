@@ -59,8 +59,13 @@ export function debeIgnorarse(error: unknown): boolean {
 
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const JWT = /eyJ[\w-]+\.[\w-]+\.[\w-]+/g;
-/** valores de parámetros que llevan secretos (confirmación, recuperación, login de Google…) */
-const PARAMETRO = /([?&#](?:confirmar|recuperar|token|code|codigo|state|reto|verificador|npsso|refreshToken)=)[^&#\s"]+/gi;
+/**
+ * Valores de parámetros que llevan secretos: confirmación, recuperación, login de Google
+ * (`google`) y el link a una colección compartida (`c`, ver CompartirService.url).
+ * `urlQueryParams: false` no alcanza: en un error sin stack, Sentry usa la URL
+ * completa de la página como nombre de archivo del frame, sin filtrarla.
+ */
+const PARAMETRO = /([?&#](?:confirmar|recuperar|google|c|token|code|codigo|state|reto|verificador|npsso|refreshToken)=)[^&#\s"]+/gi;
 
 /** Un evento sin datos personales ni secretos: se tacha sobre el JSON completo. */
 export function limpiarEvento<T extends object>(evento: T): T {
